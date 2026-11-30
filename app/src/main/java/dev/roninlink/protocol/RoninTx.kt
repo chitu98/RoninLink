@@ -87,6 +87,19 @@ object RoninTx {
     fun caller(nameOrNumber: String): ByteArray =
         Frame.plain(Frame.START_B, 0x43, ascii(nameOrNumber.removePrefix("+91").trim(), 16), withChecksum = false)
 
+    /** Characters the caller line shows (30 Nov test: "HELLO RONIN" showed as "HELLO RONI"). */
+    const val CALLER_WIDTH = 10
+
+    /**
+     * Scroll steps for a text longer than [width]: the start, then one character at a time, ending on the last
+     * [width] characters. A text that fits gives one step.
+     */
+    fun marquee(text: String, width: Int): List<String> {
+        val t = String(ascii(text.removePrefix("+91").trim(), 64), Charsets.US_ASCII)
+        if (t.length <= width) return listOf(t)
+        return (0..t.length - width).map { t.substring(it, it + width) }
+    }
+
     /** Free text line 5B 4C. */
     fun message(text: String): ByteArray = Frame.plain(Frame.START_B, 0x4C, ascii(text, 16), withChecksum = false)
 

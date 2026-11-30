@@ -58,4 +58,13 @@ class ProtocolTest {
         assertEquals(Maneuver.LEFT, c.maneuver); assertEquals(50, c.distanceM)
         assertEquals(Maneuver.ARRIVE, MapsParser.parse("Arriving", null, null, now)!!.maneuver)
     }
+
+    @Test fun callerMarquee() {
+        assertEquals(listOf("Rahul"), RoninTx.marquee("Rahul", 10))
+        val steps = RoninTx.marquee("+91 Chitransh Sharma", 10)   // "Chitransh Sharma", 16 chars
+        assertEquals(7, steps.size)
+        assertEquals("Chitransh ", steps.first())
+        assertEquals("hitransh S", steps[1])
+        assertEquals("nsh Sharma", steps.last())
+    }
 }

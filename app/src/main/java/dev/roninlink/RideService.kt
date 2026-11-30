@@ -141,8 +141,37 @@ class RideService : Service() {
     /** Send bytes exactly as given (Lab raw mode). */
     fun sendRaw(wire: ByteArray): Boolean = ble.send(wire)
 
-    fun sendCaller(name: String) {
-        scope.launch { repeat(3) { send(RoninTx.caller(name)); delay(400) } }
+    private var callerJob: Job? = null
+
+    /**
+     * Show an incoming caller. Names wider than the cluster scroll (marquee): hold the start 1.5 s, move one character
+     * every 350 ms, hold the end 1 s, repeat, until the call notification goes away or [maxSeconds] pass.
+     */
+    fun sendCaller(name: String, maxSeconds: Int = 45) {
+        callerJob?.cancel()
+        val steps = RoninTx.marquee(name, RoninTx.CALLER_WIDTH)
+        RideHub.log("CALLER $name (${steps.size} step(s))")
+        callerJob = scope.launch {
+            val end = System.currentTimeMillis() + maxSeconds * 1000L
+            while (isActive && System.currentTimeMillis() < end) {
+                steps.forEachIndexed { i, window ->
+                    send(RoninTx.caller(window))
+                    delay(
+                        when {
+                            steps.size == 1 -> 1000L
+                            i == 0 -> 1500L
+                            i == steps.lastIndex -> 1000L
+                            else -> 350L
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    fun callEnded() {
+        if (callerJob?.isActive == true) RideHub.log("CALLER ended")
+        callerJob?.cancel()
     }
 
     // ---------- navigation ----------

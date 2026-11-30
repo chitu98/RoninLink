@@ -331,10 +331,10 @@ private fun LabTab() {
                     Button(enabled = ready, onClick = { svc?.sendStatus(true) }) { Text("Time 24 h") }
                     Button(enabled = ready, onClick = { svc?.sendStatus(false) }) { Text("Time 12 h") }
                 }
-                OutlinedTextField(msg, { msg = it.take(16) }, label = { Text("Text (16 max)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(msg, { msg = it.take(40) }, label = { Text("Text (caller scrolls if long)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
-                    OutlinedButton(enabled = ready, onClick = { svc?.sendCaller(msg) }) { Text("Caller") }
+                    OutlinedButton(enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
                     OutlinedButton(enabled = ready, onClick = { svc?.send(RoninTx.message(msg)) }) { Text("Message") }
                 }
             }

@@ -77,6 +77,6 @@ class NotificationReader : NotificationListenerService() {
             RideHub.nav.value = null
             RideHub.log("NAV ended")
         }
-        announcedCalls.remove(sbn.key)
+        if (announcedCalls.remove(sbn.key)) RideService.instance?.callEnded()
     }
 }
