@@ -30,6 +30,8 @@ object RideHub {
     val tx = MutableStateFlow(TxOptions())
     /** Lab is driving the cluster: automatic nav frames pause. */
     val labBusy = MutableStateFlow(false)
+    /** What a running Lab test is sending right now, shown large on the Lab tab. */
+    val labShowing = MutableStateFlow<String?>(null)
     /** Extra detail in the log: every Maps notification field, GATT callbacks. */
     val verbose = MutableStateFlow(false)
     /** Services and characteristics found on the bike at the last connection. */
@@ -77,4 +79,4 @@ object RideHub {
     }
 }
 
-object BuildInfo { const val VERSION = "0.2.0" }
+object BuildInfo { const val VERSION = "0.3.0" }

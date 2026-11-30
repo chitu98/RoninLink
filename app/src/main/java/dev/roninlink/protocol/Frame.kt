@@ -67,11 +67,18 @@ data class TxOptions(
     val scramble: Boolean = true,
     /** Put a checksum in byte 18 of every frame, not only navigation frames. */
     val checksumAll: Boolean = false,
+    /** Checksum on the turn-text frame 5B 4F. Off by default: the 30 Nov test showed no text with it on. */
+    val navTextChecksum: Boolean = false,
 ) {
-    /** Finalise a plain frame for the wire. [needsChecksum] is true for frames that always carry one (navigation). */
-    fun encode(plainFrame: ByteArray, needsChecksum: Boolean): ByteArray {
+    /**
+     * Finalise a plain frame for the wire. [needsChecksum] is true for frames that always carry one (navigation).
+     * [keepByte18] leaves byte 18 as built (a 17-character text uses it).
+     */
+    fun encode(plainFrame: ByteArray, needsChecksum: Boolean, keepByte18: Boolean = false): ByteArray {
         val f = plainFrame.copyOf()
-        if (needsChecksum || checksumAll) f[Frame.SIZE - 2] = Frame.checksum(f).toByte() else f[Frame.SIZE - 2] = 0
+        if (!keepByte18) {
+            f[Frame.SIZE - 2] = if (needsChecksum || checksumAll) Frame.checksum(f).toByte() else 0
+        }
         f[Frame.SIZE - 1] = Frame.END.toByte()
         return if (scramble) Frame.xor(f) else f
     }

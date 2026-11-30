@@ -49,7 +49,15 @@ The bike sends all-zero frames before it starts streaming; ignore them.
 | `5A 12` | | mostly zero while riding; not decoded |
 | `5B 42` | | bike ID frame with its BLE address; not scrambled the same way; not decoded |
 
-## Phone → bike (NOT yet verified on a Ronin)
+## Phone → bike
+
+Confirmed on the bike (30 Nov 2026, RoninLink 0.2 Lab):
+* `5A 4E` turn frame, scrambled + checksum: **right arrow (code `03`) shown**.
+* `5B 4C` message, scrambled, no checksum: **text shown**.
+* `5B 4F` turn text, scrambled + checksum: **not shown** (variants being tested).
+* `5B 52` rider name and `5B 43` caller, scrambled, no checksum: not shown (rider name may only show at key-on; caller may need an active call).
+
+Layouts (the rows not listed above are unconfirmed):
 
 Assumed to use the same XOR. Navigation frames always carry a checksum; whether other frames need one is a Lab toggle.
 

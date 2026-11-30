@@ -31,7 +31,7 @@ object TurnCodes {
     val table: MutableMap<Maneuver, Int> = mutableMapOf(
         // seen on the wire
         Maneuver.LEFT to 0x00,
-        Maneuver.RIGHT to 0x03,
+        Maneuver.RIGHT to 0x03,          // confirmed on the Ronin cluster 30 Nov 2026
         Maneuver.EXIT_RIGHT to 0x25,
         Maneuver.ARRIVE to 0x08,
         Maneuver.ROUNDABOUT to 0x47,

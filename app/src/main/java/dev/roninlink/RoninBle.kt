@@ -65,6 +65,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
     fun startScan(seconds: Long = 15) {
         val a = adapter ?: return
         if (!a.isEnabled) { RideHub.log("SCAN Bluetooth is off"); return }
+        if (scanning) { RideHub.log("SCAN already running"); return }
         RideHub.found.value = emptyList()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         a.bluetoothLeScanner?.startScan(null, settings, scanCb) ?: return

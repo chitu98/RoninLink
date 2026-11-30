@@ -259,6 +259,8 @@ private fun LabTab() {
     var secs by remember { mutableStateOf("3") }
     var raw by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    val showing by RideHub.labShowing.collectAsState()
+    var labNote by remember { mutableStateOf("") }
     val svc = RideService.instance
     val ready = link == Link.READY && svc != null
 
@@ -272,9 +274,42 @@ private fun LabTab() {
             if (ready) "Connected. Watch the cluster after each test." else "Connect to the bike on the Ride tab first.",
             color = if (ready) Amber else Color.Gray,
         )
+        showing?.let {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Sending now", fontSize = 12.sp, color = Color.Gray)
+                    Text(it, fontSize = 22.sp, color = Amber, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                labNote, { labNote = it }, label = { Text("Note: what the cluster shows") }, singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Button(enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Turn text test", fontWeight = FontWeight.Bold)
+                Text(
+                    "Holds a right arrow and tries 8 ways (A–H) of sending the text, 6 s each. " +
+                        "Film the cluster or add a note with the letters that showed text.",
+                    fontSize = 13.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = ready && !busy, onClick = { svc?.labTextVariants() }) { Text("Start A–H") }
+                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                }
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Frame options", fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = tx.navTextChecksum, onCheckedChange = { RideHub.tx.value = tx.copy(navTextChecksum = it) })
+                    Spacer(Modifier.padding(4.dp)); Text("Checksum on turn text")
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(checked = tx.scramble, onCheckedChange = { RideHub.tx.value = tx.copy(scramble = it) })
                     Spacer(Modifier.padding(4.dp)); Text("Scramble with 0xEB")

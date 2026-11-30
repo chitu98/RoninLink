@@ -51,12 +51,14 @@ object RoninTx {
      * [2..3] distance to next turn, metres  [4..5] ETA minutes  [6..8] remaining distance (unused, 0)
      * [9] turn code  [10] 1  [11] 1  [14] stage
      */
-    fun nav(distanceM: Int, etaMin: Int, code: Int, stage: Int): ByteArray {
+    fun nav(distanceM: Int, etaMin: Int, code: Int, stage: Int, remaining: Int = 0): ByteArray {
         val d = ByteArray(16)
         val dist = distanceM.coerceIn(0, 0xFFFF)
         val eta = etaMin.coerceIn(0, 0xFFFF)
+        val left = remaining.coerceIn(0, 0xFFFFFF)
         d[0] = (dist shr 8).toByte(); d[1] = dist.toByte()
         d[2] = (eta shr 8).toByte(); d[3] = eta.toByte()
+        d[4] = (left shr 16).toByte(); d[5] = (left shr 8).toByte(); d[6] = left.toByte()   // [6..8]
         d[7] = code.toByte()        // [9]
         d[8] = 1                    // [10]
         d[9] = 1                    // [11]
@@ -66,6 +68,15 @@ object RoninTx {
 
     /** Navigation text 5B 4F, up to 16 ASCII characters (always checksummed). */
     fun navText(text: String): ByteArray = Frame.plain(Frame.START_B, 0x4F, ascii(text, 16), withChecksum = true)
+
+    /** Turn text using bytes 2..18 (17 characters, no room for a checksum). Encode with keepByte18 = true. */
+    fun navText17(text: String): ByteArray {
+        val f = ByteArray(Frame.SIZE)
+        f[0] = Frame.START_B.toByte(); f[1] = 0x4F
+        ascii(text, 17).copyInto(f, 2)
+        f[Frame.SIZE - 1] = Frame.END.toByte()
+        return f
+    }
 
     /** Rider name greeting 5B 52. */
     fun riderName(name: String): ByteArray = Frame.plain(Frame.START_B, 0x52, ascii(name, 16), withChecksum = false)

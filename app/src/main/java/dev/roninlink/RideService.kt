@@ -144,7 +144,7 @@ class RideService : Service() {
             if (ble.pending() > 4) continue              // do not pile up behind a slow link
             val code = TurnCodes.of(n.maneuver)
             send(RoninTx.nav(n.wireDistance(), n.etaMin ?: 0, code, n.stage()), needsChecksum = true)
-            send(RoninTx.navText(MapsParser.clusterText(n)), needsChecksum = true)
+            sendNavText(MapsParser.clusterText(n))
         }
     }
 
@@ -159,7 +159,7 @@ class RideService : Service() {
             val end = System.currentTimeMillis() + seconds * 1000L
             while (isActive && System.currentTimeMillis() < end) {
                 send(RoninTx.nav(distanceM, 5, code, stage), needsChecksum = true)
-                send(RoninTx.navText(text), needsChecksum = true)
+                sendNavText(text)
                 delay(500)
             }
             RideHub.labBusy.value = false
@@ -173,23 +173,80 @@ class RideService : Service() {
             RideHub.labBusy.value = true
             try {
                 for (code in from..to) {
+                    val label = "CODE %02X".format(code)
+                    RideHub.labShowing.value = "$label  (cluster distance = $code m)"
                     RideHub.log("SWEEP code=0x%02X".format(code))
                     val end = System.currentTimeMillis() + secondsEach * 1000L
                     while (isActive && System.currentTimeMillis() < end) {
-                        send(RoninTx.nav(200, 5, code, 1), needsChecksum = true)
-                        send(RoninTx.navText("CODE %02X".format(code)), needsChecksum = true)
+                        // distance carries the code in decimal, so the cluster itself shows which code it is
+                        send(RoninTx.nav(code, 5, code, 1), needsChecksum = true)
+                        sendNavText(label)
                         delay(500)
                     }
                 }
             } finally {
                 RideHub.labBusy.value = false
+                RideHub.labShowing.value = null
             }
         }
     }
 
+    /** One way of sending the turn text; the variant test tries each. Frames are wire-ready. */
+    private class TextVariant(val id: String, val what: String, val frames: () -> List<ByteArray>)
+
+    private fun wire(plain: ByteArray, checksum: Boolean, keepByte18: Boolean = false) =
+        RideHub.tx.value.encode(plain, checksum, keepByte18)
+
+    /**
+     * Turn-text experiment: a right arrow at 300 m is held while the text is sent a different way in each step.
+     * Note which letter shows text on the cluster.
+     */
+    fun labTextVariants(secondsEach: Int = 6) {
+        val arrow = { wire(RoninTx.nav(300, 7, 0x03, 1), true) }
+        val variants = listOf(
+            TextVariant("A", "5B4F with checksum (old default)") { listOf(arrow(), wire(RoninTx.navText("A WITH CSUM"), true)) },
+            TextVariant("B", "5B4F no checksum") { listOf(arrow(), wire(RoninTx.navText("B NO CSUM"), false)) },
+            TextVariant("C", "5B4F 17 chars in bytes 2-18") {
+                listOf(arrow(), wire(RoninTx.navText17("C SEVENTEEN CHARS"), false, keepByte18 = true))
+            },
+            TextVariant("D", "text sent before arrow") { listOf(wire(RoninTx.navText("D TEXT FIRST"), false), arrow()) },
+            TextVariant("E", "text alone, no arrow") { listOf(wire(RoninTx.navText("E TEXT ALONE"), false)) },
+            TextVariant("F", "arrow at 40 m, stage 4 (turn close)") {
+                listOf(wire(RoninTx.nav(40, 7, 0x03, 4), true), wire(RoninTx.navText("F CLOSE"), false))
+            },
+            TextVariant("G", "arrow + remaining 123 in bytes 6-8") {
+                listOf(wire(RoninTx.nav(300, 7, 0x03, 1, remaining = 123), true), wire(RoninTx.navText("G REMAIN"), false))
+            },
+            TextVariant("H", "arrow + message frame 5B4C") { listOf(arrow(), wire(RoninTx.message("H MESSAGE"), false)) },
+        )
+        labJob?.cancel()
+        labJob = scope.launch {
+            RideHub.labBusy.value = true
+            try {
+                for (v in variants) {
+                    RideHub.labShowing.value = "${v.id}: ${v.what}"
+                    RideHub.log("VARIANT ${v.id} ${v.what}")
+                    val end = System.currentTimeMillis() + secondsEach * 1000L
+                    while (isActive && System.currentTimeMillis() < end) {
+                        v.frames().forEach { ble.send(it) }
+                        delay(500)
+                    }
+                }
+                RideHub.log("VARIANT done")
+            } finally {
+                RideHub.labBusy.value = false
+                RideHub.labShowing.value = null
+            }
+        }
+    }
+
+    /** Turn text as currently configured (Lab switch "Checksum on turn text"). */
+    private fun sendNavText(text: String) = send(RoninTx.navText(text), needsChecksum = RideHub.tx.value.navTextChecksum)
+
     fun labStop() {
         labJob?.cancel()
         RideHub.labBusy.value = false
+        RideHub.labShowing.value = null
         RideHub.log("LAB stopped")
     }
 
