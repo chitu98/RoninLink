@@ -71,11 +71,22 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RideHub.init(this)
+        handleShortcut(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Amber, secondary = Amber)) {
                 Surface(Modifier.fillMaxSize()) { RoninApp() }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShortcut(intent)
+    }
+
+    /** Home-screen shortcut "Ride home": open Maps navigation straight away. */
+    private fun handleShortcut(i: Intent?) {
+        if (i?.action == Actions.ACTION_NAV_HOME && Actions.navigateHome(this)) finish()
     }
 }
 
@@ -124,6 +135,7 @@ private fun RideTab() {
     var savedName by remember { mutableStateOf(Prefs.bikeName(ctx)) }
     var savedAddr by remember { mutableStateOf(Prefs.address(ctx)) }
     var rider by remember { mutableStateOf(Prefs.riderName(ctx)) }
+    var home by remember { mutableStateOf(Prefs.home(ctx)) }
     var use24 by remember { mutableStateOf(Prefs.use24h(ctx, DateFormat.is24HourFormat(ctx))) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -178,6 +190,11 @@ private fun RideTab() {
             }
         }
 
+        Button(
+            enabled = home.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+            onClick = { Actions.navigateHome(ctx) },
+        ) { Text(if (home.isBlank()) "Ride home (set home in Settings below)" else "Ride home") }
+
         nav?.let { n ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
@@ -198,6 +215,11 @@ private fun RideTab() {
                     value = rider, onValueChange = { rider = it.take(16); Prefs.setRiderName(ctx, rider) },
                     label = { Text("Rider name on cluster (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = home, onValueChange = { home = it; Prefs.setHome(ctx, it) },
+                    label = { Text("Home: address, place or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = Color.Gray)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(checked = use24, onCheckedChange = { use24 = it; Prefs.setUse24h(ctx, it) })
                     Spacer(Modifier.padding(4.dp))
@@ -262,6 +284,8 @@ private fun LabTab() {
     val showing by RideHub.labShowing.collectAsState()
     var labNote by remember { mutableStateOf("") }
     var advanced by remember { mutableStateOf(false) }
+    val watching by RideHub.buttonWatch.collectAsState()
+    val watchLines by RideHub.watchLines.collectAsState()
     var sig by remember { mutableStateOf("0") }
     var bat by remember { mutableStateOf("0") }
     val icons by RideHub.iconOverride.collectAsState()
@@ -292,6 +316,25 @@ private fun LabTab() {
                 modifier = Modifier.weight(1f),
             )
             Button(enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Button finder", fontWeight = FontWeight.Bold)
+                Text(
+                    "Ignition on, engine off. Turn on, wait 10 s without touching anything, then press the i-button " +
+                        "once (short), wait 5 s, long-press it, wait 5 s. Add a note before each press.",
+                    fontSize = 13.sp,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = watching, onCheckedChange = {
+                        RideHub.watcher.reset(); RideHub.watchLines.value = emptyList()
+                        RideHub.buttonWatch.value = it
+                        RideHub.log(if (it) "FIELD watch on" else "FIELD watch off")
+                    })
+                    Spacer(Modifier.padding(4.dp)); Text(if (watching) "Watching" else "Off")
+                }
+                watchLines.takeLast(12).asReversed().forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
+            }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

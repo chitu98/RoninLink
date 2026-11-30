@@ -213,6 +213,12 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         main.post {
             RideHub.logRx(v)
             RideHub.telemetry.value = RideHub.telemetry.value.merge(v)
+            if (RideHub.buttonWatch.value) {
+                for (c in RideHub.watcher.feed(v)) {
+                    RideHub.log("FIELD $c")
+                    RideHub.watchLines.value = (RideHub.watchLines.value + c).takeLast(30)
+                }
+            }
         }
     }
 

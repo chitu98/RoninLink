@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">RoninLink</string>
+    <string name="nav_home">Ride home</string>
 </resources>

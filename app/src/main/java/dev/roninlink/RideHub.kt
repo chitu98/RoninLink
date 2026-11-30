@@ -30,6 +30,11 @@ object RideHub {
     val tx = MutableStateFlow(TxOptions())
     /** Lab is driving the cluster: automatic nav frames pause. */
     val labBusy = MutableStateFlow(false)
+    /** Button finder: log every change of the bike's switch bytes. */
+    val buttonWatch = MutableStateFlow(false)
+    val watchLines = MutableStateFlow<List<String>>(emptyList())
+    val watcher = dev.roninlink.protocol.FieldWatcher()
+
     /** Fixed (signal, battery) icon values instead of the phone's; null = phone values. */
     val iconOverride = MutableStateFlow<Pair<Int, Int>?>(null)
     /** What a running Lab test is sending right now, shown large on the Lab tab. */
@@ -81,4 +86,4 @@ object RideHub {
     }
 }
 
-object BuildInfo { const val VERSION = "0.3.3" }
+object BuildInfo { const val VERSION = "0.4.0" }

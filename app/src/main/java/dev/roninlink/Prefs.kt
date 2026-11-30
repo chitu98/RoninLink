@@ -14,6 +14,10 @@ object Prefs {
     fun riderName(c: Context): String = p(c).getString("rider", "") ?: ""
     fun setRiderName(c: Context, v: String) = p(c).edit().putString("rider", v).apply()
 
+    /** Home for "Navigate home": an address, place name, plus code or "lat,lng". */
+    fun home(c: Context): String = p(c).getString("home", "") ?: ""
+    fun setHome(c: Context, v: String) = p(c).edit().putString("home", v.trim()).apply()
+
     fun verbose(c: Context): Boolean = p(c).getBoolean("verbose", false)
     fun setVerbose(c: Context, v: Boolean) = p(c).edit().putBoolean("verbose", v).apply()
 

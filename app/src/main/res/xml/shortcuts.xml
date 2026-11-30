@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="nav_home"
+        android:enabled="true"
+        android:icon="@drawable/ic_app"
+        android:shortcutShortLabel="@string/nav_home"
+        android:shortcutLongLabel="@string/nav_home">
+        <intent
+            android:action="dev.roninlink.NAV_HOME"
+            android:targetPackage="dev.roninlink"
+            android:targetClass="dev.roninlink.MainActivity" />
+    </shortcut>
+</shortcuts>
