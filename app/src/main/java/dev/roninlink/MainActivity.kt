@@ -261,6 +261,9 @@ private fun LabTab() {
     var note by remember { mutableStateOf("") }
     val showing by RideHub.labShowing.collectAsState()
     var labNote by remember { mutableStateOf("") }
+    var sig by remember { mutableStateOf("0") }
+    var bat by remember { mutableStateOf("0") }
+    val icons by RideHub.iconOverride.collectAsState()
     val svc = RideService.instance
     val ready = link == Link.READY && svc != null
 
@@ -334,6 +337,25 @@ private fun LabTab() {
                     OutlinedButton(enabled = ready, onClick = { svc?.sendCaller(msg) }) { Text("Caller") }
                     OutlinedButton(enabled = ready, onClick = { svc?.send(RoninTx.message(msg)) }) { Text("Message") }
                 }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Signal and battery icons", fontWeight = FontWeight.Bold)
+                Text("Normal range is 0–4 bars. Try 0 and 15 to see if the cluster hides an icon.", fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Field(sig, { sig = it }, "Signal 0–15", Modifier.weight(1f), number = true)
+                    Field(bat, { bat = it }, "Battery 0–15", Modifier.weight(1f), number = true)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = ready, onClick = {
+                        val a = sig.toIntOrNull(); val b = bat.toIntOrNull()
+                        if (a == null || b == null) note = "Check the numbers" else { note = ""; svc?.setIcons(a, b) }
+                    }) { Text("Send icons") }
+                    OutlinedButton(enabled = ready, onClick = { svc?.setIcons(null, null) }) { Text("Phone values") }
+                }
+                Text("Now: ${icons?.let { "signal ${it.first}, battery ${it.second}" } ?: "phone values"}", fontSize = 12.sp, color = Color.Gray)
             }
         }
 

@@ -23,12 +23,14 @@ object RoninTx {
         overspeedKmh: Int = 120,
         missedCalls: Int = 0,
         missedSms: Int = 0,
+        /** Raw 0..15 for the battery icon nibble; overrides [batteryPercent] (Lab icon test). */
+        batteryRaw: Int? = null,
     ): ByteArray {
         val h24 = cal.get(Calendar.HOUR_OF_DAY)
         val pm = h24 >= 12
         val hour = if (use24h) h24 else (h24 % 12).let { if (it == 0) 12 else it }
         val ampm = if (use24h) (if (pm) 0x11 else 0x10) else (if (pm) 1 else 0)
-        val batt = when {
+        val batt = batteryRaw?.coerceIn(0, 15) ?: when {
             batteryPercent <= 20 -> 0; batteryPercent <= 40 -> 1; batteryPercent <= 60 -> 2; batteryPercent <= 80 -> 3; else -> 4
         }
         val d = ByteArray(16)

@@ -120,7 +120,18 @@ class RideService : Service() {
         val use24 = force24h ?: Prefs.use24h(this, DateFormat.is24HourFormat(this))
         val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val batt = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: 100
-        send(RoninTx.status(use24h = use24, batteryPercent = batt))
+        val icons = RideHub.iconOverride.value
+        send(
+            if (icons == null) RoninTx.status(use24h = use24, batteryPercent = batt)
+            else RoninTx.status(use24h = use24, signalBars = icons.first, batteryRaw = icons.second),
+        )
+    }
+
+    /** Lab: show fixed values in the signal and battery icons (kept through the minute clock updates). Null = phone values. */
+    fun setIcons(signal: Int?, battery: Int?) {
+        RideHub.iconOverride.value = if (signal == null || battery == null) null else signal.coerceIn(0, 15) to battery.coerceIn(0, 15)
+        RideHub.log("ICONS ${RideHub.iconOverride.value ?: "phone values"}")
+        sendStatus()
     }
 
     /** Send a PLAIN frame; checksum and scrambling follow the current Lab options. */
