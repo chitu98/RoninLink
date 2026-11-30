@@ -55,7 +55,9 @@ Confirmed on the bike (30 Nov 2026, RoninLink 0.2 Lab):
 * `5A 4E` turn frame, scrambled + checksum: **right arrow (code `03`) shown**.
 * `5B 4C` message, scrambled, no checksum: **text shown**.
 * `5B 4F` turn text, scrambled + checksum: **not shown** (variants being tested).
-* `5B 52` rider name and `5B 43` caller, scrambled, no checksum: not shown (rider name may only show at key-on; caller may need an active call).
+* `5B 4A` status / clock, scrambled, no checksum: **cluster clock set correctly** (12 h phone).
+* `5B 52` rider name, scrambled, no checksum: **shown**.
+* `5B 43` caller, scrambled, no checksum: **call icon + name shown, 10 characters wide** (longer names are scrolled by the app).
 
 Layouts (the rows not listed above are unconfirmed):
 

@@ -261,6 +261,7 @@ private fun LabTab() {
     var note by remember { mutableStateOf("") }
     val showing by RideHub.labShowing.collectAsState()
     var labNote by remember { mutableStateOf("") }
+    var advanced by remember { mutableStateOf(false) }
     var sig by remember { mutableStateOf("0") }
     var bat by remember { mutableStateOf("0") }
     val icons by RideHub.iconOverride.collectAsState()
@@ -303,23 +304,6 @@ private fun LabTab() {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = ready && !busy, onClick = { svc?.labTextVariants() }) { Text("Start A–H") }
                     OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-                }
-            }
-        }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Frame options", fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = tx.navTextChecksum, onCheckedChange = { RideHub.tx.value = tx.copy(navTextChecksum = it) })
-                    Spacer(Modifier.padding(4.dp)); Text("Checksum on turn text")
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = tx.scramble, onCheckedChange = { RideHub.tx.value = tx.copy(scramble = it) })
-                    Spacer(Modifier.padding(4.dp)); Text("Scramble with 0xEB")
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = tx.checksumAll, onCheckedChange = { RideHub.tx.value = tx.copy(checksumAll = it) })
-                    Spacer(Modifier.padding(4.dp)); Text("Checksum on every frame")
                 }
             }
         }
@@ -398,20 +382,44 @@ private fun LabTab() {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Raw frame", fontWeight = FontWeight.Bold)
-                OutlinedTextField(raw, { raw = it }, label = { Text("20 bytes hex, plain") }, modifier = Modifier.fillMaxWidth(),
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = ready, onClick = {
-                        val b = Frame.parseHex(raw)
-                        if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.send(b, needsChecksum = true) }
-                    }) { Text("Checksum + options") }
-                    OutlinedButton(enabled = ready, onClick = {
-                        val b = Frame.parseHex(raw)
-                        if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.sendRaw(b) }
-                    }) { Text("Send as-is") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = advanced, onCheckedChange = { advanced = it })
+            Spacer(Modifier.padding(4.dp))
+            Text("Advanced (frame options, raw frames: developer use)", fontSize = 13.sp, color = Color.Gray)
+        }
+        if (advanced) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Frame options", fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = tx.navTextChecksum, onCheckedChange = { RideHub.tx.value = tx.copy(navTextChecksum = it) })
+                        Spacer(Modifier.padding(4.dp)); Text("Checksum on turn text")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = tx.scramble, onCheckedChange = { RideHub.tx.value = tx.copy(scramble = it) })
+                        Spacer(Modifier.padding(4.dp)); Text("Scramble with 0xEB")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = tx.checksumAll, onCheckedChange = { RideHub.tx.value = tx.copy(checksumAll = it) })
+                        Spacer(Modifier.padding(4.dp)); Text("Checksum on every frame")
+                    }
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Raw frame", fontWeight = FontWeight.Bold)
+                    OutlinedTextField(raw, { raw = it }, label = { Text("20 bytes hex, plain") }, modifier = Modifier.fillMaxWidth(),
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(enabled = ready, onClick = {
+                            val b = Frame.parseHex(raw)
+                            if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.send(b, needsChecksum = true) }
+                        }) { Text("Checksum + options") }
+                        OutlinedButton(enabled = ready, onClick = {
+                            val b = Frame.parseHex(raw)
+                            if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.sendRaw(b) }
+                        }) { Text("Send as-is") }
+                    }
                 }
             }
         }
