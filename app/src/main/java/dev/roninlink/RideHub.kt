@@ -35,6 +35,11 @@ object RideHub {
     val watchLines = MutableStateFlow<List<String>>(emptyList())
     val watcher = dev.roninlink.protocol.FieldWatcher()
 
+    /** Games. */
+    val rev = MutableStateFlow<dev.roninlink.protocol.RevMatch.State?>(null)
+    val smoothLive = MutableStateFlow<Int?>(null)
+    val rides = MutableStateFlow<List<dev.roninlink.protocol.RideSummary>>(emptyList())
+
     /** Fixed (signal, battery) icon values instead of the phone's; null = phone values. */
     val iconOverride = MutableStateFlow<Pair<Int, Int>?>(null)
     /** What a running Lab test is sending right now, shown large on the Lab tab. */
@@ -86,4 +91,4 @@ object RideHub {
     }
 }
 
-object BuildInfo { const val VERSION = "0.4.0" }
+object BuildInfo { const val VERSION = "0.5.0" }

@@ -23,6 +23,8 @@ data class Telemetry(
     val framesOk: Long = 0,
     val framesBad: Long = 0,
     val lastFrameAt: Long = 0,
+    /** Time of the last 5A 10 frame (speed / rpm), about once per second. */
+    val lastSpeedFrameAt: Long = 0,
 ) {
     /** Merge one raw notification from the bike. */
     fun merge(raw: ByteArray, now: Long = System.currentTimeMillis()): Telemetry {
@@ -37,6 +39,7 @@ data class Telemetry(
         val base = copy(framesOk = framesOk + 1, lastFrameAt = now)
         return when (u(1)) {
             0x10 -> base.copy(
+                lastSpeedFrameAt = now,
                 speedKmh = u(2),
                 odometerKm = ((u(3) shl 16) or (u(4) shl 8) or u(5)) / 10.0,
                 fuelRaw = u(6),

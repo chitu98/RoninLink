@@ -1,0 +1,48 @@
+package dev.roninlink.protocol
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GamesTest {
+    private fun s(t: Long, speed: Int = 0, rpm: Int = 1300, thr: Int = 0, gear: Int? = 0, odo: Double? = null) =
+        Sample(t, speed, rpm, thr, gear, odo)
+
+    @Test fun revMatchWinsAfterTwoReadingsInRange() {
+        val g = RevMatch(rounds = 1, targets = listOf(4000))
+        g.start(0)
+        assertEquals("UP 4000", g.feed(s(1000, rpm = 2000), 80).message)
+        g.feed(s(2000, rpm = 3900), 80)
+        val st = g.feed(s(3000, rpm = 4100), 80)
+        assertEquals(RevMatch.Phase.ROUND_WON, st.phase)
+        assertTrue(st.lastPoints in 900..1250)
+        assertEquals(RevMatch.Phase.FINISHED, g.advance(3500).phase)
+    }
+
+    @Test fun revMatchStopsWhenMovingAndWaitsForWarmEngine() {
+        val g = RevMatch(rounds = 2, targets = listOf(3000))
+        g.start(0)
+        assertEquals("WARM UP", g.feed(s(1000, rpm = 3000), 30).message)
+        assertEquals(RevMatch.Phase.PLAYING, g.feed(s(2000, rpm = 1300), 60).phase)
+        assertEquals("STOP BIKE", g.feed(s(3000, speed = 5), 60).message)
+    }
+
+    @Test fun smoothScoreCountsHarshEventsAndEndsAfterLongStop() {
+        val sc = SmoothScore()
+        var t = 0L
+        var odo = 100.0
+        assertNull(sc.feed(s(t, speed = 40, rpm = 4000, thr = 30, gear = 4, odo = odo)))
+        // 10 km at a steady 40 km/h, one harsh brake
+        repeat(900) { t += 1000; odo += 40 / 3600.0; sc.feed(s(t, speed = 40, rpm = 4000, thr = 30, gear = 4, odo = odo)) }
+        t += 1000; sc.feed(s(t, speed = 25, rpm = 3000, gear = 3, odo = odo))          // -15: harsh
+        for (v in listOf(18, 11, 4)) { t += 1000; sc.feed(s(t, speed = v, rpm = 2000, gear = 2, odo = odo)) }   // gentle
+        var done: RideSummary? = null
+        while (done == null && t < 2_000_000) { t += 1000; done = sc.feed(s(t, speed = 0, rpm = 1300, gear = 0, odo = odo)) }
+        assertNotNull(done)
+        assertEquals(1, done!!.harshBrakes)
+        assertEquals(10.0, done.distanceKm, 0.2)
+        assertEquals(96, done.score)   // 4 points over 10 km
+    }
+}

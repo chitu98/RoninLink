@@ -18,6 +18,9 @@ object Prefs {
     fun home(c: Context): String = p(c).getString("home", "") ?: ""
     fun setHome(c: Context, v: String) = p(c).edit().putString("home", v.trim()).apply()
 
+    fun revBest(c: Context): Int = p(c).getInt("revBest", 0)
+    fun setRevBest(c: Context, v: Int) = p(c).edit().putInt("revBest", v).apply()
+
     fun verbose(c: Context): Boolean = p(c).getBoolean("verbose", false)
     fun setVerbose(c: Context, v: Boolean) = p(c).edit().putBoolean("verbose", v).apply()
 

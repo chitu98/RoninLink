@@ -16,6 +16,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.roninlink.protocol.MapsParser
+import dev.roninlink.protocol.RevMatch
+import dev.roninlink.protocol.RideSummary
+import dev.roninlink.protocol.Sample
+import dev.roninlink.protocol.SmoothScore
 import dev.roninlink.protocol.RoninTx
 import dev.roninlink.protocol.TurnCodes
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +58,9 @@ class RideService : Service() {
     private lateinit var ble: RoninBle
     private var statusJob: Job? = null
     private var labJob: Job? = null
+    private var revJob: Job? = null
+    private var revGame: RevMatch? = null
+    private val smooth = SmoothScore()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -65,6 +72,8 @@ class RideService : Service() {
         createChannel()
         goForeground("Starting")
         scope.launch { navLoop() }
+        scope.launch { gameFeed() }
+        RideHub.rides.value = Rides.load(this)
         scope.launch {
             combine(RideHub.link, RideHub.nav) { l, n -> l to n }.collect { (l, n) ->
                 val line = when (l) {
@@ -93,7 +102,84 @@ class RideService : Service() {
         return START_STICKY
     }
 
+    // ---------- games ----------
+
+    /** Turn each speed/rpm frame (about 1/s) into a Sample for Smooth Rider and Rev Match. */
+    private suspend fun gameFeed() {
+        var lastAt = 0L
+        var lastLink = RideHub.link.value
+        combine(RideHub.telemetry, RideHub.link) { t, l -> t to l }.collect { (t, l) ->
+            if (lastLink == Link.READY && l != Link.READY) endRide("link lost")
+            lastLink = l
+            if (l != Link.READY || t.lastSpeedFrameAt == lastAt) return@collect
+            lastAt = t.lastSpeedFrameAt
+            val sample = Sample(t.lastSpeedFrameAt, t.speedKmh ?: 0, t.rpm ?: 0, t.throttleRaw ?: 0, t.gear, t.odometerKm)
+            smooth.feed(sample)?.let { saveRide(it) }
+            RideHub.smoothLive.value = smooth.liveScore()
+            revGame?.let { g -> RideHub.rev.value = g.feed(sample, t.engineC) }
+        }
+    }
+
+    private fun endRide(why: String) {
+        smooth.finish()?.let { saveRide(it); RideHub.log("RIDE ended ($why)") }
+        RideHub.smoothLive.value = null
+    }
+
+    private fun saveRide(r: RideSummary) {
+        if (r.distanceKm < 0.5) { RideHub.log("RIDE too short to score (${r.distanceKm} km)"); return }
+        val best = RideHub.rides.value.maxOfOrNull { it.score } ?: -1
+        Rides.save(this, r)
+        RideHub.rides.value = RideHub.rides.value + r
+        RideHub.log("RIDE score=${r.score} km=${r.distanceKm} brakes=${r.harshBrakes} accels=${r.harshAccels} jerks=${r.throttleJerks}")
+        if (RideHub.link.value == Link.READY) {
+            scope.launch {
+                val text = if (r.score > best) "BEST ${r.score}" else "SMOOTH ${r.score}"
+                repeat(5) { send(RoninTx.message(text)); delay(1000) }
+            }
+        }
+    }
+
+    /** Rev Match: parked only. The cluster message line shows the target and hints, once a second. */
+    fun startRevMatch() {
+        if (RideHub.link.value != Link.READY) return
+        revJob?.cancel()
+        val g = RevMatch()
+        revGame = g
+        RideHub.rev.value = g.start(System.currentTimeMillis())
+        RideHub.log("GAME rev match start")
+        revJob = scope.launch {
+            try {
+                while (isActive) {
+                    val st = g.state
+                    send(RoninTx.message(st.message))
+                    when (st.phase) {
+                        RevMatch.Phase.ROUND_WON, RevMatch.Phase.ROUND_MISSED -> {
+                            repeat(2) { delay(1000); send(RoninTx.message(st.message)) }
+                            RideHub.rev.value = g.advance(System.currentTimeMillis())
+                        }
+                        RevMatch.Phase.FINISHED -> {
+                            if (st.total > Prefs.revBest(this@RideService)) Prefs.setRevBest(this@RideService, st.total)
+                            RideHub.log("GAME rev match end total=${st.total} (${st.hint})")
+                            repeat(4) { delay(1000); send(RoninTx.message(st.message)) }
+                            break
+                        }
+                        else -> delay(1000)
+                    }
+                }
+            } finally {
+                revGame = null
+            }
+        }
+    }
+
+    fun stopRevMatch() {
+        revJob?.cancel(); revGame = null
+        RideHub.rev.value = null
+        RideHub.log("GAME rev match stopped")
+    }
+
     override fun onDestroy() {
+        endRide("app stopped")
         instance = null
         scope.cancel()
         ble.disconnect()

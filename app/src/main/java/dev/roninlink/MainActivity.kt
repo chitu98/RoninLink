@@ -61,6 +61,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import dev.roninlink.protocol.Frame
+import dev.roninlink.protocol.RevMatch
 import dev.roninlink.protocol.RoninTx
 import dev.roninlink.protocol.Telemetry
 import dev.roninlink.protocol.TurnCodes
@@ -109,13 +110,14 @@ private fun RoninApp() {
     var tab by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabRow(selectedTabIndex = tab) {
-            listOf("Ride", "Lab", "Log").forEachIndexed { i, t ->
+            listOf("Ride", "Play", "Lab", "Log").forEachIndexed { i, t ->
                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
             }
         }
         when (tab) {
             0 -> RideTab()
-            1 -> LabTab()
+            1 -> PlayTab()
+            2 -> LabTab()
             else -> LogTab()
         }
     }
@@ -260,6 +262,87 @@ private fun TelemetryCard(t: Telemetry) {
             }
             Text("frames ok ${t.framesOk} · bad ${t.framesBad}", fontSize = 12.sp, color = Color.Gray)
         }
+    }
+}
+
+// ---------------------------------------------------------------- Play
+
+@Composable
+private fun PlayTab() {
+    val ctx = LocalContext.current
+    val link by RideHub.link.collectAsState()
+    val rev by RideHub.rev.collectAsState()
+    val live by RideHub.smoothLive.collectAsState()
+    val rides by RideHub.rides.collectAsState()
+    val t by RideHub.telemetry.collectAsState()
+    val svc = RideService.instance
+    val ready = link == Link.READY && svc != null
+    val best = remember(rev?.phase) { Prefs.revBest(ctx) }
+    val running = rev != null && rev?.phase != RevMatch.Phase.FINISHED
+    val fmt = remember { java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.getDefault()) }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Rev Match", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Bike stopped, in neutral, engine warm. The cluster shows a target like REV 4500: " +
+                        "rev to it and hold within ±${RevMatch.TOLERANCE} rpm. 5 rounds, faster and steadier = more points. " +
+                        "The game stops if the bike moves.",
+                    fontSize = 13.sp,
+                )
+                rev?.let { r ->
+                    Text(r.message, fontSize = 30.sp, color = Amber, fontWeight = FontWeight.Bold)
+                    Text("Round ${r.round}/5 · now ${t.rpm ?: 0} rpm · total ${r.total}", fontSize = 14.sp)
+                    if (r.hint.isNotBlank()) Text(r.hint, fontSize = 13.sp, color = Color.Gray)
+                }
+                Text("Best: $best", fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = ready && !running, onClick = { svc?.startRevMatch() }) { Text(if (rev == null) "Start" else "Play again") }
+                    OutlinedButton(enabled = running, onClick = { svc?.stopRevMatch() }) { Text("Stop") }
+                }
+                if (!ready) Text("Connect to the bike first.", fontSize = 12.sp, color = Color.Gray)
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Smooth Rider", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Scores every ride from 0 to 100 on its own: smooth throttle, gentle braking and acceleration, " +
+                        "no over-revving (6500+) or lugging (gear 3+ below 2200 rpm). Nothing to press. " +
+                        "A ride ends after 3 minutes stopped or ignition off; the score shows on the cluster if it is still on.",
+                    fontSize = 13.sp,
+                )
+                Text(live?.let { "Riding now: $it" } ?: "Not riding", fontSize = 22.sp, color = if (live != null) Amber else Color.Gray)
+                val pb = rides.maxByOrNull { it.score }
+                if (pb != null) Text("Personal best: ${pb.score} (${fmt.format(java.util.Date(pb.startMs))}, ${pb.distanceKm} km)", fontSize = 13.sp)
+            }
+        }
+
+        if (rides.isNotEmpty()) {
+            Text("Rides", fontWeight = FontWeight.Bold)
+            rides.asReversed().take(30).forEach { r ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(fmt.format(java.util.Date(r.startMs)), fontWeight = FontWeight.Bold)
+                            Text("${r.score}", color = Amber, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        }
+                        Text("${r.distanceKm} km · ${r.minutes} min · avg ${r.avgMovingKmh} · top ${r.topSpeedKmh} km/h · max ${r.maxRpm} rpm", fontSize = 12.sp)
+                        Text(
+                            "harsh brakes ${r.harshBrakes} · harsh accel ${r.harshAccels} · throttle jerks ${r.throttleJerks} · " +
+                                "over-rev ${r.overRevSec}s · lugging ${r.luggingSec}s",
+                            fontSize = 12.sp, color = Color.Gray,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
