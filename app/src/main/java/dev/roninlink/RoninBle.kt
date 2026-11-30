@@ -89,7 +89,9 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         stopScan()
         stopped = false
         target = address
-        val device: BluetoothDevice = adapter?.getRemoteDevice(address) ?: return
+        val a = adapter
+        if (a == null || !a.isEnabled) RideHub.log("STATUS Bluetooth is off: turn it on, then tap Connect")
+        val device: BluetoothDevice = a?.getRemoteDevice(address) ?: return
         closeGatt()
         RideHub.link.value = Link.CONNECTING
         RideHub.log("CONNECT $address")
@@ -121,6 +123,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
 
     private val gattCb = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            RideHub.debug("gatt state=$newState status=$status device=${g.device.address}")
             main.post {
                 if (g != gatt) return@post
                 when (newState) {
@@ -146,6 +149,13 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             main.post {
+                RideHub.gattDump = g.services.joinToString("\n") { s ->
+                    "service ${s.uuid}\n" + s.characteristics.joinToString("\n") { ch ->
+                        "  char ${ch.uuid} props=0x%02X".format(ch.properties)
+                    }
+                }.ifEmpty { "(no services, status=$status)" }
+                RideHub.log("GATT discovered status=$status services=${g.services.size}")
+                RideHub.debug(RideHub.gattDump.replace("\n", " | "))
                 val svc = g.getService(SERVICE)
                 if (svc == null) {
                     RideHub.log("STATUS cluster service not found on this device, check you picked your bike")

@@ -43,7 +43,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -372,13 +376,47 @@ private fun Field(value: String, onChange: (String) -> Unit, label: String, modi
 @Composable
 private fun LogTab() {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val lines by RideHub.log.collectAsState()
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    val verbose by RideHub.verbose.collectAsState()
+    var note by remember { mutableStateOf("") }
+    var exporting by remember { mutableStateOf(false) }
+    var showReport by remember { mutableStateOf(false) }
+    val crashes = remember(lines.size) { Diagnostics.crashCount(ctx) }
+    val sizeKb = remember(lines.size) { Diagnostics.logSizeKb() }
+
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { shareLogs(ctx) }) { Text("Export logs") }
+            Button(enabled = !exporting, onClick = {
+                exporting = true
+                scope.launch {
+                    val zip = withContext(Dispatchers.IO) { runCatching { Diagnostics.exportBundle(ctx) }.getOrNull() }
+                    exporting = false
+                    if (zip != null) shareFile(ctx, zip)
+                }
+            }) { Text(if (exporting) "Collecting…" else "Export diagnostics") }
+            OutlinedButton(onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
             OutlinedButton(onClick = { RideHub.clearLogs() }) { Text("Clear") }
         }
-        Spacer(Modifier.height(8.dp))
+        Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = Color.Gray)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = verbose, onCheckedChange = { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) })
+            Spacer(Modifier.padding(4.dp)); Text("Verbose (every Maps field, Bluetooth callbacks)", fontSize = 13.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                note, { note = it }, label = { Text("What did the cluster show?") }, singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Button(enabled = note.isNotBlank(), onClick = { RideHub.note(note); note = "" }) { Text("Note") }
+        }
+        if (showReport) {
+            val report = remember(lines.size) { Diagnostics.report(ctx) }
+            Text(
+                report, fontFamily = FontFamily.Monospace, fontSize = 10.sp,
+                modifier = Modifier.fillMaxWidth().height(260.dp).verticalScroll(rememberScrollState()),
+            )
+        }
         LazyColumn(Modifier.fillMaxSize()) {
             items(lines.asReversed()) { l ->
                 Text(l, fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.padding(vertical = 1.dp))
@@ -387,13 +425,12 @@ private fun LogTab() {
     }
 }
 
-private fun shareLogs(ctx: Context) {
-    val zip = RideHub.exportLogs(ctx) ?: return
+private fun shareFile(ctx: Context, zip: java.io.File) {
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "application/zip"
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    ctx.startActivity(Intent.createChooser(send, "Share RoninLink logs"))
+    ctx.startActivity(Intent.createChooser(send, "Share RoninLink diagnostics"))
 }

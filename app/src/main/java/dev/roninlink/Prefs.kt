@@ -14,6 +14,9 @@ object Prefs {
     fun riderName(c: Context): String = p(c).getString("rider", "") ?: ""
     fun setRiderName(c: Context, v: String) = p(c).edit().putString("rider", v).apply()
 
+    fun verbose(c: Context): Boolean = p(c).getBoolean("verbose", false)
+    fun setVerbose(c: Context, v: Boolean) = p(c).edit().putBoolean("verbose", v).apply()
+
     /** null in storage = follow the phone's setting. */
     fun use24h(c: Context, phoneDefault: Boolean): Boolean =
         if (p(c).contains("use24h")) p(c).getBoolean("use24h", true) else phoneDefault

@@ -29,7 +29,15 @@ class NotificationReader : NotificationListenerService() {
             val isNav = n.category == Notification.CATEGORY_NAVIGATION || sbn.isOngoing
             if (!isNav) return
             val line = "MAPS title=[${title.orEmpty()}] text=[${text.orEmpty()}] sub=[${sub.orEmpty()}] big=[${big.orEmpty()}]"
-            if (line != lastMapsLine) { RideHub.log(line); lastMapsLine = line }
+            if (line != lastMapsLine) {
+                // the arrow picture's fingerprint: lets us map turns Maps only shows as an icon
+                RideHub.log("$line icon=${iconHash(n)}")
+                lastMapsLine = line
+                if (RideHub.verbose.value) {
+                    val all = x.keySet().sorted().joinToString(" ") { k -> "$k=[${x.get(k)}]" }
+                    RideHub.debug("MAPS extras $all category=${n.category} ongoing=${sbn.isOngoing} id=${sbn.id}")
+                }
+            }
             mapsKey = sbn.key
             val parsed = MapsParser.parse(title, text, sub ?: big, previous = RideHub.nav.value)
             if (parsed != null) {
@@ -50,6 +58,17 @@ class NotificationReader : NotificationListenerService() {
             }
         }
     }
+
+    /** Short hash of the notification's large icon pixels (the turn arrow in Maps), or "none". */
+    private fun iconHash(n: Notification): String = runCatching {
+        val d = n.getLargeIcon()?.loadDrawable(this) ?: return "none"
+        val bmp = android.graphics.Bitmap.createBitmap(24, 24, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        d.setBounds(0, 0, 24, 24); d.draw(canvas)
+        val px = IntArray(24 * 24); bmp.getPixels(px, 0, 24, 0, 0, 24, 24)
+        bmp.recycle()
+        "#%08x".format(px.contentHashCode())
+    }.getOrElse { "err" }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (sbn.key == mapsKey) {

@@ -1,6 +1,7 @@
 package dev.roninlink
 
 import android.content.Context
+import android.util.Log
 import dev.roninlink.protocol.Frame
 import dev.roninlink.protocol.NavState
 import dev.roninlink.protocol.Telemetry
@@ -13,15 +14,15 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 enum class Link { IDLE, SCANNING, CONNECTING, CONNECTED, READY, DISCONNECTED }
 
 data class FoundBike(val name: String, val address: String, val rssi: Int)
 
-/** Shared state between the service, the notification reader and the UI. */
+/** Shared state between the service, the notification reader and the UI, plus the session log. */
 object RideHub {
+    const val TAG = "RoninLink"
+
     val link = MutableStateFlow(Link.IDLE)
     val telemetry = MutableStateFlow(Telemetry())
     val nav = MutableStateFlow<NavState?>(null)
@@ -29,52 +30,46 @@ object RideHub {
     val tx = MutableStateFlow(TxOptions())
     /** Lab is driving the cluster: automatic nav frames pause. */
     val labBusy = MutableStateFlow(false)
+    /** Extra detail in the log: every Maps notification field, GATT callbacks. */
+    val verbose = MutableStateFlow(false)
+    /** Services and characteristics found on the bike at the last connection. */
+    @Volatile var gattDump: String = "(not connected yet)"
 
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
-    private var logDir: File? = null
+    var logDir: File? = null
+        private set
     private val day = SimpleDateFormat("dd-MM-yyyy", Locale.US)
     private val clock = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     fun init(context: Context) {
-        if (logDir == null) logDir = File(context.filesDir, "logs").apply { mkdirs() }
+        if (logDir != null) return
+        logDir = File(context.filesDir, "logs").apply { mkdirs() }
+        verbose.value = Prefs.verbose(context)
     }
 
-    /** One line in the on-screen log and in today's file. Same format as Disha's logs ("HH:mm:ss FROM BIKE ..."). */
+    /** One line in the on-screen log, in today's file and in logcat. Same format as Disha ("HH:mm:ss FROM BIKE ..."). */
     @Synchronized
     fun log(line: String) {
         val now = Date()
         val full = "${clock.format(now)} $line"
         _log.update { (it + full).takeLast(400) }
-        logDir?.let { dir ->
-            runCatching { File(dir, "${day.format(now)}.txt").appendText(full + "\n") }
-        }
+        Log.i(TAG, line)
+        logDir?.let { dir -> runCatching { File(dir, "${day.format(now)}.txt").appendText(full + "\n") } }
     }
+
+    fun debug(line: String) { if (verbose.value) log("DBG $line") }
 
     fun logRx(raw: ByteArray) = log("FROM BIKE ${Frame.hex(raw)}")
     fun logTx(wire: ByteArray) = log("TO BIKE ${Frame.hex(wire)}")
 
+    /** What the rider saw, typed in during a test ("clock shows 03:45"), lined up with the frames around it. */
+    fun note(text: String) { if (text.isNotBlank()) log("NOTE $text") }
+
     fun foundBike(b: FoundBike) = found.update { list -> (list.filter { it.address != b.address } + b).sortedByDescending { it.rssi } }
 
-    /** Zip every log file into the cache for sharing. */
-    fun exportLogs(context: Context): File? {
-        val dir = logDir ?: return null
-        val files = dir.listFiles()?.sortedBy { it.name } ?: return null
-        if (files.isEmpty()) return null
-        val outDir = File(context.cacheDir, "export").apply { mkdirs() }
-        val zip = File(outDir, "RoninLink-logs-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.zip")
-        ZipOutputStream(zip.outputStream()).use { z ->
-            for (f in files) {
-                z.putNextEntry(ZipEntry(f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
-            }
-            z.putNextEntry(ZipEntry("device.txt"))
-            z.write(("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} Android ${android.os.Build.VERSION.RELEASE}\n" +
-                "app ${BuildInfo.VERSION}\n").toByteArray())
-            z.closeEntry()
-        }
-        return zip
-    }
+    fun recentLines(n: Int): List<String> = _log.value.takeLast(n)
 
     fun clearLogs() {
         logDir?.listFiles()?.forEach { it.delete() }
@@ -82,4 +77,4 @@ object RideHub {
     }
 }
 
-object BuildInfo { const val VERSION = "0.1.0" }
+object BuildInfo { const val VERSION = "0.2.0" }

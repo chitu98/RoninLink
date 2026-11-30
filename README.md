@@ -34,6 +34,19 @@ Do these in order and note what the cluster shows. Export the logs afterwards (L
 5. Once 3 works: Arrow code sweep `00`→`50`, 3 s each, and film the cluster. Tell me which code draws which arrow
    and fill in `TurnCodes` in `protocol/Navigation.kt`.
 
+## Troubleshooting (built in, no other apps needed)
+
+Log tab:
+* **Export diagnostics** shares one zip: session logs (every frame to and from the bike, Maps notifications,
+  your notes), crash reports, the app's own system log (logcat) and `report.txt` (phone, permissions,
+  notification access, battery optimisation, Bluetooth state, the bike's GATT services, current bike data and nav).
+* **Note**: type what the cluster shows ("clock 03:45", "no arrow") during a test. It is stamped in the log
+  between the frames, so it is clear which frame caused what.
+* **Verbose**: also logs every Google Maps notification field and Bluetooth callback.
+* **Report**: shows the state report on screen.
+
+Logs and crash reports older than 30 days are deleted automatically.
+
 ## Layout
 
 ```
@@ -43,6 +56,7 @@ app/src/main/java/dev/roninlink/
   RideService.kt foreground service: connect sequence, clock every 60 s, nav frames every 500 ms, Lab actions
   NotificationReader.kt  Google Maps turn-by-turn + incoming call notifications
   MainActivity.kt        Compose UI: Ride, Lab, Log
+  Diagnostics.kt         log collector: crash capture, own logcat, state report, export zip
 tools/ronin_decode.py    decode Disha / nRF Connect / RoninLink logs to CSV
 ```
 

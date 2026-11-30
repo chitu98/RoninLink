@@ -18,7 +18,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- lets the diagnostics report show the installed Google Maps version -->
+    <queries>
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
+
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:icon="@drawable/ic_app"
         android:roundIcon="@drawable/ic_app"
