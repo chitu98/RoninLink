@@ -19,7 +19,7 @@ Unit tests (real Ronin frames): `./gradlew test`.
 
 1. **Close TVS Connect and Disha** (Force stop). The cluster talks to one phone at a time.
 2. Ride tab → *Allow Bluetooth and notifications* → *Open notification access* → enable RoninLink.
-3. Ignition on → *Scan* → tap the name that matches your bike (`TVS0112232682`). The app only ever connects to that address.
+3. Ignition on → *Scan* → tap the name that matches your bike (`TVSxxx`). The app only ever connects to that address.
 4. Bike data should start moving within a second. The clock is sent at connect and every minute.
 5. Start navigation in Google Maps (English language). Turns appear on the Ride tab and are sent every 500 ms.
 
