@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
         RideHub.init(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Amber, secondary = Amber)) {
-                Surface(Modifier.fillMaxSize()) { App() }
+                Surface(Modifier.fillMaxSize()) { RoninApp() }
             }
         }
     }
@@ -94,7 +94,7 @@ private fun hasNotificationAccess(c: Context) =
     NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
 
 @Composable
-private fun App() {
+private fun RoninApp() {
     var tab by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabRow(selectedTabIndex = tab) {
