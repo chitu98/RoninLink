@@ -1,0 +1,21 @@
+package dev.roninlink
+
+import android.content.Context
+
+object Prefs {
+    private fun p(c: Context) = c.getSharedPreferences("ronin", Context.MODE_PRIVATE)
+
+    fun address(c: Context): String? = p(c).getString("address", null)
+    fun bikeName(c: Context): String? = p(c).getString("bikeName", null)
+    fun saveBike(c: Context, name: String, address: String) =
+        p(c).edit().putString("address", address).putString("bikeName", name).apply()
+    fun forgetBike(c: Context) = p(c).edit().remove("address").remove("bikeName").apply()
+
+    fun riderName(c: Context): String = p(c).getString("rider", "") ?: ""
+    fun setRiderName(c: Context, v: String) = p(c).edit().putString("rider", v).apply()
+
+    /** null in storage = follow the phone's setting. */
+    fun use24h(c: Context, phoneDefault: Boolean): Boolean =
+        if (p(c).contains("use24h")) p(c).getBoolean("use24h", true) else phoneDefault
+    fun setUse24h(c: Context, v: Boolean) = p(c).edit().putBoolean("use24h", v).apply()
+}

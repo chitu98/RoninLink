@@ -1,0 +1,399 @@
+package dev.roninlink
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.text.format.DateFormat
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import dev.roninlink.protocol.Frame
+import dev.roninlink.protocol.RoninTx
+import dev.roninlink.protocol.Telemetry
+import dev.roninlink.protocol.TurnCodes
+
+private val Amber = Color(0xFFE8A33D)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        RideHub.init(this)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Amber, secondary = Amber)) {
+                Surface(Modifier.fillMaxSize()) { App() }
+            }
+        }
+    }
+}
+
+private fun neededPermissions(): Array<String> = buildList {
+    if (Build.VERSION.SDK_INT >= 31) {
+        add(Manifest.permission.BLUETOOTH_SCAN); add(Manifest.permission.BLUETOOTH_CONNECT)
+    } else add(Manifest.permission.ACCESS_FINE_LOCATION)
+    if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+}.toTypedArray()
+
+private fun hasPermissions(c: Context) = neededPermissions().all {
+    ContextCompat.checkSelfPermission(c, it) == android.content.pm.PackageManager.PERMISSION_GRANTED
+}
+
+private fun hasNotificationAccess(c: Context) =
+    NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
+
+@Composable
+private fun App() {
+    var tab by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        TabRow(selectedTabIndex = tab) {
+            listOf("Ride", "Lab", "Log").forEachIndexed { i, t ->
+                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
+            }
+        }
+        when (tab) {
+            0 -> RideTab()
+            1 -> LabTab()
+            else -> LogTab()
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Ride
+
+@Composable
+private fun RideTab() {
+    val ctx = LocalContext.current
+    val link by RideHub.link.collectAsState()
+    val t by RideHub.telemetry.collectAsState()
+    val nav by RideHub.nav.collectAsState()
+    val found by RideHub.found.collectAsState()
+    var perms by remember { mutableStateOf(hasPermissions(ctx)) }
+    var notifAccess by remember { mutableStateOf(hasNotificationAccess(ctx)) }
+    var savedName by remember { mutableStateOf(Prefs.bikeName(ctx)) }
+    var savedAddr by remember { mutableStateOf(Prefs.address(ctx)) }
+    var rider by remember { mutableStateOf(Prefs.riderName(ctx)) }
+    var use24 by remember { mutableStateOf(Prefs.use24h(ctx, DateFormat.is24HourFormat(ctx))) }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        perms = hasPermissions(ctx)
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (!perms || !notifAccess) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Setup", fontWeight = FontWeight.Bold)
+                    if (!perms) Button(onClick = { launcher.launch(neededPermissions()) }) { Text("Allow Bluetooth and notifications") }
+                    if (!notifAccess) {
+                        Text("Notification access lets the app read Google Maps turns and incoming callers.", fontSize = 13.sp)
+                        Button(onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
+                            Text("Open notification access")
+                        }
+                        OutlinedButton(onClick = { notifAccess = hasNotificationAccess(ctx) }) { Text("I have allowed it") }
+                    }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Bike: ${savedName ?: "not chosen"}", fontWeight = FontWeight.Bold)
+                Text("Link: $link", color = if (link == Link.READY) Amber else Color.Unspecified)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = perms, onClick = { RideService.start(ctx, RideService.ACTION_SCAN) }) { Text("Scan") }
+                    if (savedAddr != null) {
+                        Button(enabled = perms, onClick = { RideService.start(ctx, RideService.ACTION_CONNECT, savedAddr) }) { Text("Connect") }
+                        OutlinedButton(onClick = { RideService.start(ctx, RideService.ACTION_DISCONNECT) }) { Text("Stop") }
+                    }
+                }
+                if (found.isNotEmpty()) {
+                    Text("Tap your bike (the name printed in TVS Connect):", fontSize = 13.sp)
+                    found.forEach { b ->
+                        Text(
+                            "${b.name}   ${b.address}   ${b.rssi} dBm",
+                            fontFamily = FontFamily.Monospace, fontSize = 13.sp,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                Prefs.saveBike(ctx, b.name, b.address)
+                                savedName = b.name; savedAddr = b.address
+                                RideService.start(ctx, RideService.ACTION_CONNECT, b.address)
+                            }.padding(vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        nav?.let { n ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Navigation", fontWeight = FontWeight.Bold)
+                    Text("${n.maneuver.label}  ${n.distanceM?.let { "in $it m" } ?: "now"}", fontSize = 22.sp, color = Amber)
+                    Text("code 0x%02X · stage %d · ETA %s min".format(TurnCodes.of(n.maneuver), n.stage(), n.etaMin ?: "-"), fontSize = 13.sp)
+                    if (n.street.isNotBlank()) Text(n.street, fontSize = 13.sp)
+                }
+            }
+        }
+
+        TelemetryCard(t)
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Settings", fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = rider, onValueChange = { rider = it.take(16); Prefs.setRiderName(ctx, rider) },
+                    label = { Text("Rider name on cluster (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = use24, onCheckedChange = { use24 = it; Prefs.setUse24h(ctx, it) })
+                    Spacer(Modifier.padding(4.dp))
+                    Text("24-hour clock on cluster")
+                }
+                if (savedAddr != null) OutlinedButton(onClick = {
+                    RideService.start(ctx, RideService.ACTION_DISCONNECT)
+                    Prefs.forgetBike(ctx); savedName = null; savedAddr = null
+                }) { Text("Forget this bike") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelemetryCard(t: Telemetry) {
+    fun <T> v(x: T?, unit: String = "") = x?.let { "$it$unit" } ?: "–"
+    val rows = listOf(
+        "Speed" to v(t.speedKmh, " km/h"), "RPM" to v(t.rpm),
+        "Gear" to (t.gear?.let { if (it == 0) "N" else "$it" } ?: "–"), "Odometer" to v(t.odometerKm, " km"),
+        "Fuel (raw)" to v(t.fuelRaw), "Battery" to v(t.batteryV, " V"),
+        "Engine" to v(t.engineC, " °C"), "Intake" to v(t.intakeC, " °C"),
+        "Trip A" to v(t.tripAKm, " km"), "Trip B" to v(t.tripBKm, " km"),
+        "Avg speed" to v(t.avgSpeedKmh, " km/h"), "Top speed" to v(t.topSpeedKmh, " km/h"),
+    )
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Bike data", fontWeight = FontWeight.Bold)
+            rows.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    pair.forEach { (k, value) ->
+                        Column(Modifier.weight(1f)) {
+                            Text(k, fontSize = 12.sp, color = Color.Gray)
+                            Text(value, fontSize = 18.sp)
+                        }
+                    }
+                }
+            }
+            Text("frames ok ${t.framesOk} · bad ${t.framesBad}", fontSize = 12.sp, color = Color.Gray)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Lab
+
+@Composable
+private fun LabTab() {
+    val ctx = LocalContext.current
+    val tx by RideHub.tx.collectAsState()
+    val link by RideHub.link.collectAsState()
+    val busy by RideHub.labBusy.collectAsState()
+    var msg by remember { mutableStateOf("HELLO RONIN") }
+    var code by remember { mutableStateOf("03") }
+    var dist by remember { mutableStateOf("200") }
+    var stage by remember { mutableStateOf("1") }
+    var navText by remember { mutableStateOf("Turn right") }
+    var from by remember { mutableStateOf("00") }
+    var to by remember { mutableStateOf("50") }
+    var secs by remember { mutableStateOf("3") }
+    var raw by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    val svc = RideService.instance
+    val ready = link == Link.READY && svc != null
+
+    fun hex(s: String) = s.trim().removePrefix("0x").toIntOrNull(16)
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            if (ready) "Connected. Watch the cluster after each test." else "Connect to the bike on the Ride tab first.",
+            color = if (ready) Amber else Color.Gray,
+        )
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Frame options", fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = tx.scramble, onCheckedChange = { RideHub.tx.value = tx.copy(scramble = it) })
+                    Spacer(Modifier.padding(4.dp)); Text("Scramble with 0xEB")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = tx.checksumAll, onCheckedChange = { RideHub.tx.value = tx.copy(checksumAll = it) })
+                    Spacer(Modifier.padding(4.dp)); Text("Checksum on every frame")
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Clock and text", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = ready, onClick = { svc?.sendStatus(true) }) { Text("Time 24 h") }
+                    Button(enabled = ready, onClick = { svc?.sendStatus(false) }) { Text("Time 12 h") }
+                }
+                OutlinedTextField(msg, { msg = it.take(16) }, label = { Text("Text (16 max)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
+                    OutlinedButton(enabled = ready, onClick = { svc?.sendCaller(msg) }) { Text("Caller") }
+                    OutlinedButton(enabled = ready, onClick = { svc?.send(RoninTx.message(msg)) }) { Text("Message") }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Turn arrow test", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Field(code, { code = it }, "Code (hex)", Modifier.weight(1f))
+                    Field(dist, { dist = it }, "Metres", Modifier.weight(1f), number = true)
+                    Field(stage, { stage = it }, "Stage", Modifier.weight(1f), number = true)
+                }
+                OutlinedTextField(navText, { navText = it.take(16) }, label = { Text("Text line") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = ready, onClick = {
+                        val c = hex(code); val d = dist.toIntOrNull(); val s = stage.toIntOrNull()
+                        if (c == null || d == null || s == null) note = "Check the numbers" else { note = ""; svc?.labNav(c, d, s, navText, 10) }
+                    }) { Text("Hold 10 s") }
+                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                }
+                Text("Stage: 1 turn ahead · 3 left close · 4 right close · 5 straight · 8 arrived", fontSize = 12.sp, color = Color.Gray)
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Arrow code sweep", fontWeight = FontWeight.Bold)
+                Text("Film the cluster. The text line shows the code being tried.", fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Field(from, { from = it }, "From (hex)", Modifier.weight(1f))
+                    Field(to, { to = it }, "To (hex)", Modifier.weight(1f))
+                    Field(secs, { secs = it }, "Sec each", Modifier.weight(1f), number = true)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = ready && !busy, onClick = {
+                        val a = hex(from); val b = hex(to); val s = secs.toIntOrNull()
+                        if (a == null || b == null || s == null || a > b) note = "Check the range" else { note = ""; svc?.labSweep(a, b, s) }
+                    }) { Text("Start sweep") }
+                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Raw frame", fontWeight = FontWeight.Bold)
+                OutlinedTextField(raw, { raw = it }, label = { Text("20 bytes hex, plain") }, modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = ready, onClick = {
+                        val b = Frame.parseHex(raw)
+                        if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.send(b, needsChecksum = true) }
+                    }) { Text("Checksum + options") }
+                    OutlinedButton(enabled = ready, onClick = {
+                        val b = Frame.parseHex(raw)
+                        if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.sendRaw(b) }
+                    }) { Text("Send as-is") }
+                }
+            }
+        }
+        if (note.isNotEmpty()) Text(note, color = Color(0xFFFF6B6B))
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier, number: Boolean = false) {
+    OutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label, fontSize = 11.sp) }, singleLine = true, modifier = modifier,
+        keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+    )
+}
+
+// ---------------------------------------------------------------- Log
+
+@Composable
+private fun LogTab() {
+    val ctx = LocalContext.current
+    val lines by RideHub.log.collectAsState()
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { shareLogs(ctx) }) { Text("Export logs") }
+            OutlinedButton(onClick = { RideHub.clearLogs() }) { Text("Clear") }
+        }
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(lines.asReversed()) { l ->
+                Text(l, fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.padding(vertical = 1.dp))
+            }
+        }
+    }
+}
+
+private fun shareLogs(ctx: Context) {
+    val zip = RideHub.exportLogs(ctx) ?: return
+    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "application/zip"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    ctx.startActivity(Intent.createChooser(send, "Share RoninLink logs"))
+}

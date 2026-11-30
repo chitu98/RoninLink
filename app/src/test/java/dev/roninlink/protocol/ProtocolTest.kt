@@ -1,0 +1,61 @@
+package dev.roninlink.protocol
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.util.Calendar
+
+/** Frames below are real notifications from the Ronin (29 Nov 2026 ride, 4 May 2026 parked). */
+class ProtocolTest {
+    private fun f(s: String) = Frame.parseHex(s)!!
+
+    @Test fun decodesRideFrame() {
+        // parked, 30 Nov: odometer 13965.0 km
+        val t = Telemetry().merge(f("5A 10 EB E9 CA 69 ED F7 CE 9F EB EB EB CE EB EB EB EB FB FF"))
+        assertEquals(1, t.framesOk)
+    }
+
+    @Test fun decodesMayParkedFrames() {
+        var t = Telemetry()
+        t = t.merge(f("5A-10-EB-EA-28-29-E9-EB-CE-9F-EB-EB-EB-CE-EB-EB-EB-EB-A4-FF"))
+        t = t.merge(f("5A-18-EB-EB-EB-EB-EB-A4-A6-E8-6F-96-EB-EB-EB-EB-EB-EB-06-FF"))
+        assertEquals(11565.0, t.odometerKm!!, 0.01)
+        assertEquals(2, t.fuelRaw)
+        assertEquals(39, t.intakeC)
+        assertEquals(37, t.engineC)
+        assertEquals(900, t.baroHpa)
+        assertEquals(12.5, t.batteryV!!, 0.01)
+    }
+
+    @Test fun rejectsBadChecksumAndIdleFrames() {
+        assertNull(Frame.decodeFromBike(f("5A-10-EB-EA-28-29-E9-EB-CE-9F-EB-EB-EB-CE-EB-EB-EB-EB-A5-FF")))
+        assertNull(Frame.decodeFromBike(ByteArray(20)))
+    }
+
+    @Test fun navFrameRoundTrips() {
+        val wire = TxOptions().encode(RoninTx.nav(400, 0, 0x25, 1), needsChecksum = true)
+        val plain = Frame.decodeFromBike(wire)
+        assertNotNull(plain)
+        assertEquals(0x01, plain!![2].toInt() and 0xFF)
+        assertEquals(0x90, plain[3].toInt() and 0xFF)
+        assertEquals(0x25, plain[9].toInt() and 0xFF)
+    }
+
+    @Test fun statusFrameLayout() {
+        val cal = Calendar.getInstance().apply { set(2026, 10, 29, 20, 11, 6) }
+        val s = RoninTx.status(cal, use24h = true, batteryPercent = 85, signalBars = 5)
+        assertEquals("5B 4A 54 78 00 00 14 0B 06 11 00 00 1D 0B 1A 00 00 00 00 FF", Frame.hex(s))
+    }
+
+    @Test fun parsesMapsNotifications() {
+        val now = Calendar.getInstance().apply { set(2026, 10, 29, 20, 16, 0) }
+        val a = MapsParser.parse("400 m · Turn right onto the ramp to Hosur Road", null, "Arrive 8:21 pm", now)!!
+        assertEquals(Maneuver.EXIT_RIGHT, a.maneuver); assertEquals(400, a.distanceM); assertEquals(5, a.etaMin)
+        val b = MapsParser.parse("1.2 km · Turn left onto 4th Cross", null, null, now)!!
+        assertEquals(Maneuver.LEFT, b.maneuver); assertEquals(1200, b.distanceM)
+        val c = MapsParser.parse("50 m · Hosur Road", null, null, now, previous = b)!!
+        assertEquals(Maneuver.LEFT, c.maneuver); assertEquals(50, c.distanceM)
+        assertEquals(Maneuver.ARRIVE, MapsParser.parse("Arriving", null, null, now)!!.maneuver)
+    }
+}

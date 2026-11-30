@@ -1,0 +1,253 @@
+package dev.roninlink
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import java.util.ArrayDeque
+import java.util.UUID
+
+/**
+ * GATT client for the Ronin cluster.
+ * Service 5456534d-5647-5341-5342-454e544f5251 ("TVSMVGSASBENTORQ"), write 0x5352 (with response), notify 0x5354.
+ * All GATT calls run on the main looper; writes go through a one-at-a-time queue.
+ * Permissions are checked by the UI before the service starts this class.
+ */
+@SuppressLint("MissingPermission")
+class RoninBle(private val context: Context, private val onReady: () -> Unit) {
+
+    companion object {
+        val SERVICE: UUID = UUID.fromString("5456534d-5647-5341-5342-454e544f5251")
+        val WRITE: UUID = UUID.fromString("00005352-0000-1000-8000-00805f9b34fb")
+        val NOTIFY: UUID = UUID.fromString("00005354-0000-1000-8000-00805f9b34fb")
+        val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+        const val MAX_QUEUE = 12
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val adapter get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+    private var gatt: BluetoothGatt? = null
+    private var writeChar: BluetoothGattCharacteristic? = null
+    private val queue = ArrayDeque<ByteArray>()
+    private var busy = false
+    private var writeSeq = 0L
+    private var target: String? = null
+    private var stopped = true
+    private var scanning = false
+
+    // ---------- scanning ----------
+
+    private val scanCb = object : ScanCallback() {
+        override fun onScanResult(callbackType: Int, result: ScanResult) {
+            val name = result.scanRecord?.deviceName ?: result.device.name ?: return
+            if (!name.startsWith("TVS")) return
+            RideHub.foundBike(FoundBike(name, result.device.address, result.rssi))
+        }
+
+        override fun onScanFailed(errorCode: Int) {
+            RideHub.log("SCAN failed code=$errorCode")
+            scanning = false
+            if (RideHub.link.value == Link.SCANNING) RideHub.link.value = Link.IDLE
+        }
+    }
+
+    fun startScan(seconds: Long = 15) {
+        val a = adapter ?: return
+        if (!a.isEnabled) { RideHub.log("SCAN Bluetooth is off"); return }
+        RideHub.found.value = emptyList()
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        a.bluetoothLeScanner?.startScan(null, settings, scanCb) ?: return
+        scanning = true
+        if (RideHub.link.value == Link.IDLE || RideHub.link.value == Link.DISCONNECTED) RideHub.link.value = Link.SCANNING
+        RideHub.log("SCAN started")
+        main.postDelayed({ stopScan() }, seconds * 1000)
+    }
+
+    fun stopScan() {
+        if (!scanning) return
+        scanning = false
+        runCatching { adapter?.bluetoothLeScanner?.stopScan(scanCb) }
+        if (RideHub.link.value == Link.SCANNING) RideHub.link.value = Link.IDLE
+        RideHub.log("SCAN stopped, ${RideHub.found.value.size} TVS device(s)")
+    }
+
+    // ---------- connection ----------
+
+    /** Connect to one saved address only (never "any TVS device"), and keep reconnecting until [disconnect]. */
+    fun connect(address: String) {
+        stopScan()
+        stopped = false
+        target = address
+        val device: BluetoothDevice = adapter?.getRemoteDevice(address) ?: return
+        closeGatt()
+        RideHub.link.value = Link.CONNECTING
+        RideHub.log("CONNECT $address")
+        // autoConnect = true: Android reconnects by itself when the bike is switched on again.
+        gatt = device.connectGatt(context, true, gattCb, BluetoothDevice.TRANSPORT_LE)
+    }
+
+    fun disconnect() {
+        stopped = true
+        target = null
+        main.removeCallbacksAndMessages(null)
+        closeGatt()
+        RideHub.link.value = Link.IDLE
+        RideHub.log("DISCONNECT by user")
+    }
+
+    private fun closeGatt() {
+        synchronized(queue) { queue.clear(); busy = false }
+        writeChar = null
+        gatt?.let { runCatching { it.disconnect(); it.close() } }
+        gatt = null
+    }
+
+    private fun retryLater(ms: Long) {
+        val addr = target ?: return
+        if (stopped) return
+        main.postDelayed({ if (!stopped && RideHub.link.value != Link.READY) connect(addr) }, ms)
+    }
+
+    private val gattCb = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            main.post {
+                if (g != gatt) return@post
+                when (newState) {
+                    BluetoothProfile.STATE_CONNECTED -> {
+                        RideHub.link.value = Link.CONNECTED
+                        RideHub.log("STATUS connected (status=$status)")
+                        g.discoverServices()
+                    }
+                    BluetoothProfile.STATE_DISCONNECTED -> {
+                        RideHub.log("STATUS disconnected (status=$status)")
+                        RideHub.link.value = Link.DISCONNECTED
+                        synchronized(queue) { queue.clear(); busy = false }
+                        writeChar = null
+                        if (status != BluetoothGatt.GATT_SUCCESS) {
+                            // 133 and friends: start fresh after a pause
+                            closeGatt(); retryLater(3000)
+                        }
+                        // status 0 with autoConnect: the same gatt reconnects by itself
+                    }
+                }
+            }
+        }
+
+        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            main.post {
+                val svc = g.getService(SERVICE)
+                if (svc == null) {
+                    RideHub.log("STATUS cluster service not found on this device, check you picked your bike")
+                    return@post
+                }
+                writeChar = svc.getCharacteristic(WRITE)
+                val notify = svc.getCharacteristic(NOTIFY)
+                if (writeChar == null || notify == null) { RideHub.log("STATUS characteristics missing"); return@post }
+                g.setCharacteristicNotification(notify, true)
+                val d = notify.getDescriptor(CCCD)
+                if (d == null) { ready(); return@post }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                    @Suppress("DEPRECATION")
+                    g.writeDescriptor(d)
+                }
+            }
+        }
+
+        override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            main.post { RideHub.log("STATUS notifications on (status=$status)"); ready() }
+        }
+
+        @Deprecated("API < 33")
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
+            @Suppress("DEPRECATION")
+            val v = c.value ?: return
+            received(v.copyOf())
+        }
+
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
+            received(value.copyOf())
+        }
+
+        override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
+            main.post {
+                if (status != BluetoothGatt.GATT_SUCCESS) RideHub.log("WRITE rejected status=$status")
+                synchronized(queue) { busy = false }
+                pump()
+            }
+        }
+    }
+
+    private fun ready() {
+        if (RideHub.link.value == Link.READY) return
+        RideHub.link.value = Link.READY
+        onReady()
+    }
+
+    private fun received(v: ByteArray) {
+        main.post {
+            RideHub.logRx(v)
+            RideHub.telemetry.value = RideHub.telemetry.value.merge(v)
+        }
+    }
+
+    // ---------- writing ----------
+
+    /** Queue a frame that is already in wire form (scrambled if needed). Returns false if dropped. */
+    fun send(wire: ByteArray): Boolean {
+        if (RideHub.link.value != Link.READY) return false
+        synchronized(queue) {
+            if (queue.size >= MAX_QUEUE) return false
+            queue.add(wire)
+        }
+        main.post { pump() }
+        return true
+    }
+
+    fun pending(): Int = synchronized(queue) { queue.size }
+
+    private fun pump() {
+        val g = gatt ?: return
+        val c = writeChar ?: return
+        val next = synchronized(queue) {
+            if (busy) null else queue.poll()?.also { busy = true }
+        } ?: return
+        RideHub.logTx(next)
+        val ok = if (Build.VERSION.SDK_INT >= 33) {
+            g.writeCharacteristic(c, next, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == android.bluetooth.BluetoothStatusCodes.SUCCESS
+        } else {
+            @Suppress("DEPRECATION")
+            c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+            @Suppress("DEPRECATION")
+            c.value = next
+            @Suppress("DEPRECATION")
+            g.writeCharacteristic(c)
+        }
+        if (!ok) {
+            RideHub.log("WRITE could not start")
+            synchronized(queue) { busy = false }
+            main.postDelayed({ pump() }, 200)
+        } else {
+            // safety net if the stack never calls back for this write
+            val seq = ++writeSeq
+            main.postDelayed({
+                synchronized(queue) { if (busy && writeSeq == seq) busy = false }
+                pump()
+            }, 1500)
+        }
+    }
+}

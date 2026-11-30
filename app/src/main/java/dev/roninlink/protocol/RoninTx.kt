@@ -1,0 +1,86 @@
+package dev.roninlink.protocol
+
+import java.util.Calendar
+
+/**
+ * Phone-to-bike frames, returned PLAIN (unscrambled). Pass them through [TxOptions.encode] before writing.
+ * Layouts follow the stock app's behaviour as publicly documented; none is confirmed on a Ronin yet,
+ * which is what the Lab screen is for.
+ */
+object RoninTx {
+
+    /**
+     * Status / clock frame 5B 4A.
+     * [2] signal (high nibble) | phone battery level 0..4 (low nibble)   [3] overspeed limit km/h
+     * [6] hour  [7] minute  [8] second  [9] 24 h: 0x10 AM / 0x11 PM, 12 h: 0 AM / 1 PM
+     * [10] missed calls  [12] day  [13] month  [14] year % 100  [15] missed SMS
+     */
+    fun status(
+        cal: Calendar = Calendar.getInstance(),
+        use24h: Boolean = true,
+        batteryPercent: Int = 100,
+        signalBars: Int = 4,
+        overspeedKmh: Int = 120,
+        missedCalls: Int = 0,
+        missedSms: Int = 0,
+    ): ByteArray {
+        val h24 = cal.get(Calendar.HOUR_OF_DAY)
+        val pm = h24 >= 12
+        val hour = if (use24h) h24 else (h24 % 12).let { if (it == 0) 12 else it }
+        val ampm = if (use24h) (if (pm) 0x11 else 0x10) else (if (pm) 1 else 0)
+        val batt = when {
+            batteryPercent <= 20 -> 0; batteryPercent <= 40 -> 1; batteryPercent <= 60 -> 2; batteryPercent <= 80 -> 3; else -> 4
+        }
+        val d = ByteArray(16)
+        d[0] = (((signalBars.coerceIn(0, 15)) shl 4) or batt).toByte()          // frame [2]
+        d[1] = overspeedKmh.coerceIn(0, 255).toByte()                           // [3]
+        d[4] = hour.toByte()                                                    // [6]
+        d[5] = cal.get(Calendar.MINUTE).toByte()                                // [7]
+        d[6] = cal.get(Calendar.SECOND).toByte()                                // [8]
+        d[7] = ampm.toByte()                                                    // [9]
+        d[8] = missedCalls.coerceIn(0, 255).toByte()                            // [10]
+        d[10] = cal.get(Calendar.DAY_OF_MONTH).toByte()                         // [12]
+        d[11] = (cal.get(Calendar.MONTH) + 1).toByte()                          // [13]
+        d[12] = (cal.get(Calendar.YEAR) % 100).toByte()                         // [14]
+        d[13] = missedSms.coerceIn(0, 255).toByte()                             // [15]
+        return Frame.plain(Frame.START_B, 0x4A, d, withChecksum = false)
+    }
+
+    /**
+     * Navigation frame 5A 4E (always checksummed).
+     * [2..3] distance to next turn, metres  [4..5] ETA minutes  [6..8] remaining distance (unused, 0)
+     * [9] turn code  [10] 1  [11] 1  [14] stage
+     */
+    fun nav(distanceM: Int, etaMin: Int, code: Int, stage: Int): ByteArray {
+        val d = ByteArray(16)
+        val dist = distanceM.coerceIn(0, 0xFFFF)
+        val eta = etaMin.coerceIn(0, 0xFFFF)
+        d[0] = (dist shr 8).toByte(); d[1] = dist.toByte()
+        d[2] = (eta shr 8).toByte(); d[3] = eta.toByte()
+        d[7] = code.toByte()        // [9]
+        d[8] = 1                    // [10]
+        d[9] = 1                    // [11]
+        d[12] = stage.toByte()      // [14]
+        return Frame.plain(Frame.START_A, 0x4E, d, withChecksum = true)
+    }
+
+    /** Navigation text 5B 4F, up to 16 ASCII characters (always checksummed). */
+    fun navText(text: String): ByteArray = Frame.plain(Frame.START_B, 0x4F, ascii(text, 16), withChecksum = true)
+
+    /** Rider name greeting 5B 52. */
+    fun riderName(name: String): ByteArray = Frame.plain(Frame.START_B, 0x52, ascii(name, 16), withChecksum = false)
+
+    /** Incoming caller 5B 43 (name or number, +91 stripped). */
+    fun caller(nameOrNumber: String): ByteArray =
+        Frame.plain(Frame.START_B, 0x43, ascii(nameOrNumber.removePrefix("+91").trim(), 16), withChecksum = false)
+
+    /** Free text line 5B 4C. */
+    fun message(text: String): ByteArray = Frame.plain(Frame.START_B, 0x4C, ascii(text, 16), withChecksum = false)
+
+    /** Clean a string to what the cluster font can show. */
+    fun ascii(s: String, max: Int): ByteArray {
+        val clean = s.map { c -> if (c.code in 0x20..0x7E) c else if (c == ' ') ' ' else '?' }
+            .joinToString("").replace(Regex(" +"), " ").trim()
+        return clean.take(max).toByteArray(Charsets.US_ASCII)
+    }
+}

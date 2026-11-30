@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk RoninLink-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoninLink-debug-apk
+          path: RoninLink-debug.apk
+
+      # Phone-friendly download: always-current pre-release "latest" with the APK attached.
+      - name: Publish to "latest" release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest RoninLink-debug.apk --prerelease \
+            --title "Latest build (${GITHUB_SHA::7})" \
+            --notes "Debug build of ${GITHUB_SHA}. Install on your phone: download RoninLink-debug.apk and allow installs from your browser."

@@ -1,0 +1,72 @@
+# TVS Ronin cluster protocol notes
+
+Everything here comes from captures of one TVS Ronin (BLE name `TVS0112232682`): an nRF Connect log (4 May 2026, parked)
+and Disha app logs (28–30 Nov 2026, including an 8-minute ride). **Verified** means checked against those captures.
+
+## Link
+
+| Item | Value |
+|---|---|
+| BLE name | starts with `TVS` followed by digits |
+| Service | `5456534d-5647-5341-5342-454e544f5251` (ASCII `TVSMVGSASBENTORQ`) |
+| Write | `00005352-0000-1000-8000-00805f9b34fb`, write with response |
+| Notify | `00005354-0000-1000-8000-00805f9b34fb` (CCCD `0x2902`) |
+| MTU | default; every frame is 20 bytes |
+| Handshake | none needed for telemetry: the bike streams as soon as notifications are on (verified) |
+
+## Frame
+
+```
+byte  0     1    2 .......... 17   18        19
+      start id   data (16)         checksum  FF
+```
+
+* start: `5A` (data / navigation), `5B` (text / status)
+* bytes 2–18 are XORed with **0xEB**; bytes 0, 1, 19 are plain
+* checksum (before XOR) = `255 − (sum of bytes 0..17) mod 256`
+
+Verified on all 1,372 `5A` frames from the bike across both capture dates (0 failures). The key is fixed and is the same in May and November.
+The bike sends all-zero frames before it starts streaming; ignore them.
+
+## Bike → phone (verified unless marked)
+
+| Frame | Byte(s) | Meaning |
+|---|---|---|
+| `5A 10` | 2 | speed km/h |
+| | 3–5 | odometer, 0.1 km |
+| | 6 | fuel: 7 near full, 2 low (bars? check against the gauge) |
+| | 7 | average speed km/h (plausible) |
+| | 9 | top speed km/h (plausible) |
+| | 10 | throttle, raw (plausible) |
+| | 16–17 | rpm |
+| `5A 11` | 5 | gear in low nibble, 0 = neutral |
+| `5A 18` | 7 | intake air °C + 40 |
+| | 8 | engine °C + 40 |
+| | 9–10 | barometric pressure hPa |
+| | 11 | battery volts × 10 |
+| `5A 19` | 5–6 | trip A, 0.1 km (plausible) |
+| | 8–9 | trip B, 0.1 km (plausible) |
+| `5A 12` | | mostly zero while riding; not decoded |
+| `5B 42` | | bike ID frame with its BLE address; not scrambled the same way; not decoded |
+
+## Phone → bike (NOT yet verified on a Ronin)
+
+Assumed to use the same XOR. Navigation frames always carry a checksum; whether other frames need one is a Lab toggle.
+
+| Frame | Layout |
+|---|---|
+| `5B 4A` status / clock | [2] signal<<4 \| battery 0–4 · [3] overspeed km/h · [6] hour · [7] min · [8] sec · [9] 24 h: `10` AM / `11` PM, 12 h: `0`/`1` · [10] missed calls · [12] day · [13] month · [14] year%100 · [15] missed SMS |
+| `5A 4E` turn | [2–3] metres to turn · [4–5] ETA minutes · [9] arrow code · [10] 1 · [11] 1 · [14] stage (1 ahead, 3 left close, 4 right close, 5 straight, 8 arrived) |
+| `5B 4F` turn text | up to 16 ASCII characters |
+| `5B 52` rider name | up to 16 ASCII characters, sent 3× at connect |
+| `5B 43` caller | up to 16 ASCII characters |
+| `5B 4C` message | up to 16 ASCII characters |
+
+Arrow codes seen on the wire (sent by Disha for real Google Maps instructions): left `00`, right `03`, exit/ramp right `25`,
+arrived `08`, roundabout `47`. Straight `07` is a guess. Run the Lab sweep to map the rest.
+
+## What went wrong with Disha on the Ronin
+
+Disha writes its frames **unscrambled and without a checksum**, which is right for newer Raider firmware. The Ronin
+unscrambles everything it receives, so Disha's clock frame turned into wrong values (clock drift) and its turn frames
+were rejected (no arrows).
