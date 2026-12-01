@@ -44,6 +44,7 @@ class RideService : Service() {
         const val ACTION_STOP = "stop"
         const val ACTION_SHARE = "share"
         const val ACTION_CHAIN_DONE = "chainDone"
+        private const val KEEPALIVE_MS = 3_000L
         private const val CHAIN_NOTIF_ID = 2
         const val EXTRA_ADDRESS = "address"
         private const val CHANNEL = "ride"
@@ -161,10 +162,16 @@ class RideService : Service() {
             delay(2_000)
             val t = RideHub.telemetry.value
             val now = System.currentTimeMillis()
-            if (RideHub.link.value != Link.READY || t.lastSpeedFrameAt == 0L) continue
+            if (RideHub.link.value != Link.READY) continue
             val framesFlowing = now - t.lastFrameAt < 3_000
-            if (framesFlowing && now - t.lastSpeedFrameAt > 10_000) {
-                ble.reconnect("bike stream frozen (no speed data for ${(now - t.lastSpeedFrameAt) / 1000} s)")
+            // frozen: the bike repeats one identical frame (any type, including speed) instead of its normal mix
+            val repeating = ble.repeatStartAt > 0 && now - ble.repeatStartAt > 8_000 && framesFlowing
+            val noSpeed = t.lastSpeedFrameAt != 0L && framesFlowing && now - t.lastSpeedFrameAt > 12_000
+            if (repeating || noSpeed) {
+                ble.reconnect(
+                    if (repeating) "bike stream frozen (same frame repeated for ${(now - ble.repeatStartAt) / 1000} s)"
+                    else "bike stream frozen (no speed data for ${(now - t.lastSpeedFrameAt) / 1000} s)",
+                )
                 RideHub.telemetry.value = t.copy(lastSpeedFrameAt = 0L)
             }
         }
@@ -265,9 +272,15 @@ class RideService : Service() {
             val name = Prefs.riderName(this@RideService)
             if (name.isNotBlank()) repeat(3) { send(RoninTx.riderName(name)); delay(400) }
             delay(400)
+            // The bike's Bluetooth freezes 9-10 s after the phone's last write (13 of 13 cases, 1 Dec 2026), so never
+            // let 3 s pass without one. The status frame doubles as the keep-alive and keeps the clock right.
+            var lastStatus = 0L
             while (isActive) {
-                sendStatus()
-                delay(statusIntervalMs())        // keep the clock (and live number displays) current
+                val now = System.currentTimeMillis()
+                if (now - ble.lastWriteAt >= KEEPALIVE_MS || now - lastStatus >= statusIntervalMs()) {
+                    sendStatus(); lastStatus = now
+                }
+                delay(1_000)
             }
         }
     }
@@ -283,6 +296,7 @@ class RideService : Service() {
             }
             ClusterSlots.BatterySource.BIKE -> ClusterSlots.bikeBatteryLevel(t.batteryV)
             ClusterSlots.BatterySource.EMPTY -> 0
+            ClusterSlots.BatterySource.HIDE -> ClusterSlots.HIDE_ICONS_VALUE
         }
         val signal = when (Prefs.signalSource(this)) {
             ClusterSlots.SignalSource.PHONE -> 4

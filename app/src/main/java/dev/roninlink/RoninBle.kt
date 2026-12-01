@@ -117,6 +117,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
     }
 
     private fun closeGatt() {
+        repeatStartAt = 0L; lastRaw = null
         synchronized(queue) { queue.clear(); busy = false }
         writeChar = null
         gatt?.let { runCatching { it.disconnect(); it.close() } }
@@ -216,8 +217,19 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         onReady()
     }
 
+    /** Time of the last write started, for the keep-alive. */
+    @Volatile var lastWriteAt = 0L
+        private set
+    /** Since when the bike has sent the very same frame again and again (0 = not repeating). */
+    @Volatile var repeatStartAt = 0L
+        private set
+    private var lastRaw: ByteArray? = null
+
     private fun received(v: ByteArray) {
         main.post {
+            val now = System.currentTimeMillis()
+            if (lastRaw?.contentEquals(v) == true) { if (repeatStartAt == 0L) repeatStartAt = now } else repeatStartAt = 0L
+            lastRaw = v
             RideHub.logRx(v)
             RideHub.telemetry.value = RideHub.telemetry.value.merge(v)
             if (RideHub.buttonWatch.value) {
@@ -251,6 +263,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
             if (busy) null else queue.poll()?.also { busy = true }
         } ?: return
         RideHub.logTx(next)
+        lastWriteAt = System.currentTimeMillis()
         val ok = if (Build.VERSION.SDK_INT >= 33) {
             g.writeCharacteristic(c, next, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == android.bluetooth.BluetoothStatusCodes.SUCCESS
         } else {

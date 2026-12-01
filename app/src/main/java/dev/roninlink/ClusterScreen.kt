@@ -213,7 +213,7 @@ private fun DrawScope.drawCluster(
     // bluetooth and ride mode
     text(m, "BT", 0.245f, 0.715f, 13f, if (connected) Color(0xFF2D5BD3) else Color.Gray)
     drawRoundRect(Ink, u(0.33f, 0.835f), Size(w * 0.28f, w * 0.05f), CornerRadius(4f))
-    text(m, "MODE", 0.47f, 0.86f, 12f, Color.White)
+    text(m, when (t.rainMode) { true -> "RAIN"; false -> "URBAN"; null -> "MODE" }, 0.47f, 0.86f, 12f, Color.White)
 
     // selection outline
     selected?.rect?.let { r ->
@@ -269,14 +269,14 @@ private fun AreaPanel(a: ClusterArea, t: Telemetry, nav: NavState?, onChanged: (
         ClusterArea.GEAR -> Triple("Bike", "Read-only", "Gear position from the bike. Now: ${t.gear?.let { if (it == 0) "N" else "$it" } ?: "–"}.")
         ClusterArea.FUEL -> Triple("Bike", "Read-only", "Fuel gauge from the bike. The app reads ${t.fuelRaw ?: "–"} (bars).")
         ClusterArea.RPM -> Triple("Bike", "Read-only", "Engine speed from the bike. Now: ${t.rpm ?: "–"} rpm.")
-        ClusterArea.MODE -> Triple("Bike", "Read-only", "Ride mode (Urban / Rain) is set on the bike with the MODE button.")
+        ClusterArea.MODE -> Triple("Bike", "Read-only", "Ride mode is set on the bike with the MODE button. Now: ${when (t.rainMode) { true -> "Rain"; false -> "Urban"; null -> "–" }}.")
         ClusterArea.BLUETOOTH -> Triple("Bike", "Status", "Lit while a phone is connected. Link now: $ready.")
         ClusterArea.MISSED, ClusterArea.MESSAGES -> Triple(
             "App", if (Prefs.missedByte(ctx) >= 2) "Customisable" else "Needs a 30 s test",
             "A 2-digit number display (0–99). TVS uses them for missed calls and unread messages; you can show anything that fits.",
         )
         ClusterArea.SIGNAL -> Triple("App", "Customisable", "Four bars, normally phone signal. Can count down to the next turn instead.")
-        ClusterArea.BATTERY -> Triple("App", "Customisable", "Normally the phone's battery. Can show the bike's battery health instead.")
+        ClusterArea.BATTERY -> Triple("App", "Customisable", "Normally the phone's battery. Can show the bike's battery health instead, or hide both the battery and signal icons.")
         ClusterArea.ARROW -> Triple("App", "Confirmed (right arrow)", "Turn arrow from Google Maps. Now: ${nav?.maneuver?.label ?: "no navigation"}. Other arrow shapes are still being mapped.")
         ClusterArea.DISTANCE -> Triple("App", "Confirmed", "Metres to the next turn from Google Maps, rounded to 50 m above 100 m.")
         ClusterArea.ETA -> Triple("App", "Confirmed", "The app sends minutes to arrival; the cluster adds them to its clock and shows the arrival time.")

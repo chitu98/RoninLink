@@ -20,7 +20,10 @@ object ClusterSlots {
     }
 
     enum class SignalSource(val label: String) { PHONE("Phone signal"), COUNTDOWN("Turn countdown"), EMPTY("Empty (0)") }
-    enum class BatterySource(val label: String) { PHONE("Phone battery"), BIKE("Bike battery"), EMPTY("Empty (0)") }
+    enum class BatterySource(val label: String) { PHONE("Phone battery"), BIKE("Bike battery"), EMPTY("Empty (0)"), HIDE("Hide both icons") }
+
+    /** Battery nibble that blanks both the signal and battery icons (values above 5 did, rider's test 1 Dec 2026). */
+    const val HIDE_ICONS_VALUE = 6
 
     /** Candidate status bytes (frame index) and the number each gets during the probe. */
     val PROBE: Map<Int, Int> = linkedMapOf(3 to 11, 10 to 22, 15 to 33, 5 to 44)

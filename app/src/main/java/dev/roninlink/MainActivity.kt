@@ -408,6 +408,8 @@ private fun TelemetryCard(t: Telemetry) {
         "Engine" to v(t.engineC, " °C"), "Intake" to v(t.intakeC, " °C"),
         "Trip A" to v(t.tripAKm, " km"), "Trip B" to v(t.tripBKm, " km"),
         "Avg speed" to v(t.avgSpeedKmh, " km/h"), "Top speed" to v(t.topSpeedKmh, " km/h"),
+        "Ride mode" to when (t.rainMode) { true -> "Rain"; false -> "Urban"; null -> "–" },
+        "Fuel counter" to v(t.fuelCounter),
     )
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {

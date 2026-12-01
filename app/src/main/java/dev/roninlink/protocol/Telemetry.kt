@@ -22,6 +22,8 @@ data class Telemetry(
     val tripBKm: Double? = null,      // 5A19 [8..9] / 10         plausible
     /** 5A18 [16..17]: fuel used, microlitres, wraps at 65 535. Matches 39–42 km/l on two rides (1 Dec 2026). */
     val fuelCounter: Int? = null,
+    /** 5A11 [17]: 0x41 Urban, 0x43 Rain (rider's test 1 Dec 2026). null = unknown value. */
+    val rainMode: Boolean? = null,
     val framesOk: Long = 0,
     val framesBad: Long = 0,
     val lastFrameAt: Long = 0,
@@ -50,7 +52,10 @@ data class Telemetry(
                 throttleRaw = u(10),
                 rpm = u16(16),
             )
-            0x11 -> base.copy(gear = u(5) and 0x0F)
+            0x11 -> base.copy(
+                gear = u(5) and 0x0F,
+                rainMode = when (u(17)) { 0x41 -> false; 0x43 -> true; else -> rainMode },
+            )
             0x18 -> base.copy(
                 intakeC = u(7) - 40,
                 engineC = u(8) - 40,

@@ -117,4 +117,14 @@ class ProtocolTest {
         val t = Telemetry().merge(f("5A-18-EB-EB-EB-EB-EB-A4-A6-E8-6F-96-EB-EB-EB-EB-EB-EB-06-FF"))
         assertEquals(0, t.fuelCounter)
     }
+
+    @Test fun rideModeByte() {
+        // 5A11 with byte 17 = 0x41 (Urban) and 0x43 (Rain), built from a plain frame
+        fun frame(mode: Int): ByteArray {
+            val p = Frame.plain(0x5A, 0x11, ByteArray(16).also { it[15] = mode.toByte() })
+            return Frame.xor(p)
+        }
+        assertEquals(false, Telemetry().merge(frame(0x41)).rainMode)
+        assertEquals(true, Telemetry().merge(frame(0x43)).rainMode)
+    }
 }

@@ -63,6 +63,10 @@ Confirmed on the bike (30 Nov 2026, RoninLink 0.2 Lab):
   turns the ETA minutes of `5A 4E` into an arrival time on its own clock. **There is no turn-text area**, so `5B 4F`
   turn text is not shown on the Ronin. The two numbers were lit by status byte [3] = 120; which byte feeds which number
   is found with the app's Cluster tab test (candidates [3], [5], [10], [15] get 11/44/22/33).
+* **Keep-alive required (1 Dec 2026, 13 of 13 cases):** the bike's Bluetooth freezes 9–10 s after the phone's last
+  write and then repeats one frame ~4×/s. Write something at least every 3 s (the app sends the status frame).
+* `5A 11` [17] = `0x41` Urban, `0x43` Rain. `5A 10` [11] = 3 for ~2 s while MODE is pressed.
+* Status battery nibble above 5 blanks both the signal and battery icons.
 * After navigation ended (1 Dec 2026, riding) the bike's Bluetooth froze: it repeated one `5A 11` frame 4×/s with no
   `5A 10` for 90 s, then dropped the link (status 8). The app now reconnects after 10 s without speed frames.
 * `5B 52` rider name, scrambled, no checksum: **shown**.
