@@ -44,6 +44,13 @@ Agreed with the rider on 1 Dec 2026:
   barometric pressure; health alerts (low fuel, low battery voltage, service/chain due) as notifications and spoken
   through the helmet intercom (TTS); auto-reply SMS to calls missed while riding (opt-in); scrolling welcome message.
 * Intercom media-button fallback for the menu if the i-button cannot be enabled.
+* **ROOT CAUSE of the freezes (diag 1 Dec 16:12, 13 of 13 cases):** the bike's Bluetooth freezes 9–10 s after the
+  phone's last write, parked or riding, and then repeats one frame ~4/s (sometimes 5A10, which the watchdog misses).
+  Fix: keep-alive write (status 5B4A) every 3 s, always; watchdog = same frame repeated ≥ 10 s.
+  The 15:56 i-button and voice-flag tests ran inside freezes (invalid): repeat after the fix.
+* MODE (1 Dec 15:57): 5A11[17] = 0x41 Urban, 0x43 Rain; 5A10[11] = 3 for ~2 s while MODE is pressed.
+* Icons: battery nibble 5 (maybe 6) blanks both signal and battery icons (rider's note 16:03).
+* Number test: rider picked 11/11 then 22/22: byte [3] may drive both numbers (120 showed 50 and 99: caps?). Ask.
 * Fixes from the 1 Dec 16:06 live session:
   - While nav frames are sent (5A4E + 5B4F every 500 ms, 4 acknowledged writes/s) the bike drops its 5A10 speed
     frames for 7–12 s every 20–30 s (23 gaps on the 1 Dec ride). Drop 5B4F (no text area on the Ronin) and send 5A4E
