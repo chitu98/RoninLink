@@ -5433,6 +5433,31 @@
    ]
   },
   {
+   "id": "cjk-arrows",
+   "title": "Arrows and ° in the text line?",
+   "help": "If the cluster has a Japanese/Chinese font, it also has arrow and degree characters. Two screens, 8 s each: A and B, each should read A/B followed by → ← ↑ ↓ °. Take a photo of each and tell me which shows real arrows.",
+   "steps": [
+    {
+     "label": "A Japanese encoding",
+     "frames": [
+      "5B 4C 41 20 81 A8 81 A9 81 AA 81 AB 81 8B 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "B Chinese encoding",
+     "frames": [
+      "5B 4C 42 20 A1 FA A1 FB A1 FC A1 FD A1 E3 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    }
+   ]
+  },
+  {
    "id": "low-symbols",
    "title": "Hidden symbols 01–1F (close-up)",
    "help": "4 symbols per screen with spaces between, 8 s each (64 s). The screen starts with the first code, e.g. \"05\" = codes 05 06 07 08. Take a PHOTO of each screen (sharper than video).",
