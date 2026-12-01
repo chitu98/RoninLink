@@ -36,8 +36,16 @@ names), message line `5B 4C`.
 Swipe between tabs (HorizontalPager), chain reminder (odometer, 250 km default; cluster `CLEAN CHAIN` / `CHAIN 20KM`
 at connect + phone notification with Done), fuel and mileage from `5A18[16..17]` (per ride, instant, idle, ₹ cost),
 English-only caller names, starred saved bike with clear connection status, auto-connect when the app opens.
-Discussed, not built: i-button / intercom menu (CALL favourites, NAV, INFO, MUSIC, ASSIST, MARK) after the button test;
-papers reminders, expense log, parked spot, crash alert, ride sharing, rain check.
+## Next build (after the rider's TVS Connect HCI snoop log)
+Agreed with the rider on 1 Dec 2026:
+* From the snoop log: cluster brightness, i-button enable/events (call accept/reject, voice assistant, favourites
+  menu: CALL, NAV, INFO, MUSIC, ASSIST, MARK), ride mode (Urban/Rain) and the Urban/Rain split per ride.
+* Song title on the cluster for 10 s on track change; gear and RPM distribution per ride; altitude and climb from
+  barometric pressure; health alerts (low fuel, low battery voltage, service/chain due) as notifications and spoken
+  through the helmet intercom (TTS); auto-reply SMS to calls missed while riding (opt-in); scrolling welcome message.
+* Intercom media-button fallback for the menu if the i-button cannot be enabled.
+Rider declined: last parked location, document vault / DigiLocker, service booking, tour planner.
+Later, own build: crash alert. Not wanted now: papers reminders, expense log, ride sharing, rain check.
 
 ## Live logs
 Log tab → "Share live to GitHub" uploads new log lines every 20 s to the rider's private repo
