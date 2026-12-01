@@ -3,7 +3,7 @@
  "recipes": [
   {
    "id": "clock-24h",
-   "title": "NEW · 24-hour clock",
+   "title": "24-hour clock",
    "help": "Sends the time 23:01, 23:02 … with a different clock flag each 5 s (17 tests, 85 s); the minutes tell you which test is on. Note the minutes where the cluster shows 23:xx without AM/PM (24-hour), and whether the ETA also changes. The clock corrects itself after.",
    "steps": [
     {
@@ -163,13 +163,20 @@
   },
   {
    "id": "turn-hints",
-   "title": "NEW · Turn hints on signal / battery icons",
-   "help": "Icons only (no arrow). Simulates approaching a right turn, then a left turn, then a keep-left: the battery icon (right) or signal icon (left) counts down 4→1 bars from 400 m, then blinks once a second near the turn; going straight both are empty. About 80 s. The cluster clock shows 12:00 during the test and corrects itself after. Film it and tell me if the blink is easy to notice.",
+   "title": "Turn hints on signal / battery icons",
+   "help": "With the turn arrow (needs app 0.12). Simulates approaching a right turn, then a left turn, then a keep-left: the battery icon (right) or signal icon (left) counts down 4→1 bars from 400 m, then blinks once a second near the turn; going straight both are empty. About 80 s. The cluster clock shows 12:00 during the test and corrects itself after. Film it and tell me if the blink is easy to notice.",
    "steps": [
     {
      "label": "Straight 2 km (both empty)",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 07 D0 00 05 00 00 00 07 01 01 00 00 05 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -178,7 +185,14 @@
     {
      "label": "Right turn 600 m (icons empty)",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 02 58 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -187,7 +201,14 @@
     {
      "label": "Right turn 400 m (4 bars)",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 01 90 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -196,7 +217,14 @@
     {
      "label": "Right turn 300 m (3 bars)",
      "frames": [
-      "5B 4A 03 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 01 2C 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 03 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -205,7 +233,14 @@
     {
      "label": "Right turn 200 m (2 bars)",
      "frames": [
-      "5B 4A 02 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 C8 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 02 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -214,7 +249,14 @@
     {
      "label": "Right turn 100 m (1 bars)",
      "frames": [
-      "5B 4A 01 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 01 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -223,7 +265,14 @@
     {
      "label": "Right turn under 50 m blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -232,7 +281,14 @@
     {
      "label": "Right turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -241,7 +297,14 @@
     {
      "label": "Right turn under 50 m blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -250,7 +313,14 @@
     {
      "label": "Right turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -259,7 +329,14 @@
     {
      "label": "Right turn under 50 m blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -268,7 +345,14 @@
     {
      "label": "Right turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -277,7 +361,14 @@
     {
      "label": "Right turn under 50 m blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -286,7 +377,14 @@
     {
      "label": "Right turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -295,7 +393,14 @@
     {
      "label": "Right turn under 50 m blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -304,7 +409,14 @@
     {
      "label": "Right turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -313,7 +425,14 @@
     {
      "label": "Right turn now blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -322,7 +441,14 @@
     {
      "label": "Right turn now blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -331,7 +457,14 @@
     {
      "label": "Right turn now blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -340,7 +473,14 @@
     {
      "label": "Right turn now blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -349,7 +489,14 @@
     {
      "label": "Right turn now blink on",
      "frames": [
-      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -358,7 +505,14 @@
     {
      "label": "Right turn now blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -367,7 +521,14 @@
     {
      "label": "Straight (both empty)",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 07 01 01 00 00 05 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -376,7 +537,14 @@
     {
      "label": "Left turn 600 m (icons empty)",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 02 58 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -385,7 +553,14 @@
     {
      "label": "Left turn 400 m (4 bars)",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 01 90 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -394,7 +569,14 @@
     {
      "label": "Left turn 300 m (3 bars)",
      "frames": [
-      "5B 4A 30 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 01 2C 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 30 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -403,7 +585,14 @@
     {
      "label": "Left turn 200 m (2 bars)",
      "frames": [
-      "5B 4A 20 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 C8 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 20 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -412,7 +601,14 @@
     {
      "label": "Left turn 100 m (1 bars)",
      "frames": [
-      "5B 4A 10 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 10 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -421,7 +617,14 @@
     {
      "label": "Left turn under 50 m blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -430,7 +633,14 @@
     {
      "label": "Left turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -439,7 +649,14 @@
     {
      "label": "Left turn under 50 m blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -448,7 +665,14 @@
     {
      "label": "Left turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -457,7 +681,14 @@
     {
      "label": "Left turn under 50 m blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -466,7 +697,14 @@
     {
      "label": "Left turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -475,7 +713,14 @@
     {
      "label": "Left turn under 50 m blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -484,7 +729,14 @@
     {
      "label": "Left turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -493,7 +745,14 @@
     {
      "label": "Left turn under 50 m blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -502,7 +761,14 @@
     {
      "label": "Left turn under 50 m blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -511,7 +777,14 @@
     {
      "label": "Left turn now blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -520,7 +793,14 @@
     {
      "label": "Left turn now blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -529,7 +809,14 @@
     {
      "label": "Left turn now blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -538,7 +825,14 @@
     {
      "label": "Left turn now blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -547,7 +841,14 @@
     {
      "label": "Left turn now blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -556,7 +857,14 @@
     {
      "label": "Left turn now blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 500,
@@ -565,7 +873,14 @@
     {
      "label": "Keep left 1.5 km: slow blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -574,7 +889,14 @@
     {
      "label": "Keep left 1.5 km: slow blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -583,7 +905,14 @@
     {
      "label": "Keep left 1.5 km: slow blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -592,7 +921,14 @@
     {
      "label": "Keep left 1.5 km: slow blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -601,7 +937,14 @@
     {
      "label": "Keep left 1.5 km: slow blink on",
      "frames": [
-      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -610,7 +953,14 @@
     {
      "label": "Keep left 1.5 km: slow blink off",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -619,7 +969,14 @@
     {
      "label": "Done (both empty)",
      "frames": [
-      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+      {
+       "hex": "5A 4E 00 64 00 05 00 00 00 07 01 01 00 00 05 00 00 00 00 FF",
+       "checksum": true
+      },
+      {
+       "hex": "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF",
+       "checksum": false
+      }
      ],
      "checksum": false,
      "everyMs": 1000,
@@ -629,7 +986,7 @@
   },
   {
    "id": "nav-fields",
-   "title": "NEW · Hidden fields in the navigation panel",
+   "title": "Hidden fields in the navigation panel",
    "help": "Right arrow; the distance tells which test is on (300 m, 310 m, 320 m … one per 5 s, 22 tests, 2 min). Each changes one unknown byte. Watch the whole nav panel, especially the PM spot under the ETA and any new number (remaining 12.3 km?). Film it and note the distance when anything changes.",
    "steps": [
     {
@@ -834,7 +1191,7 @@
   },
   {
    "id": "japanese-text",
-   "title": "NEW · Japanese names on the cluster?",
+   "title": "Japanese names on the cluster?",
    "help": "High codes looked like Chinese/Japanese characters in the character test. This shows the name やしか (and 日本, ヤシカ) in 3 encodings, 6 s each (A–G, the letter is the first character). Note which letters show real Japanese.",
    "steps": [
     {
@@ -904,7 +1261,7 @@
   },
   {
    "id": "cjk-arrows",
-   "title": "NEW · Arrows and ° in the text line?",
+   "title": "Arrows and ° in the text line?",
    "help": "If the cluster has a Japanese/Chinese font, it also has arrow and degree characters. Two screens, 8 s each: A and B, each should read A/B followed by → ← ↑ ↓ °. Take a photo of each and tell me which shows real arrows.",
    "steps": [
     {
@@ -929,7 +1286,7 @@
   },
   {
    "id": "text-id-scan",
-   "title": "NEW · Where else can text go? (5B 40–5F)",
+   "title": "Where else can text go? (5B 40–5F)",
    "help": "Sends a 16-letter test text \"NN ABCDEFGHIJKLM\" on 30 text frame types, 4 s each (2 min). NN = the frame type. Known so far: 4C message line, 52 welcome, 4F turn text (not shown on the Ronin). Film it: any new place where text appears, and how many letters fit, is a new space we can use.",
    "steps": [
     {
@@ -1206,7 +1563,7 @@
   },
   {
    "id": "code-80-check",
-   "title": "✓ done · Codes above 58",
+   "title": "Codes above 58",
    "help": "Right arrow (03) for 10 s, then code 80, then FF. Note: does the right arrow stay, or does code 58's picture (curly left arrow) show, or blank?",
    "steps": [
     {
@@ -1240,7 +1597,7 @@
   },
   {
    "id": "caller-clear",
-   "title": "✓ done · Clear the call screen",
+   "title": "Clear the call screen",
    "help": "Shows a test caller for 4 s, then tries to clear it: A empty name, B spaces. Note when the caller row and the ✕ 50 mark disappear.",
    "steps": [
     {
@@ -1274,7 +1631,7 @@
   },
   {
    "id": "low-symbols",
-   "title": "✓ done · Hidden symbols 01–1F (close-up)",
+   "title": "Hidden symbols 01–1F (close-up)",
    "help": "4 symbols per screen with spaces between, 8 s each (64 s). The screen starts with the first code, e.g. \"05\" = codes 05 06 07 08. Take a PHOTO of each screen (sharper than video).",
    "steps": [
     {
@@ -1353,7 +1710,7 @@
   },
   {
    "id": "full-sweep-1",
-   "title": "✓ done · Full arrow sweep 1/2 (00–7F)",
+   "title": "Full arrow sweep 1/2 (00–7F)",
    "help": "Film the cluster (720p is fine). Each code shows 1.5 s, then a blank 0.5 s, so an unknown code shows blank instead of the previous arrow. Distance = 100 + code (e.g. 189 m = code 89 hex 0x59). About 256 s.",
    "steps": [
     {
@@ -3664,7 +4021,7 @@
   },
   {
    "id": "full-sweep-2",
-   "title": "✓ done · Full arrow sweep 2/2 (80–FF)",
+   "title": "Full arrow sweep 2/2 (80–FF)",
    "help": "Film the cluster (720p is fine). Each code shows 1.5 s, then a blank 0.5 s, so an unknown code shows blank instead of the previous arrow. Distance = 100 + code (e.g. 189 m = code 89 hex 0x59). About 256 s.",
    "steps": [
     {
