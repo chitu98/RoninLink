@@ -250,6 +250,7 @@ private fun RideTab() {
                     Text("${n.maneuver.label}  ${n.distanceM?.let { "in $it m" } ?: "now"}", fontSize = 22.sp, color = Amber)
                     Text("code 0x%02X · stage %d · ETA %s min".format(TurnCodes.of(n.maneuver), n.stage(), n.etaMin ?: "-"), fontSize = 13.sp)
                     if (n.street.isNotBlank()) Text(n.street, fontSize = 13.sp)
+                    n.remainingM?.let { Text("%.1f km to go".format(it / 1000.0), fontSize = 13.sp, color = Color.Gray) }
                 }
             }
         }
@@ -257,6 +258,8 @@ private fun RideTab() {
         UpdateCard()
 
         ThisRideCard()
+
+        CoachLive()
 
         TelemetryCard(t)
 
@@ -291,6 +294,10 @@ private fun RideTab() {
                 }) { Text("Forget this bike") }
             }
         }
+
+        NavigationSettings()
+
+        IButtonSettings()
     }
 }
 
@@ -299,7 +306,6 @@ private fun FeatureSwitches() {
     val ctx = LocalContext.current
     var song by remember { mutableStateOf(Prefs.songOnCluster(ctx)) }
     var spoken by remember { mutableStateOf(Prefs.spokenAlerts(ctx)) }
-    var street by remember { mutableStateOf(Prefs.streetFlash(ctx)) }
     var reply by remember { mutableStateOf(Prefs.autoReply(ctx)) }
     var replyText by remember { mutableStateOf(Prefs.autoReplyText(ctx)) }
     val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -319,9 +325,6 @@ private fun FeatureSwitches() {
     Toggle("Song title on cluster", "10 s when the track changes (not near a turn)", song) { song = it; Prefs.setSongOnCluster(ctx, it) }
     Toggle("Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", spoken) { spoken = it; Prefs.setSpokenAlerts(ctx, it) }
     if (spoken) OutlinedButton(onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
-    Toggle("Street name before turns (test)", "Shows the street ~300 m before a turn for 3 s; may cover the arrow briefly", street) {
-        street = it; Prefs.setStreetFlash(ctx, it)
-    }
     Toggle("Auto-reply to missed calls while riding", "Sends an SMS once per caller per 30 min", reply) { on ->
         if (on && !AutoReply.hasPermissions(ctx)) askSms.launch(AutoReply.PERMISSIONS)
         else { reply = on; Prefs.setAutoReply(ctx, on) }
@@ -449,6 +452,7 @@ private fun TelemetryCard(t: Telemetry) {
         "Trip A" to v(t.tripAKm, " km"), "Trip B" to v(t.tripBKm, " km"),
         "Avg speed" to v(t.avgSpeedKmh, " km/h"), "Top speed" to v(t.topSpeedKmh, " km/h"),
         "Ride mode" to when (t.rainMode) { true -> "Rain"; false -> "Urban"; null -> "–" },
+        "Range (DTE)" to v(t.dteKm, " km"),
         "Fuel counter" to v(t.fuelCounter),
     )
     Card(Modifier.fillMaxWidth()) {
@@ -675,6 +679,8 @@ private fun LabTab() {
                 watchLines.takeLast(12).asReversed().forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
             }
         }
+        LabExtras(ready, busy)
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Turn text test", fontWeight = FontWeight.Bold)

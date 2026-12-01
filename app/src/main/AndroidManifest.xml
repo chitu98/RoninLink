@@ -21,6 +21,8 @@
     <!-- Optional auto-reply to calls missed while riding (off unless the rider switches it on) -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- i-button "call favourite" (asked only when the rider picks a favourite) -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- In-app updates only: fetch version.json and the APK from the repo's GitHub release. -->

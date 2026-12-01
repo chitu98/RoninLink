@@ -7,7 +7,7 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.10.2" name in both `app/build.gradle.kts` and
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.11.0" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
 * **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
   (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
@@ -41,6 +41,16 @@ English-only caller names, starred saved bike with clear connection status, auto
 (battery nibble 6), ride mode shown. 0.10.0: nav sends only 5A4E (on change + every 2 s, no 5B4F), ride breakdown
 (gear, RPM bands, Urban/Rain, altitude/climb from pressure), song title flash, spoken health alerts (TTS),
 auto-reply SMS (opt-in, READ_CALL_LOG + SEND_SMS), scrolling welcome, street-name flash (opt-in test).
+
+## Done in 0.11.0 (1 Dec 2026)
+Full arrow table from the sweep videos (`TurnCodes.base`, roundabout exits 32–39, U-turn 18 for India), street
+names from Maps' own field (`secondaryInfo`) or the last "onto"/"stay on"/"toward", remaining distance from Maps'
+progress fields, 1–99 m sent as 100 m (`shortDistanceMode`), text line = road you are on then the next road
+(`Guidance`, `RoadTracker`), side-icon turn hints (`TurnHints`), i-button long press answered like TVS (status [16]
+0x20 then 0x50) with actions and a one-button menu, brightness (5A F1), DTE (5A19[11..12]), ride-mode low nibble,
+real phone signal, Coach mode, Lab music / character tests, **remote settings and Lab recipes** (`Remote.kt`,
+branch `remote`: `config.json`, `recipes.json`; push there to change them without a build), icon fingerprints
+(16x16) logged per step. Plan notes for later work live on branch `plan/next-build`.
 
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:

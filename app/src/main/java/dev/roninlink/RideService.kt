@@ -11,11 +11,17 @@ import android.content.pm.ServiceInfo
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.telephony.TelephonyManager
 import android.text.format.DateFormat
+import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.roninlink.protocol.ClusterSlots
+import dev.roninlink.protocol.Coach
+import dev.roninlink.protocol.Guidance
+import dev.roninlink.protocol.RoadTracker
+import dev.roninlink.protocol.TurnHints
 import dev.roninlink.protocol.DistanceProbe
 import dev.roninlink.protocol.Frame
 import dev.roninlink.protocol.HealthAlerts
@@ -96,6 +102,9 @@ class RideService : Service() {
         scope.launch { navLoop() }
         scope.launch { gameFeed() }
         scope.launch { stallWatch() }
+        scope.launch { iButtonWatch() }
+        Remote.loadCached(this)
+        scope.launch(Dispatchers.IO) { Remote.refresh(this@RideService) }
         RideHub.rides.value = Rides.load(this)
         scope.launch {
             combine(RideHub.link, RideHub.nav, LiveShare.status) { l, n, sh -> Triple(l, n, sh.on) }.collect { (l, n, sharing) ->
@@ -214,11 +223,18 @@ class RideService : Service() {
             RideHub.smoothLive.value = smooth.liveScore()
             RideHub.fuelLive.value = smooth.liveFuel()
             revGame?.let { g -> RideHub.rev.value = g.feed(sample, t.engineC) }
+            if (Prefs.coach(this) && RideHub.nav.value == null) {
+                RideHub.coachKind.value = coach.feed(sample)
+                RideHub.coachScore.value = coach.score()
+            }
         }
     }
 
     private fun endRide(why: String) {
         smooth.finish()?.let { saveRide(it); RideHub.log("RIDE ended ($why)") }
+        if (coach.meters > 500) RideHub.log("COACH ride: sweet spot ${coach.score()}%% of %.1f km, best streak %.1f km".format(coach.meters / 1000, coach.bestStreakMeters / 1000))
+        coach = Coach(RideHub.config.value.coach); coachRideStart = 0L
+        RideHub.coachKind.value = null; RideHub.coachScore.value = null
         RideHub.smoothLive.value = null
         RideHub.fuelLive.value = null
     }
@@ -313,6 +329,7 @@ class RideService : Service() {
                 }
             }
             delay(400)
+            Prefs.brightness(this@RideService).takeIf { it in 1..10 }?.let { send(RoninTx.brightness(it)); RideHub.log("BRIGHTNESS $it applied at connect") }
             // The bike's Bluetooth freezes 9-10 s after the phone's last write (13 of 13 cases, 1 Dec 2026), so never
             // let 3 s pass without one. The status frame doubles as the keep-alive and keeps the clock right.
             var lastStatus = 0L
@@ -331,7 +348,7 @@ class RideService : Service() {
         val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val phoneBatt = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: 100
         val t = RideHub.telemetry.value
-        val battLevel = when (Prefs.batterySource(this)) {
+        var battLevel = when (Prefs.batterySource(this)) {
             ClusterSlots.BatterySource.PHONE -> when {
                 phoneBatt <= 20 -> 0; phoneBatt <= 40 -> 1; phoneBatt <= 60 -> 2; phoneBatt <= 80 -> 3; else -> 4
             }
@@ -339,8 +356,8 @@ class RideService : Service() {
             ClusterSlots.BatterySource.EMPTY -> 0
             ClusterSlots.BatterySource.HIDE -> ClusterSlots.HIDE_ICONS_VALUE
         }
-        val signal = when (Prefs.signalSource(this)) {
-            ClusterSlots.SignalSource.PHONE -> 4
+        var signal = when (Prefs.signalSource(this)) {
+            ClusterSlots.SignalSource.PHONE -> phoneSignalBars()
             ClusterSlots.SignalSource.COUNTDOWN -> ClusterSlots.countdownBars(RideHub.nav.value?.distanceM) ?: 4
             ClusterSlots.SignalSource.EMPTY -> 0
         }
@@ -355,6 +372,8 @@ class RideService : Service() {
                 extra[it] = ClusterSlots.value(Prefs.slotMsg(this), RideHub.phoneUnread.value, smooth, t)
             }
         }
+        // navigation: the icons become turn hints (empty unless a turn is coming)
+        hints?.let { (sg, bt) -> signal = sg; battLevel = bt }
         val icons = RideHub.iconOverride.value
         send(
             RoninTx.status(
@@ -362,9 +381,24 @@ class RideService : Service() {
                 signalBars = icons?.first ?: signal,
                 batteryRaw = icons?.second ?: battLevel,
                 voiceAssist = RideHub.voiceFlag.value,
+                flags16 = RideHub.iFlag.value,
                 extra = extra,
             ),
         )
+    }
+
+    /** Current turn hints (signal, battery), null = not navigating or switched off. */
+    @Volatile private var hints: Pair<Int, Int>? = null
+    private var signalLogged = false
+
+    /** The phone's mobile signal, 0–4 bars (4 if Android does not tell us). */
+    private fun phoneSignalBars(): Int = runCatching {
+        if (Build.VERSION.SDK_INT < 28) return 4
+        val tm = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
+        tm.signalStrength?.level?.coerceIn(0, 4) ?: 4
+    }.getOrElse {
+        if (!signalLogged) { signalLogged = true; RideHub.log("SIGNAL not readable (${it.javaClass.simpleName}), showing 4 bars") }
+        4
     }
 
     /** Status updates every 10 s when a display shows live data, otherwise every minute. */
@@ -437,6 +471,7 @@ class RideService : Service() {
     fun flashText(text: String, seconds: Int = 10) {
         if (RideHub.link.value != Link.READY) return
         if (callerJob?.isActive == true) return                 // the caller has the line
+        if (menuJob?.isActive == true) return                   // the i-button menu has the line
         flashJob?.cancel()
         val steps = RoninTx.marquee(text, MESSAGE_WIDTH)
         flashJob = scope.launch {
@@ -452,6 +487,7 @@ class RideService : Service() {
 
     /** Song changed (from the music app's notification). */
     fun onTrack(title: String, artist: String?) {
+        RideHub.track.value = title
         if (!Prefs.songOnCluster(this)) return
         val n = RideHub.nav.value
         if (n != null && (n.distanceM ?: 0) < 300) return       // never cover the arrow close to a turn
@@ -467,43 +503,224 @@ class RideService : Service() {
 
     // ---------- navigation ----------
 
-    private var lastBars: Int? = null
+    private val roads = RoadTracker()
+    private var lastNavFrame: ByteArray? = null
+    private var lastNavSentAt = 0L
+    private var wasNavigating = false
 
     private suspend fun navLoop() {
         while (true) {
-            delay(500)                                   // stock app resends every 500 ms
-            val n = RideHub.nav.value ?: continue
+            delay(500)
             if (RideHub.link.value != Link.READY || RideHub.labBusy.value) continue
-            if (ble.pending() > 4) continue              // do not pile up behind a slow link
-            if (Prefs.signalSource(this) == ClusterSlots.SignalSource.COUNTDOWN) {
-                val bars = ClusterSlots.countdownBars(n.distanceM)
-                if (bars != lastBars) { lastBars = bars; sendStatus() }
+            val n = RideHub.nav.value
+            val cfg = RideHub.config.value
+            if (n == null) {
+                if (wasNavigating) {
+                    wasNavigating = false; roads.update(null); stopLine()
+                    if (hints != null) { hints = null; sendStatus() }
+                }
+                coachTick()
+                continue
             }
-            // Only the arrow frame: the Ronin has no turn-text area, and 4 acknowledged writes/s made the bike pause its
-            // speed data for 7-12 s at a time (1 Dec 2026). Send on change, and repeat every 2 s.
-            val frame = RoninTx.nav(n.wireDistance(), n.etaMin ?: 0, TurnCodes.of(n.maneuver), n.stage())
+            wasNavigating = true
+            if (ble.pending() > 4) continue              // do not pile up behind a slow link
+            roads.update(n)
+            // Arrow frame on change and every 2 s. 4 acknowledged writes/s made the bike pause its speed data for
+            // 7-12 s (1 Dec 2026), so text and icons below stay at about one write a second.
+            val frame = RoninTx.nav(n.wireDistance(cfg.shortDistanceMode), n.etaMin ?: 0, TurnCodes.of(n.maneuver), n.stage(), n.remainingM ?: 0)
             val now = System.currentTimeMillis()
             if (!frame.contentEquals(lastNavFrame) || now - lastNavSentAt >= 2_000) {
                 send(frame, needsChecksum = true); lastNavFrame = frame; lastNavSentAt = now
             }
-            maybeFlashStreet(n)
+            // side icons: empty unless a turn is coming, then that side counts down and blinks
+            val h = if (Prefs.sideHints(this)) TurnHints.icons(n, now, cfg.hintWindowM) else null
+            if (h != hints) { hints = h; sendStatus() }
+            // text line: the road you are on, then the road you turn onto
+            if (Prefs.streetText(this)) {
+                showLine(Guidance.line(Prefs.textMode(this), roads.current, n, RideHub.telemetry.value.speedKmh, cfg))
+            } else stopLine()
         }
     }
 
-    private var lastNavFrame: ByteArray? = null
-    private var lastNavSentAt = 0L
-    private var flashedFor: String? = null
+    // ---------- text line during navigation ----------
 
-    /** Optional: show the street briefly on the text line ~300 m before a turn (once per turn). */
-    private fun maybeFlashStreet(n: NavState) {
-        if (!Prefs.streetFlash(this) || n.street.isBlank()) return
-        val d = n.distanceM ?: return
-        val key = "${n.maneuver}|${n.street}"
-        if (d in 120..320 && key != flashedFor) {
-            flashedFor = key
-            val text = StreetText.short(n.street)
-            RideHub.log("FLASH street $text")
-            flashText(text, seconds = 3)
+    private var lineJob: Job? = null
+    private var lineNow: Guidance.Line? = null
+
+    /** Keep [l] on the message line: long text scrolls slowly, short text is resent every few seconds. */
+    private fun showLine(l: Guidance.Line?) {
+        val busy = callerJob?.isActive == true || flashJob?.isActive == true || menuJob?.isActive == true
+        if (busy) { if (lineJob != null) { lineJob?.cancel(); lineJob = null; lineNow = null }; return }
+        if (l == null) { stopLine(); return }
+        if (l == lineNow && lineJob?.isActive == true) return
+        lineJob?.cancel()
+        lineNow = l
+        RideHub.log("LINE ${if (l.scroll) "scroll" else "hold"} ${l.text}")
+        val cfg = RideHub.config.value
+        lineJob = scope.launch {
+            if (!l.scroll) {
+                while (isActive) { send(RoninTx.message(l.text)); delay(cfg.textRefreshMs) }
+            } else {
+                val steps = RoninTx.marquee(l.text, MESSAGE_WIDTH)
+                while (isActive) {
+                    steps.forEachIndexed { i, w ->
+                        send(RoninTx.message(w))
+                        delay(if (i == 0) cfg.scrollPauseMs else if (i == steps.lastIndex) 1000L else cfg.scrollStepMs)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopLine() { lineJob?.cancel(); lineJob = null; lineNow = null }
+
+    // ---------- coach mode (no navigation) ----------
+
+    private var coach = Coach()
+    private var coachSentKind: Coach.Kind? = null
+    private var coachSentAt = 0L
+    private var coachLastKmplAt = 0L
+    private var coachRideStart = 0L
+    private var coachBreakAt = 0L
+
+    /** Without navigation, the arrow area shows the coach's hint while riding (switch on the Ride tab). */
+    private fun coachTick() {
+        val kind = RideHub.coachKind.value
+        val now = System.currentTimeMillis()
+        val riding = now - RideHub.lastMovingAt < 30_000
+        if (!Prefs.coach(this) || kind == null || !riding) {
+            if (coachSentKind != null) { coachSentKind = null; RideHub.log("COACH idle") }
+            return
+        }
+        if (coachRideStart == 0L) coachRideStart = now
+        // a break after 2 hours of riding, then every hour
+        val showBreak = now - coachRideStart > 2 * 3600_000L && now - coachBreakAt > 3600_000L
+        if (showBreak) { coachBreakAt = now; flashText("TAKE A BREAK", 8); RideHub.log("COACH break reminder") }
+        val code = if (now - coachBreakAt < 8_000) 0x4E else kind.code
+        if (kind != coachSentKind || now - coachSentAt >= 2_000) {
+            send(RoninTx.nav(0, 0, code, 5), needsChecksum = true)
+            if (kind != coachSentKind) RideHub.log("COACH ${kind.label}")
+            coachSentKind = kind; coachSentAt = now
+        }
+        // live mileage on the text line every 3 minutes
+        if (now - coachLastKmplAt > 180_000) {
+            coachLastKmplAt = now
+            RideHub.fuelLive.value?.rideKmPerL?.let { flashText("%.0f KM/L".format(it), 5) }
+        }
+    }
+
+    // ---------- i-button ----------
+
+    private var menuJob: Job? = null
+    private var menuIndex = 0
+    private var lastLongAt = 0L
+
+    /** The bike reports a long press as 5A10[11] = 4 and holds it until the phone answers (status [16] 0x20, 0x50). */
+    private suspend fun iButtonWatch() {
+        var last = 0
+        RideHub.telemetry.collect { t ->
+            if (t.switchCode == 4 && last != 4) onIButtonLong(simulated = false)
+            if (t.switchCode == 3 && last != 3) RideHub.log("MODE button pressed")
+            last = t.switchCode
+        }
+    }
+
+    /** Long press (or the Lab / intercom button): answer the bike like TVS Connect, then do the chosen action. */
+    fun onIButtonLong(simulated: Boolean, action: IAction? = null) {
+        val now = System.currentTimeMillis()
+        RideHub.log("IBUTTON long press${if (simulated) " (simulated)" else ""}")
+        if (!simulated) { RideHub.iFlag.value = 0x20; sendStatus() }
+        when {
+            menuJob?.isActive == true -> {
+                val items = Prefs.menuItems(this)
+                val pick = items.getOrNull(menuIndex)
+                menuJob?.cancel(); RideHub.menuShowing.value = null
+                if (pick != null) runAction(pick)
+            }
+            action == null && (Prefs.iAction(this) == IAction.MENU || now - lastLongAt < 5_000) -> openMenu()
+            else -> runAction(action ?: Prefs.iAction(this))
+        }
+        lastLongAt = now
+        if (!simulated) scope.launch {
+            delay(1_000); RideHub.iFlag.value = 0x50; sendStatus()
+            delay(5_000); if (RideHub.iFlag.value == 0x50) { RideHub.iFlag.value = null; sendStatus() }
+        }
+    }
+
+    /** One-button menu on the text line: items change every 2 s, a long press picks the one showing. */
+    private fun openMenu() {
+        val items = Prefs.menuItems(this)
+        if (items.isEmpty()) return
+        stopLine(); flashJob?.cancel()
+        RideHub.log("MENU open ${items.joinToString(",") { it.menu }}")
+        menuJob?.cancel()
+        menuJob = scope.launch {
+            try {
+                repeat(2) {
+                    for ((i, item) in items.withIndex()) {
+                        menuIndex = i
+                        RideHub.menuShowing.value = item.menu
+                        send(RoninTx.message("> " + item.menu))
+                        delay(1_000); send(RoninTx.message("> " + item.menu)); delay(1_000)
+                    }
+                }
+                RideHub.log("MENU closed (no choice)")
+            } finally {
+                RideHub.menuShowing.value = null
+            }
+        }
+    }
+
+    fun runAction(a: IAction) {
+        RideHub.log("ACTION ${a.name}")
+        val ok = when (a) {
+            IAction.OFF, IAction.MENU -> true
+            IAction.STATUS -> { speaker.say(statusText()); true }
+            IAction.ASSIST -> Actions.assistant(this).also { if (!it) speaker.say("The assistant could not open.") }
+            IAction.PLAY_PAUSE -> Actions.media(this, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            IAction.NEXT -> Actions.media(this, KeyEvent.KEYCODE_MEDIA_NEXT)
+            IAction.CALL -> Actions.callFavourite(this).also { if (!it) speaker.say("No favourite to call. Set one in the app.") }
+            IAction.HOME -> Actions.navigateHome(this).also { if (!it) speaker.say("Set your home in the app first.") }
+            IAction.MARK -> {
+                val t = RideHub.telemetry.value
+                val line = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date()) +
+                    (t.odometerKm?.let { " at %.1f km".format(it) } ?: "")
+                Prefs.addMark(this, line); speaker.say("Marked."); true
+            }
+        }
+        if (a != IAction.STATUS && a.menu.isNotBlank()) flashText(if (ok) a.menu else "${a.menu} FAILED", 3)
+    }
+
+    /** "8:42. Range 164 kilometres, fuel 5 bars, 43 kilometres per litre this ride. Next: turn right in 400 metres…" */
+    fun statusText(): String {
+        val t = RideHub.telemetry.value
+        val parts = mutableListOf(java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date()))
+        t.dteKm?.takeIf { it > 0 }?.let { parts += "Range $it kilometres" }
+        t.fuelRaw?.let { parts += "fuel $it bars" }
+        RideHub.fuelLive.value?.rideKmPerL?.let { parts += "%.0f kilometres per litre this ride".format(it) }
+        t.engineC?.takeIf { it >= 105 }?.let { parts += "engine $it degrees" }
+        RideHub.nav.value?.let { n ->
+            val where = n.distanceM?.let { d -> if (d >= 1000) "in %.1f kilometres".format(d / 1000.0) else "in $d metres" } ?: "now"
+            val onto = n.street.takeIf { it.isNotBlank() }?.let { " onto $it" }.orEmpty()
+            parts += "Next: ${n.maneuver.label.lowercase()} $where$onto"
+            n.etaMin?.let { m ->
+                val at = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, m) }
+                parts += "arriving " + java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(at.time)
+            }
+        }
+        return parts.joinToString(". ") + "."
+    }
+
+    // ---------- brightness ----------
+
+    /** Set the cluster brightness (1–10 = 10–100 %) the way TVS Connect does: a message first, then the command. */
+    fun setBrightness(level: Int) {
+        val l = level.coerceIn(1, 10)
+        Prefs.setBrightness(this, l)
+        RideHub.log("BRIGHTNESS $l")
+        scope.launch {
+            repeat(2) { send(RoninTx.message("BRIGHTNESS ${l * 10}%")); delay(150) }
+            send(RoninTx.brightness(l))
         }
     }
 
@@ -627,6 +844,66 @@ class RideService : Service() {
                 RideHub.log("DISTVAR done")
             }
         }
+    }
+
+    /**
+     * Character test: the text line normally carries plain English characters only. This sends the other byte
+     * values (0x01–0x1F, 0x80–0xFF), 8 per screen after a 2-character label ("80" = codes 80–87), 4 s each, so a
+     * video shows whether the cluster font has hidden symbols (arrows, °, …).
+     */
+    fun labCharTest(secondsEach: Int = 4) {
+        val codes = (0x01..0x1F) + (0x80..0xFF)
+        labJob?.cancel()
+        labJob = scope.launch {
+            RideHub.labBusy.value = true
+            try {
+                for (chunk in codes.chunked(8)) {
+                    val label = "%02X".format(chunk.first())
+                    RideHub.labShowing.value = "Codes $label–%02X".format(chunk.last())
+                    RideHub.log("CHARS $label-%02X".format(chunk.last()))
+                    val bytes = label.map { it.code } + 0x20 + chunk
+                    val end = System.currentTimeMillis() + secondsEach * 1000L
+                    while (isActive && System.currentTimeMillis() < end) { send(RoninTx.messageBytes(bytes)); delay(1000) }
+                }
+            } finally {
+                RideHub.labBusy.value = false; RideHub.labShowing.value = null; RideHub.log("CHARS done")
+            }
+        }
+    }
+
+    /** Run a test that arrived with recipes.json (no APK update needed). Only when the bike is stopped. */
+    fun runRecipe(r: Remote.Recipe): String? {
+        if ((RideHub.telemetry.value.speedKmh ?: 0) > 0) return "Stop the bike first"
+        labJob?.cancel()
+        labJob = scope.launch {
+            RideHub.labBusy.value = true
+            val wasVerbose = RideHub.verbose.value
+            if (r.verbose) RideHub.verbose.value = true
+            RideHub.log("RECIPE ${r.id} start")
+            try {
+                for (st in r.steps) {
+                    RideHub.labShowing.value = "${r.title}: ${st.label}"
+                    RideHub.log("RECIPE ${r.id} step ${st.label}")
+                    val end = System.currentTimeMillis() + st.holdMs
+                    while (isActive && System.currentTimeMillis() < end) {
+                        st.frames.forEach { send(it, needsChecksum = st.checksum) }
+                        delay(st.everyMs)
+                    }
+                }
+                RideHub.log("RECIPE ${r.id} done")
+            } finally {
+                RideHub.verbose.value = wasVerbose
+                RideHub.labBusy.value = false; RideHub.labShowing.value = null
+            }
+        }
+        return null
+    }
+
+    /** Lab music test: show the current song on the text line. */
+    fun labShowSong() {
+        val t = RideHub.track.value
+        if (t.isNullOrBlank()) { RideHub.log("MUSIC no song known yet (play something first)"); return }
+        flashText(RoninTx.englishOnly(t).ifBlank { "SONG" }, seconds = 10)
     }
 
     fun labStop() {

@@ -28,6 +28,11 @@ object RoninTx {
         batteryRaw: Int? = null,
         /** [16] voice assistant available. TVS Connect likely sets it; the i-button may only report when it is 1. */
         voiceAssist: Boolean = false,
+        /**
+         * Raw [16] (overrides [voiceAssist]). TVS Connect answers an i-button long press with 0x20 ("busy") and then
+         * 0x50 ("done"); the bike clears the press (5A10[11] = 4) about 1 s after 0x50 (snoop 1 Dec 2026).
+         */
+        flags16: Int? = null,
         /** Extra values by frame index (for the number displays and the probe), applied last. */
         extra: Map<Int, Int> = emptyMap(),
     ): ByteArray {
@@ -50,7 +55,7 @@ object RoninTx {
         d[11] = (cal.get(Calendar.MONTH) + 1).toByte()                          // [13]
         d[12] = (cal.get(Calendar.YEAR) % 100).toByte()                         // [14]
         d[13] = missedSms.coerceIn(0, 255).toByte()                             // [15]
-        d[14] = (if (voiceAssist) 1 else 0).toByte()                            // [16]
+        d[14] = (flags16 ?: if (voiceAssist) 1 else 0).toByte()                 // [16]
         for ((i, v) in extra) if (i in 2..17) d[i - 2] = v.coerceIn(0, 255).toByte()
         return Frame.plain(Frame.START_B, 0x4A, d, withChecksum = false)
     }
@@ -109,6 +114,21 @@ object RoninTx {
 
     /** Free text line 5B 4C. */
     fun message(text: String): ByteArray = Frame.plain(Frame.START_B, 0x4C, ascii(text, 16), withChecksum = false)
+
+    /** Message line with raw byte values (Lab character test: which non-ASCII codes have glyphs). */
+    fun messageBytes(bytes: List<Int>): ByteArray =
+        Frame.plain(Frame.START_B, 0x4C, ByteArray(16) { i -> (bytes.getOrNull(i) ?: 0x20).toByte() }, withChecksum = false)
+
+    /**
+     * Cluster brightness 5A F1, as TVS Connect sends it (snoop 1 Dec 2026): [2] level (4/5/6 = 40/50/60 %),
+     * [13] = 1, no checksum. Levels 1–10 assumed (10–100 %).
+     */
+    fun brightness(level: Int): ByteArray {
+        val d = ByteArray(16)
+        d[0] = level.coerceIn(1, 10).toByte()        // [2]
+        d[11] = 1                                    // [13]
+        return Frame.plain(Frame.START_A, 0xF1, d, withChecksum = false)
+    }
 
     /**
      * The English (Latin) part of a name, for the cluster: "まぁ Maa" -> "Maa", "田中 Tanaka" -> "Tanaka".

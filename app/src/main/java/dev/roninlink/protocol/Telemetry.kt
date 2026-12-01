@@ -22,8 +22,14 @@ data class Telemetry(
     val tripBKm: Double? = null,      // 5A19 [8..9] / 10         plausible
     /** 5A18 [16..17]: fuel used, microlitres, wraps at 65 535. Matches 39–42 km/l on two rides (1 Dec 2026). */
     val fuelCounter: Int? = null,
-    /** 5A11 [17]: 0x41 Urban, 0x43 Rain (rider's test 1 Dec 2026). null = unknown value. */
+    /** 5A11 [17] low nibble: 1 Urban, 3 Rain (seen 0x41, 0x51, 0x61, 0x63 on 1 Dec 2026). null = unknown value. */
     val rainMode: Boolean? = null,
+    /** 5A19 [11..12]: distance to empty, km (rider's cluster showed DTE 174 for 174, 1 Dec 2026). */
+    val dteKm: Int? = null,
+    /** 5A11 [14]: which info page the cluster shows (0 = average speed, 3 = DTE seen). */
+    val infoPage: Int? = null,
+    /** 5A10 [11]: 4 while the i-button is long-pressed (until the phone answers), 3 while MODE is pressed. */
+    val switchCode: Int = 0,
     val framesOk: Long = 0,
     val framesBad: Long = 0,
     val lastFrameAt: Long = 0,
@@ -51,10 +57,12 @@ data class Telemetry(
                 topSpeedKmh = u(9),
                 throttleRaw = u(10),
                 rpm = u16(16),
+                switchCode = u(11),
             )
             0x11 -> base.copy(
                 gear = u(5) and 0x0F,
-                rainMode = when (u(17)) { 0x41 -> false; 0x43 -> true; else -> rainMode },
+                rainMode = when (u(17) and 0x0F) { 1 -> false; 3 -> true; else -> rainMode },
+                infoPage = u(14),
             )
             0x18 -> base.copy(
                 intakeC = u(7) - 40,
@@ -63,7 +71,7 @@ data class Telemetry(
                 batteryV = u(11) / 10.0,
                 fuelCounter = u16(16),
             )
-            0x19 -> base.copy(tripAKm = u16(5) / 10.0, tripBKm = u16(8) / 10.0)
+            0x19 -> base.copy(tripAKm = u16(5) / 10.0, tripBKm = u16(8) / 10.0, dteKm = u16(11))
             else -> base
         }
     }

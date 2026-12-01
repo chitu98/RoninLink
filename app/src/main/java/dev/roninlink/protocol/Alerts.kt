@@ -42,16 +42,23 @@ class HealthAlerts {
 
 /** Short street names for the cluster's text line (about 11 characters). */
 object StreetText {
+    /** Characters the message line shows ("HELLO RONIN" fitted, 30 Nov 2026). */
+    const val WIDTH = 11
+
     private val abbreviations = listOf(
         "Main Road" to "MAIN RD", "Road" to "RD", "Street" to "ST", "Cross" to "CRS", "Main" to "MN", "Layout" to "LYT",
-        "Nagar" to "NGR", "Avenue" to "AVE", "Highway" to "HWY", "Junction" to "JN", "Circle" to "CIR", "Flyover" to "FLYOVR",
+        "Nagar" to "NGR", "Avenue" to "AVE", "Highway" to "HWY", "Junction" to "JN", "Circle" to "CIR", "Flyover" to "FLYOVER",
     )
 
-    fun short(street: String, max: Int = 11): String {
+    /** Upper-case, English letters only, landmarks in brackets dropped, common words shortened ("8th Main Rd" -> "8 MN RD"). */
+    fun full(street: String): String {
         var s = RoninTx.englishOnly(street)
         s = s.replace(Regex("\\(.*?\\)"), " ")                   // drop "(on the left)" etc.
         for ((long, abbr) in abbreviations) s = s.replace(Regex("\\b$long\\b", RegexOption.IGNORE_CASE), abbr)
         s = s.replace(Regex("\\b(\\d+)(st|nd|rd|th)\\b", RegexOption.IGNORE_CASE), "$1")
-        return s.uppercase().replace(Regex("\\s+"), " ").trim().take(max).trim()
+        return s.uppercase().replace(Regex("\\s+"), " ").trim()
     }
+
+    /** The first [max] characters of [full], for a still text near a turn. */
+    fun short(street: String, max: Int = WIDTH): String = full(street).take(max).trim()
 }

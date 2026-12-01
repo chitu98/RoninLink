@@ -224,14 +224,14 @@ private fun DrawScope.drawCluster(
 
 /** Generic turn arrow (left/right/straight/U-turn) drawn in a box of side [s] centred at [c]. */
 private fun DrawScope.drawTurn(mn: Maneuver, c: Offset, s: Float) {
-    val dir = when (mn) {
-        Maneuver.LEFT, Maneuver.SLIGHT_LEFT, Maneuver.SHARP_LEFT, Maneuver.KEEP_LEFT, Maneuver.EXIT_LEFT -> -1f
-        Maneuver.RIGHT, Maneuver.SLIGHT_RIGHT, Maneuver.SHARP_RIGHT, Maneuver.KEEP_RIGHT, Maneuver.EXIT_RIGHT, Maneuver.ROUNDABOUT -> 1f
+    val dir = when (mn.side) {
+        dev.roninlink.protocol.Side.LEFT -> -1f
+        dev.roninlink.protocol.Side.RIGHT -> 1f
         else -> 0f
     }
     val stroke = Stroke(s * 0.18f, cap = StrokeCap.Square)
     val p = Path()
-    if (mn == Maneuver.UTURN) {
+    if (mn == Maneuver.UTURN || mn == Maneuver.UTURN_LEFT || mn == Maneuver.RB_UTURN) {
         p.moveTo(c.x + s * 0.25f, c.y + s * 0.5f); p.lineTo(c.x + s * 0.25f, c.y - s * 0.2f)
         p.quadraticBezierTo(c.x, c.y - s * 0.6f, c.x - s * 0.25f, c.y - s * 0.2f); p.lineTo(c.x - s * 0.25f, c.y + s * 0.2f)
         drawPath(p, PanelInk, style = stroke)
