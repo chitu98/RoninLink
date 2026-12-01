@@ -186,6 +186,13 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   "ROUNDABOUT". Scroll ~0.7 s/char with a 2 s pause, hold the start steady under 100 m. Maps' notification has
   only the next step, so the current road is remembered by the app (lost after a reroute until the next step).
 
+* **Ask the rider for feedback** after his first ride with the current/next road text: does he like it, is 400 m /
+  30 s the right switch point, scroll speed OK? Add a setting (Next turn only / Current then next) so he can compare.
+* **Character test (Lab, next build):** the text line is ASCII today (ascii() drops the rest; Japanese showed "??").
+  Send bytes 0x01–0x1F and 0x80–0xFF on 5B4C, 11 per frame, 4 s each, to find hidden glyphs (arrows, °, symbols).
+  Pictograms found so far live only in the arrow slot: café 4E, fast food 4F, restaurant 50, fuel 51, ferry 24,
+  no entry 28, merge 4D.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
