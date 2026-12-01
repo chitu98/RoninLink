@@ -1,0 +1,73 @@
+{
+ "version": 1,
+ "recipes": [
+  {
+   "id": "code-80-check",
+   "title": "Codes above 58",
+   "help": "Right arrow (03) for 10 s, then code 80, then FF. Note: does the right arrow stay, or does code 58's picture (curly left arrow) show, or blank?",
+   "steps": [
+    {
+     "label": "03 right",
+     "frames": [
+      "5A 4E 00 C8 00 05 00 00 00 03 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 10
+    },
+    {
+     "label": "80",
+     "frames": [
+      "5A 4E 00 C8 00 05 00 00 00 80 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 10
+    },
+    {
+     "label": "FF",
+     "frames": [
+      "5A 4E 00 C8 00 05 00 00 00 FF 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 8
+    }
+   ]
+  },
+  {
+   "id": "caller-clear",
+   "title": "Clear the call screen",
+   "help": "Shows a test caller for 4 s, then tries to clear it: A empty name, B spaces. Note when the caller row and the ✕ 50 mark disappear.",
+   "steps": [
+    {
+     "label": "caller",
+     "frames": [
+      "5B 43 54 45 53 54 20 43 41 4C 4C 45 52 00 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "A empty",
+     "frames": [
+      "5B 43 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "B spaces",
+     "frames": [
+      "5B 43 20 20 20 20 20 20 20 20 20 20 00 00 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    }
+   ]
+  }
+ ]
+}

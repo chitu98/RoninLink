@@ -1,0 +1,23 @@
+{
+ "_note": "RoninLink settings read by the app at start and on Lab > Check for tests. No personal data here.",
+ "switchDistanceM": 400,
+ "switchSeconds": 30,
+ "holdBelowM": 100,
+ "scrollStepMs": 700,
+ "scrollPauseMs": 2000,
+ "textRefreshMs": 3000,
+ "shortDistanceMode": "clamp100",
+ "hintWindowM": 400,
+ "iconManeuvers": {},
+ "codeOverrides": {},
+ "coach": {
+  "sweetLow": 2500,
+  "sweetHigh": 4500,
+  "upRpm": 4800,
+  "upMaxThrottle": 35,
+  "downRpm": 2200,
+  "downMinThrottle": 30,
+  "easeJump": 45,
+  "holdMs": 3000
+ }
+}
