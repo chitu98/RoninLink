@@ -229,6 +229,21 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   in the helmet), "Show song" (title on the text line, scrolling), and "Simulate i-button long press". Logs which
   app had the media session and whether the title changed.
 
+## 0.11.0 parked tests (1 Dec 22:40–23:07, live session 20261201-225219 + manual 224331)
+* Brightness (rider): 10 = 100 %; from 100 % nothing changes until 5 (50 %); 5→2 dims step by step; 1 jumps back
+  to 100 % though "10 %" was sent. So usable levels are 2–5 plus max (≥6). Next build: slider 20/30/40/50 %/Max.
+* i-button: every long press reported (5A10[11]=4) and handled: STATUS spoken, ASSIST opened (VOICE_COMMAND), menu
+  opened/closed/picked, PLAY_PAUSE, CALL favourite placed, HOME started Maps. The bike still holds 4 for 5–6 s
+  (one 14 s) even with our 0x20/0x50 answer, the same as with TVS (5.2/6.7 s): it is the bike's own latch, the
+  answer does not shorten it. While 4 is held the bike sends 5A10 ~4/s.
+* Caller screen: no clear frame found (empty / spaces 5B43 did nothing); the cluster drops the caller ~5–10 s after
+  the last 5B43 by itself. Accept.
+* Code 80 / FF after 03: the right arrow stayed → the cluster ignores codes above 0x58 (keeps the last picture).
+* Old Lab "Turn text test" A–H: no text (expected, no text area): remove it.
+* Short-distance A–Q ran 22:41:52–22:43:17 and the character test ran 23:02–23:03: no result noted yet: ask.
+* Icon fingerprints work: "Head toward" big=fda6184a, chip = second = a7a1f76d (same arrow, bigger): secondIcon is
+  probably not a "then" turn; confirm on a ride with back-to-back turns.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
