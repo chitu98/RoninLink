@@ -19,13 +19,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,7 +68,7 @@ fun NavigationSettings() {
     var mode by remember { mutableStateOf(Prefs.textMode(ctx)) }
     var hints by remember { mutableStateOf(Prefs.sideHints(ctx)) }
     var coach by remember { mutableStateOf(Prefs.coach(ctx)) }
-    var bright by remember { mutableFloatStateOf(Prefs.brightness(ctx).takeIf { it > 0 }?.toFloat() ?: 6f) }
+    var bright by remember { mutableIntStateOf(Prefs.brightness(ctx)) }
     val link by RideHub.link.collectAsState()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -88,13 +87,16 @@ fun NavigationSettings() {
                 "Arrow area while riding: ↑ shift up, ↓ shift down, ◎ sweet spot, ⊖ ease off; km/l every 3 min; break after 2 h",
                 coach,
             ) { coach = it; Prefs.setCoach(ctx, it) }
-            Text("Cluster brightness: ${bright.toInt() * 10} %", fontSize = 14.sp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Slider(value = bright, onValueChange = { bright = it }, valueRange = 1f..10f, steps = 8, modifier = Modifier.weight(1f))
-                Spacer(Modifier.padding(4.dp))
-                Button(enabled = link == Link.READY, onClick = { RideService.instance?.setBrightness(bright.toInt()) }) { Text("Set") }
+            Text("Cluster brightness", fontSize = 14.sp)
+            // the Ronin dims only at 20–50 %; 60–100 % all look like full, and 10 % jumps to full (rider, 1 Dec)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(2 to "20%", 3 to "30%", 4 to "40%", 5 to "50%", 10 to "Max").forEach { (lv, label) ->
+                    val chosen = bright == lv
+                    if (chosen) Button(enabled = link == Link.READY, onClick = { RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+                    else OutlinedButton(enabled = link == Link.READY, onClick = { bright = lv; RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+                }
             }
-            Text("Applied again at every connection once set. Check each step really dims the screen.", fontSize = 12.sp, color = Color.Gray)
+            Text("Applied again at every connection once set.", fontSize = 12.sp, color = Color.Gray)
         }
     }
 }
@@ -105,7 +107,9 @@ fun IButtonSettings() {
     val ctx = LocalContext.current
     var action by remember { mutableStateOf(Prefs.iAction(ctx)) }
     var items by remember { mutableStateOf(Prefs.menuItems(ctx)) }
-    var fav by remember { mutableStateOf(Prefs.favName(ctx)) }
+    var favs by remember { mutableStateOf(Prefs.favourites(ctx)) }
+    var music by remember { mutableStateOf(Prefs.musicApp(ctx)) }
+    val apps = remember { Actions.musicApps(ctx) }
     var canCall by remember { mutableStateOf(Actions.canCall(ctx)) }
     val askCall = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { canCall = it }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -118,8 +122,9 @@ fun IButtonSettings() {
                 )?.use { c ->
                     if (c.moveToFirst()) {
                         val name = c.getString(0).orEmpty(); val number = c.getString(1).orEmpty()
-                        Prefs.setFavourite(ctx, name, number); fav = name
-                        RideHub.log("FAVOURITE set to $name")
+                        favs = (favs.filter { it.value != number } + Prefs.Entry(name, number)).take(5)
+                        Prefs.setFavourites(ctx, favs)
+                        RideHub.log("FAVOURITE added: $name (${favs.size} now)")
                     }
                 }
             }
@@ -147,18 +152,63 @@ fun IButtonSettings() {
                     Text("${a.menu} · ${a.label}", fontSize = 14.sp)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = {
-                    pick.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
-                }) { Text(if (fav.isBlank()) "Pick favourite contact" else "Favourite: $fav") }
-                if (fav.isNotBlank() && !canCall) OutlinedButton(onClick = { askCall.launch(Manifest.permission.CALL_PHONE) }) { Text("Allow calls") }
+            Text("Favourite contacts (CALL; up to 5, chosen in a submenu when more than one)", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+            favs.forEachIndexed { i, f ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}. ${f.name}", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { favs = favs - f; Prefs.setFavourites(ctx, favs) }) { Text("Remove") }
+                }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(enabled = favs.size < 5, onClick = {
+                    pick.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                }) { Text("Add favourite") }
+                if (favs.isNotEmpty() && !canCall) OutlinedButton(onClick = { askCall.launch(Manifest.permission.CALL_PHONE) }) { Text("Allow calls") }
+            }
+            Text("Music app to start when nothing is playing", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+            Choice("Last one that played (${Prefs.lastMusicApp(ctx).ifBlank { "none yet" }})", music.isBlank()) { music = ""; Prefs.setMusicApp(ctx, "") }
+            apps.forEach { (pkg, label) -> Choice(label, music == pkg) { music = pkg; Prefs.setMusicApp(ctx, pkg) } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { RideService.instance?.onIButtonLong(simulated = true) }) { Text("Try it (as a long press)") }
             }
             val marks = Prefs.marks(ctx)
             if (marks.isNotEmpty()) Text("Marked: " + marks.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
             Text("Intercom button: not in this build (it would take over your music's play/pause).", fontSize = 12.sp, color = Color.Gray)
+        }
+    }
+}
+
+/** Ride tab: up to 5 places for "Ride to …" buttons and the i-button NAV menu. */
+@Composable
+fun PlacesCard() {
+    val ctx = LocalContext.current
+    var places by remember { mutableStateOf(Prefs.places(ctx)) }
+    var name by remember { mutableStateOf("") }
+    var addr by remember { mutableStateOf("") }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Saved places", fontWeight = FontWeight.Bold)
+            Text("Up to 5. The first one is \"Ride home\" (and the home-screen shortcut). On the bike: NAV in the i-button menu.", fontSize = 12.sp, color = Color.Gray)
+            places.forEachIndexed { i, pl ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${i + 1}. ${pl.name}", fontSize = 14.sp)
+                        Text(pl.value, fontSize = 12.sp, color = Color.Gray)
+                    }
+                    if (i > 0) OutlinedButton(onClick = {
+                        places = listOf(pl) + (places - pl); Prefs.setPlaces(ctx, places)
+                    }) { Text("First") }
+                    Spacer(Modifier.padding(2.dp))
+                    OutlinedButton(onClick = { places = places - pl; Prefs.setPlaces(ctx, places) }) { Text("Remove") }
+                }
+            }
+            if (places.size < 5) {
+                androidx.compose.material3.OutlinedTextField(name, { name = it.take(20) }, label = { Text("Name (Home, Office …)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                androidx.compose.material3.OutlinedTextField(addr, { addr = it }, label = { Text("Address, place name or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(enabled = name.isNotBlank() && addr.isNotBlank(), onClick = {
+                    places = places + Prefs.Entry(name.trim(), addr.trim()); Prefs.setPlaces(ctx, places); name = ""; addr = ""
+                }) { Text("Add place") }
+            }
         }
     }
 }
@@ -184,6 +234,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val recipes by RideHub.recipes.collectAsState()
+    val runs by RideHub.recipeRuns.collectAsState()
     val track by RideHub.track.collectAsState()
     var result by remember { mutableStateOf(Remote.lastResult) }
     var note by remember { mutableStateOf("") }
@@ -195,9 +246,19 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             Text("New tests arrive here without an app update. They run only when the bike is stopped.", fontSize = 13.sp)
             OutlinedButton(onClick = { scope.launch { result = withContext(Dispatchers.IO) { Remote.refresh(ctx) } } }) { Text("Check for tests") }
             Text("Last check: $result", fontSize = 12.sp, color = Color.Gray)
-            recipes.forEach { r ->
+            val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
+            @Suppress("UNUSED_EXPRESSION") runs   // re-read the marks after a test finishes
+            recipes.sortedBy { if (Prefs.recipeRan(ctx, it.id) == 0L) 0 else 1 }.forEach { r ->
+                val ran = Prefs.recipeRan(ctx, r.id)
                 Column(Modifier.padding(top = 6.dp)) {
-                    Text(r.title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (ran == 0L) "NEW" else "✓ ran ${fmt.format(java.util.Date(ran))}",
+                            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (ran == 0L) Amber else Color(0xFF4CAF50),
+                        )
+                        Spacer(Modifier.padding(4.dp))
+                        Text(r.title.replace(Regex("^(NEW · |✓ done · )"), ""), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
                     if (r.help.isNotBlank()) Text(r.help, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run (${r.steps.size} steps)") }
@@ -215,8 +276,8 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             Text("Play something in your music app first. Listen in the helmet.", fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { Actions.media(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Text("⏮") }
-                OutlinedButton(onClick = { Actions.media(ctx, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }) { Text("⏯") }
-                OutlinedButton(onClick = { Actions.media(ctx, KeyEvent.KEYCODE_MEDIA_NEXT) }) { Text("⏭") }
+                OutlinedButton(onClick = { Actions.playPause(ctx) }) { Text("⏯") }
+                OutlinedButton(onClick = { Actions.nextTrack(ctx) }) { Text("⏭") }
                 OutlinedButton(enabled = ready, onClick = { svc?.labShowSong() }) { Text("Show song") }
             }
             Text("Now playing: ${track ?: "–"}", fontSize = 12.sp, color = Color.Gray)

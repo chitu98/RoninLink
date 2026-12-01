@@ -50,7 +50,9 @@ object TurnCodes {
         Maneuver.FORK_LEFT to 0x0F, Maneuver.FORK_RIGHT to 0x10,
         Maneuver.KEEP_LEFT to 0x13, Maneuver.KEEP_RIGHT to 0x14,
         Maneuver.UTURN to 0x18,
-        Maneuver.FERRY to 0x24, Maneuver.ROUNDABOUT to 0x25, Maneuver.MERGE to 0x4D,
+        Maneuver.FERRY to 0x24, Maneuver.MERGE to 0x4D,
+        // 0x25 is an arch (tunnel?), not a circle (full sweep 1 Dec): a plain roundabout uses "straight through"
+        Maneuver.ROUNDABOUT to 0x32,
         // roundabout exits by direction (8 spokes)
         Maneuver.RB_STRAIGHT to 0x32, Maneuver.RB_SLIGHT_RIGHT to 0x33, Maneuver.RB_RIGHT to 0x34,
         Maneuver.RB_SHARP_RIGHT to 0x35, Maneuver.RB_UTURN to 0x36, Maneuver.RB_SHARP_LEFT to 0x37,

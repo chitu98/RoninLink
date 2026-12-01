@@ -102,9 +102,41 @@ object Prefs {
     fun menuItems(c: Context): List<IAction> = p(c).getString("menuItems", "CALL,PLAY_PAUSE,NEXT,ASSIST,HOME,MARK,STATUS")!!
         .split(",").mapNotNull { runCatching { IAction.valueOf(it) }.getOrNull() }.filter { it.inMenu }
     fun setMenuItems(c: Context, v: List<IAction>) = p(c).edit().putString("menuItems", v.joinToString(",") { it.name }).apply()
-    fun favName(c: Context): String = p(c).getString("favName", "") ?: ""
-    fun favNumber(c: Context): String = p(c).getString("favNumber", "") ?: ""
-    fun setFavourite(c: Context, name: String, number: String) = p(c).edit().putString("favName", name).putString("favNumber", number).apply()
+    /** Name + value pairs kept one per line ("name<TAB>value"). */
+    data class Entry(val name: String, val value: String)
+    private fun entries(c: Context, key: String): List<Entry> = p(c).getString(key, "")!!.split("\n").mapNotNull { l ->
+        l.split('\t').takeIf { it.size == 2 && it[1].isNotBlank() }?.let { Entry(it[0], it[1]) }
+    }
+    private fun putEntries(c: Context, key: String, v: List<Entry>) =
+        p(c).edit().putString(key, v.take(5).joinToString("\n") { "${it.name.replace('\t', ' ')}\t${it.value.replace('\t', ' ')}" }).apply()
+
+    /** Up to 5 favourite contacts for the i-button CALL menu (the first one from 0.11 is moved in). */
+    fun favourites(c: Context): List<Entry> {
+        val list = entries(c, "favourites")
+        if (list.isNotEmpty()) return list
+        val old = p(c).getString("favNumber", "") ?: ""
+        return if (old.isBlank()) emptyList() else listOf(Entry(p(c).getString("favName", "") ?: "Favourite", old))
+    }
+    fun setFavourites(c: Context, v: List<Entry>) { putEntries(c, "favourites", v); p(c).edit().remove("favNumber").remove("favName").apply() }
+
+    /** Up to 5 saved places for "Ride to" (the old single Home is moved in as "Home"). */
+    fun places(c: Context): List<Entry> {
+        val list = entries(c, "places")
+        if (list.isNotEmpty()) return list
+        val old = home(c)
+        return if (old.isBlank()) emptyList() else listOf(Entry("Home", old))
+    }
+    fun setPlaces(c: Context, v: List<Entry>) { putEntries(c, "places", v); setHome(c, v.firstOrNull()?.value ?: "") }
+
+    /** Music app to start when nothing is playing ("" = the last one seen playing). */
+    fun musicApp(c: Context): String = p(c).getString("musicApp", "") ?: ""
+    fun setMusicApp(c: Context, v: String) = p(c).edit().putString("musicApp", v).apply()
+    fun lastMusicApp(c: Context): String = p(c).getString("lastMusicApp", "") ?: ""
+    fun setLastMusicApp(c: Context, v: String) { if (v != lastMusicApp(c)) p(c).edit().putString("lastMusicApp", v).apply() }
+
+    /** When each downloaded Lab test last ran to the end (0 = never). */
+    fun recipeRan(c: Context, id: String): Long = p(c).getLong("ran_$id", 0L)
+    fun setRecipeRan(c: Context, id: String, t: Long) = p(c).edit().putLong("ran_$id", t).apply()
     fun marks(c: Context): List<String> = p(c).getString("marks", "")!!.split("\n").filter { it.isNotBlank() }
     fun addMark(c: Context, line: String) = p(c).edit().putString("marks", (marks(c) + line).takeLast(50).joinToString("\n")).apply()
 }
@@ -117,7 +149,7 @@ enum class IAction(val label: String, val menu: String, val inMenu: Boolean = tr
     ASSIST("Voice assistant", "ASSIST"),
     PLAY_PAUSE("Play / pause music", "MUSIC"),
     NEXT("Next song", "NEXT SONG"),
-    CALL("Call favourite", "CALL"),
-    HOME("Ride home", "HOME"),
+    CALL("Call a favourite", "CALL"),
+    HOME("Navigate to a saved place", "NAV"),
     MARK("Mark this spot", "MARK"),
 }

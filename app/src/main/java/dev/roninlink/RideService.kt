@@ -613,7 +613,11 @@ class RideService : Service() {
 
     private var menuJob: Job? = null
     private var menuIndex = 0
+    private var menuNow: List<MenuItem> = emptyList()
     private var lastLongAt = 0L
+
+    /** A menu line: picking it runs [run], or opens [sub] (CALL with several favourites, NAV with several places). */
+    private class MenuItem(val label: String, val sub: List<MenuItem>? = null, val run: (() -> Unit)? = null)
 
     /** The bike reports a long press as 5A10[11] = 4 and holds it until the phone answers (status [16] 0x20, 0x50). */
     private suspend fun iButtonWatch() {
@@ -625,19 +629,21 @@ class RideService : Service() {
         }
     }
 
-    /** Long press (or the Lab / intercom button): answer the bike like TVS Connect, then do the chosen action. */
+    /** Long press (or the Lab button): answer the bike like TVS Connect, then do the chosen action or menu pick. */
     fun onIButtonLong(simulated: Boolean, action: IAction? = null) {
         val now = System.currentTimeMillis()
         RideHub.log("IBUTTON long press${if (simulated) " (simulated)" else ""}")
         if (!simulated) { RideHub.iFlag.value = 0x20; sendStatus() }
         when {
             menuJob?.isActive == true -> {
-                val items = Prefs.menuItems(this)
-                val pick = items.getOrNull(menuIndex)
+                val pick = menuNow.getOrNull(menuIndex)
                 menuJob?.cancel(); RideHub.menuShowing.value = null
-                if (pick != null) runAction(pick)
+                if (pick != null) {
+                    RideHub.log("MENU picked ${pick.label}")
+                    if (pick.sub != null) openMenu(pick.sub, pick.label) else pick.run?.invoke()
+                }
             }
-            action == null && (Prefs.iAction(this) == IAction.MENU || now - lastLongAt < 5_000) -> openMenu()
+            action == null && (Prefs.iAction(this) == IAction.MENU || now - lastLongAt < 5_000) -> openMenu(topMenu(), "MENU")
             else -> runAction(action ?: Prefs.iAction(this))
         }
         lastLongAt = now
@@ -647,21 +653,48 @@ class RideService : Service() {
         }
     }
 
-    /** One-button menu on the text line: items change every 2 s, a long press picks the one showing. */
-    private fun openMenu() {
-        val items = Prefs.menuItems(this)
-        if (items.isEmpty()) return
+    /** Name as the text line can show it: English letters only, 9 characters after the "> " marker. */
+    private fun menuName(name: String, fallback: String) = RoninTx.englishOnly(name).uppercase().take(9).ifBlank { fallback }
+
+    private fun callMenu(): List<MenuItem> = Prefs.favourites(this).mapIndexed { i, f ->
+        MenuItem(menuName(f.name, "CONTACT ${i + 1}"), run = {
+            val ok = Actions.call(this, f)
+            if (!ok) speaker.say(if (Actions.canCall(this)) "The call could not start." else "Allow phone calls in the app first.")
+        })
+    }
+
+    private fun placeMenu(): List<MenuItem> = Prefs.places(this).mapIndexed { i, pl ->
+        MenuItem(menuName(pl.name, "PLACE ${i + 1}"), run = { if (!Actions.navigateTo(this, pl)) speaker.say("Maps could not start.") })
+    }
+
+    private fun topMenu(): List<MenuItem> = Prefs.menuItems(this).map { a ->
+        when {
+            a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu())
+            a == IAction.HOME && Prefs.places(this).size > 1 -> MenuItem(a.menu, sub = placeMenu())
+            else -> MenuItem(a.menu, run = { runAction(a) })
+        }
+    }
+
+    /**
+     * One-button menu on the text line: each item shows for [RemoteConfig.menuItemMs] (4 s; 2 s was too fast,
+     * rider 1 Dec), two rounds, and a long press picks the one showing. Submenus work the same way.
+     */
+    private fun openMenu(items: List<MenuItem>, title: String) {
+        if (items.isEmpty()) { speaker.say("Nothing to choose. Add it in the app."); return }
         stopLine(); flashJob?.cancel()
-        RideHub.log("MENU open ${items.joinToString(",") { it.menu }}")
+        RideHub.log("MENU $title: ${items.joinToString(",") { it.label }}")
         menuJob?.cancel()
+        menuNow = items
+        val stepMs = RideHub.config.value.menuItemMs
         menuJob = scope.launch {
             try {
                 repeat(2) {
                     for ((i, item) in items.withIndex()) {
                         menuIndex = i
-                        RideHub.menuShowing.value = item.menu
-                        send(RoninTx.message("> " + item.menu))
-                        delay(1_000); send(RoninTx.message("> " + item.menu)); delay(1_000)
+                        RideHub.menuShowing.value = item.label
+                        val text = "> " + item.label + if (item.sub != null) " >" else ""
+                        val end = System.currentTimeMillis() + stepMs
+                        while (System.currentTimeMillis() < end) { send(RoninTx.message(text)); delay(1_000) }
                     }
                 }
                 RideHub.log("MENU closed (no choice)")
@@ -677,10 +710,24 @@ class RideService : Service() {
             IAction.OFF, IAction.MENU -> true
             IAction.STATUS -> { speaker.say(statusText()); true }
             IAction.ASSIST -> Actions.assistant(this).also { if (!it) speaker.say("The assistant could not open.") }
-            IAction.PLAY_PAUSE -> Actions.media(this, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-            IAction.NEXT -> Actions.media(this, KeyEvent.KEYCODE_MEDIA_NEXT)
-            IAction.CALL -> Actions.callFavourite(this).also { if (!it) speaker.say("No favourite to call. Set one in the app.") }
-            IAction.HOME -> Actions.navigateHome(this).also { if (!it) speaker.say("Set your home in the app first.") }
+            IAction.PLAY_PAUSE -> Actions.playPause(this)
+            IAction.NEXT -> Actions.nextTrack(this)
+            IAction.CALL -> {
+                val favs = Prefs.favourites(this)
+                when (favs.size) {
+                    0 -> { speaker.say("No favourite to call. Add one in the app."); false }
+                    1 -> Actions.call(this, favs[0]).also { if (!it) speaker.say("Allow phone calls in the app first.") }
+                    else -> { openMenu(callMenu(), "CALL"); return }
+                }
+            }
+            IAction.HOME -> {
+                val places = Prefs.places(this)
+                when (places.size) {
+                    0 -> { speaker.say("Save a place in the app first."); false }
+                    1 -> Actions.navigateTo(this, places[0])
+                    else -> { openMenu(placeMenu(), "NAV"); return }
+                }
+            }
             IAction.MARK -> {
                 val t = RideHub.telemetry.value
                 val line = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date()) +
@@ -886,11 +933,13 @@ class RideService : Service() {
                     RideHub.log("RECIPE ${r.id} step ${st.label}")
                     val end = System.currentTimeMillis() + st.holdMs
                     while (isActive && System.currentTimeMillis() < end) {
-                        st.frames.forEach { send(it, needsChecksum = st.checksum) }
+                        st.frames.forEach { (f, cs) -> send(f, needsChecksum = cs ?: st.checksum) }
                         delay(st.everyMs)
                     }
                 }
                 RideHub.log("RECIPE ${r.id} done")
+                Prefs.setRecipeRan(this@RideService, r.id, System.currentTimeMillis())
+                RideHub.recipeRuns.value = RideHub.recipeRuns.value + 1
             } finally {
                 RideHub.verbose.value = wasVerbose
                 RideHub.labBusy.value = false; RideHub.labShowing.value = null

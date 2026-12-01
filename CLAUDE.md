@@ -7,7 +7,7 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.11.0" name in both `app/build.gradle.kts` and
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.12.0" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
 * **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
   (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
@@ -51,6 +51,14 @@ progress fields, 1–99 m sent as 100 m (`shortDistanceMode`), text line = road 
 real phone signal, Coach mode, Lab music / character tests, **remote settings and Lab recipes** (`Remote.kt`,
 branch `remote`: `config.json`, `recipes.json`; push there to change them without a build), icon fingerprints
 (16x16) logged per step. Plan notes for later work live on branch `plan/next-build`.
+
+## Done in 0.12.0 (2 Dec 2026)
+i-button menu: 4 s per item (`menuItemMs` in config.json), submenus: CALL with up to 5 favourites, NAV with up to
+5 saved places (Home/Office…, "Ride to" buttons on the Ride tab). Play/pause starts music when nothing plays
+(MediaSessionManager via the notification listener, then a MEDIA_BUTTON broadcast to the chosen/last music app,
+then opening it). Brightness as 20/30/40/50 %/Max (only those dim on the Ronin). Lab: NEW / "✓ ran" marks per
+downloaded test (Prefs `ran_<id>`), per-frame `{"hex","checksum"}` in recipes, old turn-text test removed. Plain
+roundabout = 0x32 (0x25 is an arch).
 
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:

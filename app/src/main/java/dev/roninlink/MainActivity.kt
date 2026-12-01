@@ -238,10 +238,13 @@ private fun RideTab() {
             }
         }
 
-        Button(
-            enabled = home.isNotBlank(), modifier = Modifier.fillMaxWidth(),
-            onClick = { Actions.navigateHome(ctx) },
-        ) { Text(if (home.isBlank()) "Ride home (set home in Settings below)" else "Ride home") }
+        val places = Prefs.places(ctx)
+        if (places.isEmpty()) Text("Save places (Home, Office …) below to get \"Ride to\" buttons.", fontSize = 13.sp, color = Color.Gray)
+        places.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { pl -> Button(modifier = Modifier.weight(1f), onClick = { Actions.navigateTo(ctx, pl) }) { Text("Ride to ${pl.name}") } }
+            }
+        }
 
         nav?.let { n ->
             Card(Modifier.fillMaxWidth()) {
@@ -272,10 +275,6 @@ private fun RideTab() {
                     value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
                     label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = home, onValueChange = { home = it; Prefs.setHome(ctx, it) },
-                    label = { Text("Home: address, place or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
                 Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = Color.Gray)
                 OutlinedTextField(
                     value = petrol, onValueChange = { v -> petrol = v.filter { it.isDigit() || it == '.' }.take(6); petrol.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it) } },
@@ -294,6 +293,8 @@ private fun RideTab() {
                 }) { Text("Forget this bike") }
             }
         }
+
+        PlacesCard()
 
         NavigationSettings()
 
@@ -680,21 +681,6 @@ private fun LabTab() {
             }
         }
         LabExtras(ready, busy)
-
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Turn text test", fontWeight = FontWeight.Bold)
-                Text(
-                    "Holds a right arrow and tries 8 ways (A–H) of sending the text, 6 s each. " +
-                        "Film the cluster or add a note with the letters that showed text.",
-                    fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = ready && !busy, onClick = { svc?.labTextVariants() }) { Text("Start A–H") }
-                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-                }
-            }
-        }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

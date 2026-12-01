@@ -2,10 +2,16 @@ package dev.roninlink
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import android.os.SystemClock
 import android.telecom.TelecomManager
@@ -22,12 +28,17 @@ object Actions {
      * Returns false when no home is set or Maps is missing.
      */
     fun navigateHome(c: Context): Boolean {
-        val home = Prefs.home(c)
-        if (home.isBlank()) { RideHub.log("HOME not set"); return false }
-        val uri = Uri.parse("google.navigation:q=${Uri.encode(home)}&mode=l")   // l = two-wheeler
+        val place = Prefs.places(c).firstOrNull()
+        if (place == null) { RideHub.log("HOME not set"); return false }
+        return navigateTo(c, place)
+    }
+
+    /** Google Maps turn-by-turn to a saved place, two-wheeler mode. Logs the place name only. */
+    fun navigateTo(c: Context, place: Prefs.Entry): Boolean {
+        val uri = Uri.parse("google.navigation:q=${Uri.encode(place.value)}&mode=l")   // l = two-wheeler
         val i = Intent(Intent.ACTION_VIEW, uri).setPackage(MapsParser.MAPS_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            c.startActivity(i); RideHub.log("HOME navigation started"); true
+            c.startActivity(i); RideHub.log("NAV to ${place.name} started"); true
         } catch (e: Exception) {
             RideHub.log("HOME could not start Maps: ${e.javaClass.simpleName}"); false
         }
@@ -65,15 +76,60 @@ object Actions {
 
     fun canCall(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 
-    /** Call the favourite contact (set on the Ride tab). Needs the "Phone calls" permission. */
-    fun callFavourite(c: Context): Boolean {
-        val number = Prefs.favNumber(c)
-        if (number.isBlank()) { RideHub.log("CALL no favourite set"); return false }
+    /** Call a favourite contact (set on the Ride tab). Needs the "Phone calls" permission. */
+    fun call(c: Context, who: Prefs.Entry): Boolean {
         if (!canCall(c)) { RideHub.log("CALL permission missing"); return false }
         return runCatching {
-            (c.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).placeCall(Uri.fromParts("tel", number, null), null)
-            RideHub.log("CALL favourite ${Prefs.favName(c).ifBlank { "contact" }}")   // never log the number
+            (c.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).placeCall(Uri.fromParts("tel", who.value, null), null)
+            RideHub.log("CALL favourite ${who.name.ifBlank { "contact" }}")   // never log the number
             true
         }.getOrElse { RideHub.log("CALL failed: ${it.javaClass.simpleName}"); false }
     }
+
+    private fun sessions(c: Context): List<MediaController> = runCatching {
+        (c.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager)
+            .getActiveSessions(ComponentName(c, NotificationReader::class.java))
+    }.getOrElse { RideHub.log("MUSIC sessions not readable: ${it.javaClass.simpleName}"); emptyList() }
+
+    /**
+     * Play / pause that also STARTS music when nothing has been playing (1 Dec: the plain media key did nothing
+     * then). Order: pause what plays; resume the last music session; else wake the chosen (or last) music app with
+     * a play button press; else open that app.
+     */
+    fun playPause(c: Context): Boolean {
+        val list = sessions(c)
+        list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }?.let {
+            it.transportControls.pause(); RideHub.log("MUSIC pause ${it.packageName}"); return true
+        }
+        list.firstOrNull()?.let { it.transportControls.play(); RideHub.log("MUSIC play ${it.packageName} (session)"); return true }
+        val pkg = Prefs.musicApp(c).ifBlank { Prefs.lastMusicApp(c) }
+        if (pkg.isBlank()) { RideHub.log("MUSIC no music app known: pick one on the Ride tab"); return media(c, KeyEvent.KEYCODE_MEDIA_PLAY) }
+        val t = SystemClock.uptimeMillis()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            c.sendBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(t, t, action, KeyEvent.KEYCODE_MEDIA_PLAY, 0)))
+        }
+        RideHub.log("MUSIC play button sent to $pkg")
+        Handler(Looper.getMainLooper()).postDelayed({
+            val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (!am.isMusicActive) {
+                val open = c.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { c.startActivity(open); RideHub.log("MUSIC opened $pkg") }.onFailure { RideHub.log("MUSIC could not open $pkg: ${it.javaClass.simpleName}") }
+            }
+        }, 2_500)
+        return true
+    }
+
+    fun nextTrack(c: Context): Boolean {
+        sessions(c).firstOrNull()?.let { it.transportControls.skipToNext(); RideHub.log("MUSIC next ${it.packageName}"); return true }
+        return media(c, KeyEvent.KEYCODE_MEDIA_NEXT)
+    }
+
+    /** Apps that can play music (they accept media buttons), for the music app choice. */
+    fun musicApps(c: Context): List<Pair<String, String>> = runCatching {
+        val pm = c.packageManager
+        pm.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON), 0).map { it.activityInfo.packageName }.distinct()
+            .filter { it != c.packageName && pm.getLaunchIntentForPackage(it) != null }
+            .map { it to (runCatching { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() }.getOrDefault(it)) }
+            .sortedBy { it.second.lowercase() }
+    }.getOrDefault(emptyList())
 }

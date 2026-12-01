@@ -34,6 +34,13 @@
         <package android:name="com.google.android.apps.maps" />
     </queries>
 
+    <!-- music apps that accept play/pause, for the "start music" choice (package visibility, Android 11+) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MEDIA_BUTTON" />
+        </intent>
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="false"

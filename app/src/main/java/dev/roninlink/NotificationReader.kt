@@ -60,6 +60,7 @@ class NotificationReader : NotificationListenerService() {
             if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || n.category == Notification.CATEGORY_TRANSPORT) {
                 val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
                 val artist = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                Prefs.setLastMusicApp(this, sbn.packageName)
                 if (!title.isNullOrBlank() && title != lastTrack) {
                     lastTrack = title
                     RideService.instance?.onTrack(title, artist)

@@ -12,6 +12,8 @@ data class RemoteConfig(
     val holdBelowM: Int = 100,
     val scrollStepMs: Long = 700,
     val scrollPauseMs: Long = 2000,
+    /** How long each i-button menu item stays on the text line (2 s was too fast to react, rider 1 Dec). */
+    val menuItemMs: Long = 4000,
     /** Resend a still text this often (the cluster clears it otherwise; also serves as the keep-alive). */
     val textRefreshMs: Long = 3000,
     /** "clamp100": 1–99 m is sent as 100 m (the Ronin shows only the last digit below 100). "exact": as is. */

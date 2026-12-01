@@ -62,6 +62,8 @@ object RideHub {
     /** Settings and Lab tests downloaded without an APK update (see Remote). */
     val config = MutableStateFlow(dev.roninlink.protocol.RemoteConfig())
     val recipes = MutableStateFlow<List<Remote.Recipe>>(emptyList())
+    /** Bumped when a downloaded test finishes, so the Lab list refreshes its "Ran …" marks. */
+    val recipeRuns = MutableStateFlow(0)
     /** Status [16] answer to the i-button: 0x20 busy, 0x50 done, null = normal. */
     val iFlag = MutableStateFlow<Int?>(null)
     /** Coach mode hint now showing, and the ride's sweet-spot share. */

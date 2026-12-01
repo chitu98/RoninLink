@@ -20,7 +20,8 @@ import java.net.URL
 object Remote {
     private const val BASE = "https://raw.githubusercontent.com/chitu98/RoninLink/remote/"
 
-    data class Step(val label: String, val frames: List<ByteArray>, val checksum: Boolean, val everyMs: Long, val holdMs: Long)
+    /** Each frame may carry its own checksum choice (null = the step's): nav frames need one, status frames must not. */
+    data class Step(val label: String, val frames: List<Pair<ByteArray, Boolean?>>, val checksum: Boolean, val everyMs: Long, val holdMs: Long)
     data class Recipe(val id: String, val title: String, val help: String, val steps: List<Step>, val verbose: Boolean)
 
     @Volatile var lastResult: String = "not checked yet"
@@ -77,6 +78,7 @@ object Remote {
             scrollStepMs = j.optLong("scrollStepMs", d.scrollStepMs).coerceAtLeast(400),
             scrollPauseMs = j.optLong("scrollPauseMs", d.scrollPauseMs),
             textRefreshMs = j.optLong("textRefreshMs", d.textRefreshMs).coerceIn(1000, 8000),
+            menuItemMs = j.optLong("menuItemMs", d.menuItemMs).coerceIn(1500, 10_000),
             shortDistanceMode = j.optString("shortDistanceMode", d.shortDistanceMode),
             hintWindowM = j.optInt("hintWindowM", d.hintWindowM),
             iconManeuvers = map("iconManeuvers").mapValues { it.value.toString() },
@@ -104,7 +106,10 @@ object Remote {
                     Step(
                         label = s.optString("label", "${k + 1}"),
                         frames = (0 until frames.length()).map { f ->
-                            Frame.parseHex(frames.getString(f))?.takeIf { it.size == Frame.SIZE } ?: error("bad frame in ${r.getString("id")}")
+                            val o = frames.optJSONObject(f)
+                            val hex = o?.getString("hex") ?: frames.getString(f)
+                            val cs = if (o != null && o.has("checksum")) o.getBoolean("checksum") else null
+                            (Frame.parseHex(hex)?.takeIf { it.size == Frame.SIZE } ?: error("bad frame in ${r.getString("id")}")) to cs
                         },
                         checksum = s.optBoolean("checksum", false),
                         everyMs = s.optLong("everyMs", 1000).coerceAtLeast(300),
