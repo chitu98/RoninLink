@@ -243,6 +243,13 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
 * Short-distance A–Q ran 22:41:52–22:43:17 and the character test ran 23:02–23:03: no result noted yet: ask.
 * Icon fingerprints work: "Head toward" big=fda6184a, chip = second = a7a1f76d (same arrow, bigger): secondIcon is
   probably not a "then" turn; confirm on a ride with back-to-back turns.
+* **Rider feedback 1 Dec 23:1x (next build):** menu items change too fast (2 s): make it 4 s and a remote setting
+  (`menuItemMs`); CALL needs a submenu of several favourite contacts (pick up to 5, names cycle like the menu);
+  play/pause did not start music when nothing had played: use the notification listener's MediaSessionManager
+  (play() on the last session), else a MEDIA_BUTTON broadcast to a chosen music app, else open it; Ride home →
+  saved places (Home, Office, + more) as a NAV submenu.
+* Remote recipes `full-sweep-1` (00–7F) and `full-sweep-2` (80–FF): code 1.5 s then blank 0x1A 0.5 s, distance =
+  100 + code, so unknown codes show blank and the cluster shows which code it is.
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
