@@ -118,6 +118,12 @@ All 239 writes are write-with-response and every one was acknowledged. Plain fra
 ## Ride 1 Dec 20:04–20:29 (9.0 km, nav home; upload covers 20:21–20:30 only)
 * Link healthy: no freeze, no reconnect, longest 5A10 gap 5–6 s (was 7–12 s), ~0.7 writes/s. Ride: score 85,
   206 ml, 43.8 km/l. Link lost 20:29:27 (ignition off).
+* Full ride (diag 20:30): Maps steps are 0.1 km above 1 km, 50 m from 1 km to 300 m, 10 m below 300 m, then
+  "now" (no number) after 50–60 m. Sent maneuvers: UTURN → 0x00 (should be 0x18 in India), KEEP_LEFT "Keep left to
+  take the flyover" → 0x00 (should be 0x13 or 0x02), ROUNDABOUT "continue straight" → 0x47 (should be 0x07).
+* **Cluster distance below 100 m shows only the last digit** ("0Xm": 10 → 00m, 25 → 05m in the sweep video).
+  So 90…50 m on the ride all read "00m": the rider's "100 → 0 m". Lab distance test needed (5–9999 m, stage 1
+  and 3) to find how TVS encodes short distances.
 * Distance jumps (rider: "200, 100, 0"): wireDistance() rounds to 50 m above 100 m (130 → 150, 120 → 100) though
   Maps already gives 10 m steps below 300 m. Send Maps' distance as is; below 50 m Maps has no numbers ("Turn
   left onto …" = now), so count down from 50 m with the bike's speed.
