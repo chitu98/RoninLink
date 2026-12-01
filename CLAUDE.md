@@ -221,6 +221,14 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   distance 400 m, scroll speed, coach thresholds, TurnCodes and Maps icon-hash overrides). Checked on app start
   and on "Check for tests". No personal data in either file (public repo).
 
+* **i-button settings (rider asked where, 1 Dec: not built yet):** Ride tab → Settings → "i-button": long press
+  action = Speak status / Menu / Voice assistant / Play-pause / Next track / Call favourite / Ride home / Mark
+  spot; menu items: pick and order (CALL, MUSIC, ASSIST, HOME, MARK, STATUS), favourites from contacts. Same
+  actions selectable for the intercom media button. "Try it" button simulates a long press without the bike.
+* **Lab music test (rider, 1 Dec):** Play/Pause, Next, Previous via AudioManager.dispatchMediaKeyEvent (music app
+  in the helmet), "Show song" (title on the text line, scrolling), and "Simulate i-button long press". Logs which
+  app had the media session and whether the title changed.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
