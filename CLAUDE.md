@@ -124,6 +124,12 @@ All 239 writes are write-with-response and every one was acknowledged. Plain fra
 * **Cluster distance below 100 m shows only the last digit** ("0Xm": 10 → 00m, 25 → 05m in the sweep video).
   So 90…50 m on the ride all read "00m": the rider's "100 → 0 m". Lab distance test needed (5–9999 m, stage 1
   and 3) to find how TVS encodes short distances.
+* **Rider's sweep 1 Dec 20:39 (0x1A–0x73, distance = code)**: below 100 m the cluster shows "0" + last digit
+  (10 → 00, 11 → 01 … 99 → 09); from 100 m it shows the full number (100, 101, 102 …). Need the encoding TVS uses
+  under 100 m: Lab variants (nav [10]/[11] flags, stage 2–4, BCD) and/or a TVS Connect snoop while riding a turn.
+* Signal icon: status [2] high nibble was 0 with "phone values" (icon test 5/0 and 5/5 worked). "Phone signal"
+  is a fixed 4 in sendStatus; read the real level (TelephonyManager.signalStrength.level, 0–4).
+* Lab message test (5B4C) still sends 16 raw characters: no scrolling. Caller marquee works.
 * Distance jumps (rider: "200, 100, 0"): wireDistance() rounds to 50 m above 100 m (130 → 150, 120 → 100) though
   Maps already gives 10 m steps below 300 m. Send Maps' distance as is; below 50 m Maps has no numbers ("Turn
   left onto …" = now), so count down from 50 m with the bike's speed.
