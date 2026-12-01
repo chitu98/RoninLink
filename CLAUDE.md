@@ -133,8 +133,8 @@ All 239 writes are write-with-response and every one was acknowledged. Plain fra
 * Distance jumps (rider: "200, 100, 0"): wireDistance() rounds to 50 m above 100 m (130 → 150, 120 → 100) though
   Maps already gives 10 m steps below 300 m. Send Maps' distance as is; below 50 m Maps has no numbers ("Turn
   left onto …" = now), so count down from 50 m with the bike's speed.
-* "0 m stays after the turn": Maps posts the next step 5–9 s after "now". Hold 0 m ~2 s, then show the
-  straight arrow until Maps updates (or estimate with speed).
+* "0 m stays after the turn": Maps posts the next step 5–10 s after "now". Rider (1 Dec): NO guessed straight
+  arrow; Indian turns can be 10–20 m apart, so show whatever Maps sends the instant it arrives.
 * Roundabout: "At the roundabout, continue straight to stay on …" showed the turning icon (parser → ROUNDABOUT
   → 0x47). "Continue straight" at a roundabout must be STRAIGHT; exits by number until roundabout icons are mapped.
 * Street flash: shows 11 abbreviated characters once at 300 m. Rider wants the full name scrolled and kept on
@@ -199,6 +199,18 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   in 400 m onto Wind Tunnel Road, arriving 8:27", then [16]=0x50 so the bike clears the press. Second long press
   within 5 s = one-button menu on the text line (items cycle every 2 s, long press picks): CALL, MUSIC, ASSIST,
   HOME, MARK.
+
+* **Maps notification is Android 16 ProgressStyle (verbose dump 1 Dec 11:06):** `android.progress` /
+  `android.progressMax` = metres travelled / route length (2573/7376 → 4.8 km left; max changes on reroute) →
+  fill the cluster's remaining-distance bytes [6..8] like TVS. `android.ongoingActivityNoti.secondaryInfo` = clean
+  street ("Trinity Church Rd", "towards Brigade Cross Rd") → use it instead of parsing the title.
+  `chipExpandedText` = distance. Unknown: `secondIcon` (118×118; maybe the "then" turn?), `progressSegments`
+  bundles (2–10, maybe traffic colours), `progressPoints` (empty). Next build: log hashes of largeIcon / chipIcon /
+  secondIcon and the segment bundle contents once per step to find a "then" turn for back-to-back turns.
+* **Side-icon turn hints (rider, 1 Dec: wanted now, was on hold):** during nav, left-type turns use the signal
+  icon, right-type the battery icon: 4 bars at 400 m → 0 at the turn, blinking (1/s, doubles as keep-alive) under
+  50 m; the other icon empty. Keep left / exit left / fork left: signal icon blinks slowly from the announcement
+  (move to that lane early); right likewise. Straight: both full. Off nav: real phone signal and battery.
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
