@@ -250,6 +250,13 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   saved places (Home, Office, + more) as a NAV submenu.
 * Remote recipes `full-sweep-1` (00–7F) and `full-sweep-2` (80–FF): code 1.5 s then blank 0x1A 0.5 s, distance =
   100 + code, so unknown codes show blank and the cluster shows which code it is.
+* **Character test video (1 Dec 23:02):** bytes 0x80–0xFF draw dense full-width glyphs that look like Chinese /
+  Japanese characters (the cluster seems to read 2-byte CJK text). 0x01–0x1F show small symbols (°, brackets, *, !,
+  bars) but the WhatsApp video is too soft to map them. Remote recipes `japanese-text` (やしか / 日本 / ヤシカ in
+  Shift-JIS, GB2312, UTF-8) and `low-symbols` (4 per screen, photos) added. If one encoding works: show Japanese
+  caller names as-is instead of English-only.
+* A–Q short-distance test: rider reports no letter showed 45 m (his video was the old turn-text test at 23:04).
+  Keep "clamp100".
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
