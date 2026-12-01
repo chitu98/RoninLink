@@ -100,6 +100,13 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         gatt = device.connectGatt(context, true, gattCb, BluetoothDevice.TRANSPORT_LE)
     }
 
+    /** Drop and re-open the link (used when the bike's stream freezes). */
+    fun reconnect(reason: String) {
+        val addr = target ?: return
+        RideHub.log("STATUS reconnecting: $reason")
+        connect(addr)
+    }
+
     fun disconnect() {
         stopped = true
         target = null

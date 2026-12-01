@@ -120,7 +120,10 @@ object MapsParser {
         if (maneuver == null) {
             // "50 m · Hosur Road": Maps shows the arrow only as an icon. Keep the last known arrow.
             if (distanceM == null) return null
-            maneuver = previous?.maneuver ?: Maneuver.STRAIGHT
+            // a jump in distance means the previous turn is done (after a U-turn: "550 m · One81 R&D")
+            val prevDist = previous?.distanceM
+            val turnDone = prevDist == null || distanceM!! > prevDist + 50
+            maneuver = if (previous == null || turnDone) Maneuver.STRAIGHT else previous.maneuver
         }
         if (lower.contains("onto the ramp") || Regex("""\btake (the )?exit\b""").containsMatchIn(lower)) {
             if (maneuver == Maneuver.LEFT || maneuver == Maneuver.SLIGHT_LEFT || maneuver == Maneuver.KEEP_LEFT) maneuver = Maneuver.EXIT_LEFT

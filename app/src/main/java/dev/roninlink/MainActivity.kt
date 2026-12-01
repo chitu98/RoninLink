@@ -81,6 +81,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // the app often stays open in the background: look for an update when it comes back, at most every 30 min
+        if (System.currentTimeMillis() - Updater.lastCheck > 30 * 60_000L) Thread { Updater.check() }.start()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShortcut(intent)

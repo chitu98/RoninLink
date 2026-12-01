@@ -78,4 +78,13 @@ class ProtocolTest {
         assertEquals(1, RoninTx.status(cal, voiceAssist = true)[16].toInt())
         assertEquals(0, RoninTx.status(cal)[16].toInt())
     }
+
+    @Test fun distanceJumpEndsPreviousTurn() {
+        val now = Calendar.getInstance()
+        val u = MapsParser.parse("Make a U-turn", null, null, now)!!
+        val after = MapsParser.parse("550 m · One81 R&D technologies", null, null, now, previous = u)!!
+        assertEquals(Maneuver.STRAIGHT, after.maneuver)
+        val left = MapsParser.parse("300 m · Turn left onto 1st Main Rd", null, null, now)!!
+        assertEquals(Maneuver.LEFT, MapsParser.parse("250 m · 1st Main Rd", null, null, now, previous = left)!!.maneuver)
+    }
 }

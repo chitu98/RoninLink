@@ -119,21 +119,33 @@ data class RideSummary(
 }
 
 /**
- * Smooth Rider: scores a ride 0–100 from readings about one second apart.
- * Penalty points: harsh brake (speed drop >= 10 km/h in a reading) 4, harsh acceleration (>= 8 km/h) 3,
- * throttle jerk (change >= 35) 1, over-rev (>= 6500 rpm) 0.5 per second, lugging (gear 3+, < 2200 rpm,
- * throttle > 30) 0.3 per second. Score = 100 - 10 x points per km (at least 2 km counted).
+ * Smooth Rider: scores a ride 0–100.
+ *
+ * The bike sends about one reading a second, but they reach the phone in bursts, so changes are measured over a
+ * window of at least [WINDOW_MS] against the reading closest to that far back, not between neighbours.
+ * Events (each counted at most once per [COOLDOWN_MS]):
+ *   harsh brake  speed falls 7 km/h per second or faster (about 0.2 g)      4 points
+ *   harsh accel  speed rises 6 km/h per second or faster                    3 points
+ *   throttle jerk throttle moves 45 or more within 1.5 s                    0.5 points
+ * Over-rev (6500+ rpm) 0.5 points per second, lugging (gear 3+, under 2200 rpm, throttle over 30) 0.3 per second.
+ * Score = 100 - 5 x points per km (at least 2 km counted).
+ * Calibrated on the 1 Dec 2026 Bangalore ride: 2 harsh moments in 8 km.
  */
 class SmoothScore {
     companion object {
-        const val HARSH_BRAKE = 10
-        const val HARSH_ACCEL = 8
-        const val JERK = 35
+        const val BRAKE_KMH_PER_S = 7.0
+        const val ACCEL_KMH_PER_S = 6.0
+        const val JERK = 45
         const val OVER_REV = 6500
         const val LUG_RPM = 2200
+        const val WINDOW_MS = 2_000L
+        const val COOLDOWN_MS = 5_000L
         const val RIDE_END_STOP_MS = 180_000L
+
+        fun score(points: Double, km: Double) = (100 - 5 * points / max(km, 2.0)).roundToInt().coerceIn(0, 100)
     }
 
+    private val recent = ArrayDeque<Sample>()          // last ~10 s
     private var prev: Sample? = null
     private var startMs = 0L
     private var lastMovingMs = 0L
@@ -141,6 +153,7 @@ class SmoothScore {
     private var lastOdo: Double? = null
     private var top = 0; private var maxRpm = 0
     private var brakes = 0; private var accels = 0; private var jerks = 0
+    private var lastBrakeAt = Long.MIN_VALUE / 2; private var lastAccelAt = Long.MIN_VALUE / 2; private var lastJerkAt = Long.MIN_VALUE / 2
     private var overRevMs = 0L; private var lugMs = 0L
     private var movingMs = 0L; private var movingDistKmFromSpeed = 0.0
     var active = false; private set
@@ -152,20 +165,31 @@ class SmoothScore {
         if (!active) {
             if (s.speedKmh >= 5) {
                 active = true; startMs = s.atMs; lastMovingMs = s.atMs; startOdo = s.odometerKm
+                recent.clear(); recent.addLast(s)
             }
             return null
         }
         lastOdo = s.odometerKm ?: lastOdo
         top = max(top, s.speedKmh); maxRpm = max(maxRpm, s.rpm)
         if (s.speedKmh > 0) lastMovingMs = s.atMs
+
+        // speed and throttle changes over a real time window
+        while (recent.isNotEmpty() && s.atMs - recent.first().atMs > 10_000) recent.removeFirst()
+        val base = recent.lastOrNull { s.atMs - it.atMs >= WINDOW_MS }
+        if (base != null) {
+            val secs = (s.atMs - base.atMs) / 1000.0
+            val rate = (s.speedKmh - base.speedKmh) / secs
+            if (rate <= -BRAKE_KMH_PER_S && s.atMs - lastBrakeAt >= COOLDOWN_MS) { brakes++; lastBrakeAt = s.atMs }
+            if (rate >= ACCEL_KMH_PER_S && s.atMs - lastAccelAt >= COOLDOWN_MS) { accels++; lastAccelAt = s.atMs }
+        }
+        val near = recent.lastOrNull { s.atMs - it.atMs in 500..1_500 }
+        if (near != null && abs(s.throttle - near.throttle) >= JERK && s.atMs - lastJerkAt >= COOLDOWN_MS) {
+            jerks++; lastJerkAt = s.atMs
+        }
+        recent.addLast(s)
+
         if (p != null) {
-            val dt = (s.atMs - p.atMs).coerceIn(0, 5_000)
-            if (dt in 300..3_000) {
-                val dv = s.speedKmh - p.speedKmh
-                if (dv <= -HARSH_BRAKE) brakes++
-                if (dv >= HARSH_ACCEL) accels++
-                if (abs(s.throttle - p.throttle) >= JERK) jerks++
-            }
+            val dt = (s.atMs - p.atMs).coerceIn(0, 3_000)
             if (s.rpm >= OVER_REV) overRevMs += dt
             if ((s.gear ?: 0) >= 3 && s.rpm in 1..LUG_RPM && s.throttle > 30) lugMs += dt
             if (s.speedKmh > 0) { movingMs += dt; movingDistKmFromSpeed += s.speedKmh * dt / 3_600_000.0 }
@@ -173,30 +197,30 @@ class SmoothScore {
         return if (s.atMs - lastMovingMs >= RIDE_END_STOP_MS) finish(lastMovingMs) else null
     }
 
+    private fun points() = brakes * 4.0 + accels * 3.0 + jerks * 0.5 + overRevMs / 1000.0 * 0.5 + lugMs / 1000.0 * 0.3
+
+    private fun km(): Double {
+        val odoKm = if (startOdo != null && lastOdo != null) lastOdo!! - startOdo!! else 0.0
+        return if (odoKm > 0.05) odoKm else movingDistKmFromSpeed
+    }
+
     /** End the ride now (link lost / ignition off). Null if no ride was going. */
     fun finish(endMs: Long = prev?.atMs ?: 0L): RideSummary? {
         if (!active) return null
-        val odoKm = if (startOdo != null && lastOdo != null) lastOdo!! - startOdo!! else 0.0
-        val km = if (odoKm > 0.05) odoKm else movingDistKmFromSpeed
-        val points = brakes * 4.0 + accels * 3.0 + jerks * 1.0 + overRevMs / 1000.0 * 0.5 + lugMs / 1000.0 * 0.3
-        val score = (100 - 10 * points / max(km, 2.0)).roundToInt().coerceIn(0, 100)
+        val km = km()
         val avg = if (movingMs > 0) (movingDistKmFromSpeed / (movingMs / 3_600_000.0)).roundToInt() else 0
         val r = RideSummary(startMs, endMs, (km * 10).roundToInt() / 10.0, top, avg, maxRpm, brakes, accels, jerks,
-            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score)
+            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km))
         reset()
         return r
     }
 
     /** Live score so far (for the phone screen). */
-    fun liveScore(): Int? {
-        if (!active) return null
-        val km = if (startOdo != null && lastOdo != null && lastOdo!! - startOdo!! > 0.05) lastOdo!! - startOdo!! else movingDistKmFromSpeed
-        val points = brakes * 4.0 + accels * 3.0 + jerks * 1.0 + overRevMs / 1000.0 * 0.5 + lugMs / 1000.0 * 0.3
-        return (100 - 10 * points / max(km, 2.0)).roundToInt().coerceIn(0, 100)
-    }
+    fun liveScore(): Int? = if (!active) null else score(points(), km())
 
     private fun reset() {
-        active = false; prev = null; startOdo = null; lastOdo = null
+        active = false; prev = null; startOdo = null; lastOdo = null; recent.clear()
         top = 0; maxRpm = 0; brakes = 0; accels = 0; jerks = 0; overRevMs = 0; lugMs = 0; movingMs = 0; movingDistKmFromSpeed = 0.0
+        lastBrakeAt = Long.MIN_VALUE / 2; lastAccelAt = Long.MIN_VALUE / 2; lastJerkAt = Long.MIN_VALUE / 2
     }
 }

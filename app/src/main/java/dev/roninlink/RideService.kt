@@ -73,6 +73,7 @@ class RideService : Service() {
         goForeground("Starting")
         scope.launch { navLoop() }
         scope.launch { gameFeed() }
+        scope.launch { stallWatch() }
         RideHub.rides.value = Rides.load(this)
         scope.launch {
             combine(RideHub.link, RideHub.nav) { l, n -> l to n }.collect { (l, n) ->
@@ -105,13 +106,31 @@ class RideService : Service() {
     // ---------- games ----------
 
     /** Turn each speed/rpm frame (about 1/s) into a Sample for Smooth Rider and Rev Match. */
+    /**
+     * On 1 Dec the bike's Bluetooth froze after navigation ended: it repeated one 5A 11 frame 4 times a second and sent
+     * no speed frames until the link dropped 90 s later. If frames keep coming but no speed frame for 10 s, reconnect.
+     */
+    private suspend fun stallWatch() {
+        while (true) {
+            delay(2_000)
+            val t = RideHub.telemetry.value
+            val now = System.currentTimeMillis()
+            if (RideHub.link.value != Link.READY || t.lastSpeedFrameAt == 0L) continue
+            val framesFlowing = now - t.lastFrameAt < 3_000
+            if (framesFlowing && now - t.lastSpeedFrameAt > 10_000) {
+                ble.reconnect("bike stream frozen (no speed data for ${(now - t.lastSpeedFrameAt) / 1000} s)")
+                RideHub.telemetry.value = t.copy(lastSpeedFrameAt = 0L)
+            }
+        }
+    }
+
     private suspend fun gameFeed() {
         var lastAt = 0L
         var lastLink = RideHub.link.value
         combine(RideHub.telemetry, RideHub.link) { t, l -> t to l }.collect { (t, l) ->
             if (lastLink == Link.READY && l != Link.READY) endRide("link lost")
             lastLink = l
-            if (l != Link.READY || t.lastSpeedFrameAt == lastAt) return@collect
+            if (l != Link.READY || t.lastSpeedFrameAt == 0L || t.lastSpeedFrameAt == lastAt) return@collect
             lastAt = t.lastSpeedFrameAt
             val sample = Sample(t.lastSpeedFrameAt, t.speedKmh ?: 0, t.rpm ?: 0, t.throttleRaw ?: 0, t.gear, t.odometerKm)
             smooth.feed(sample)?.let { saveRide(it) }

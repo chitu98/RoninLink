@@ -55,7 +55,10 @@ Confirmed on the bike (30 Nov 2026, RoninLink 0.2 Lab):
 * `5A 4E` turn frame, scrambled + checksum: **right arrow (code `03`) shown**.
 * `5B 4C` message, scrambled, no checksum: **text shown**.
 * `5B 4F` turn text, scrambled + checksum: **not shown** (variants being tested).
-* `5B 4A` status / clock, scrambled, no checksum: **cluster clock set correctly** (12 h phone).
+* `5B 4A` status / clock, scrambled, no checksum: **cluster clock set correctly** (12 h phone). Byte [3] = 120 lit the
+  missed-call and message icons (1 Dec 2026); keep it 0.
+* After navigation ended (1 Dec 2026, riding) the bike's Bluetooth froze: it repeated one `5A 11` frame 4×/s with no
+  `5A 10` for 90 s, then dropped the link (status 8). The app now reconnects after 10 s without speed frames.
 * `5B 52` rider name, scrambled, no checksum: **shown**.
 * `5B 43` caller, scrambled, no checksum: **call icon + name shown, 10 characters wide** (longer names are scrolled by the app).
 

@@ -36,6 +36,7 @@ object Updater {
     }
 
     val state = MutableStateFlow<State>(State.Idle)
+    @Volatile var lastCheck = 0L
 
     private fun open(url: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
@@ -45,6 +46,7 @@ object Updater {
 
     /** Blocking: call off the main thread. */
     fun check() {
+        lastCheck = System.currentTimeMillis()
         state.value = State.Checking
         state.value = runCatching {
             val c = open("$BASE/version.json")

@@ -43,6 +43,17 @@ class GamesTest {
         assertNotNull(done)
         assertEquals(1, done!!.harshBrakes)
         assertEquals(10.0, done.distanceKm, 0.2)
-        assertEquals(96, done.score)   // 4 points over 10 km
+        assertEquals(98, done.score)   // 4 points over 10 km
+    }
+
+    @Test fun smoothScoreIgnoresBurstArrival() {
+        // readings 1 s apart on the bike, but two arrive 300 ms apart on the phone: not a harsh brake
+        val sc = SmoothScore()
+        sc.feed(s(0, speed = 30, rpm = 3000, gear = 3, odo = 0.0))
+        sc.feed(s(1000, speed = 28, rpm = 2900, gear = 3, odo = 0.0))
+        sc.feed(s(3000, speed = 25, rpm = 2800, gear = 3, odo = 0.0))
+        sc.feed(s(3300, speed = 22, rpm = 2600, gear = 3, odo = 0.0))   // burst
+        val r = sc.finish()!!
+        assertEquals(0, r.harshBrakes)
     }
 }

@@ -11,7 +11,7 @@ object RoninTx {
 
     /**
      * Status / clock frame 5B 4A.
-     * [2] signal (high nibble) | phone battery level 0..4 (low nibble)   [3] overspeed limit km/h
+     * [2] signal (high nibble) | phone battery level 0..4 (low nibble)   [3] unknown, keep 0 (was thought overspeed)
      * [6] hour  [7] minute  [8] second  [9] 24 h: 0x10 AM / 0x11 PM, 12 h: 0 AM / 1 PM
      * [10] missed calls  [12] day  [13] month  [14] year % 100  [15] missed SMS
      */
@@ -20,7 +20,8 @@ object RoninTx {
         use24h: Boolean = true,
         batteryPercent: Int = 100,
         signalBars: Int = 4,
-        overspeedKmh: Int = 120,
+        /** [3]: 120 here lit the missed-call and message icons on the Ronin (1 Dec 2026); Disha sends 0. */
+        overspeedKmh: Int = 0,
         missedCalls: Int = 0,
         missedSms: Int = 0,
         /** Raw 0..15 for the battery icon nibble; overrides [batteryPercent] (Lab icon test). */
