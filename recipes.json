@@ -468,6 +468,211 @@
    ]
   },
   {
+   "id": "nav-fields",
+   "title": "Hidden fields in the navigation panel",
+   "help": "Right arrow; the distance tells which test is on (300 m, 310 m, 320 m … one per 5 s, 22 tests, 2 min). Each changes one unknown byte. Watch the whole nav panel, especially the PM spot under the ETA and any new number (remaining 12.3 km?). Film it and note the distance when anything changes.",
+   "steps": [
+    {
+     "label": "300 m: base (remaining 12.3 km)",
+     "frames": [
+      "5A 4E 01 2C 00 0A 00 30 39 03 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "310 m: remaining 0",
+     "frames": [
+      "5A 4E 01 36 00 0A 00 00 00 03 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "320 m: byte10=0",
+     "frames": [
+      "5A 4E 01 40 00 0A 00 30 39 03 00 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "330 m: byte10=2",
+     "frames": [
+      "5A 4E 01 4A 00 0A 00 30 39 03 02 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "340 m: byte10=3",
+     "frames": [
+      "5A 4E 01 54 00 0A 00 30 39 03 03 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "350 m: byte11=0",
+     "frames": [
+      "5A 4E 01 5E 00 0A 00 30 39 03 01 00 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "360 m: byte11=2",
+     "frames": [
+      "5A 4E 01 68 00 0A 00 30 39 03 01 02 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "370 m: byte11=3",
+     "frames": [
+      "5A 4E 01 72 00 0A 00 30 39 03 01 03 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "380 m: byte12=1",
+     "frames": [
+      "5A 4E 01 7C 00 0A 00 30 39 03 01 01 01 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "390 m: byte12=2",
+     "frames": [
+      "5A 4E 01 86 00 0A 00 30 39 03 01 01 02 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "400 m: byte13=1",
+     "frames": [
+      "5A 4E 01 90 00 0A 00 30 39 03 01 01 00 01 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "410 m: byte13=2",
+     "frames": [
+      "5A 4E 01 9A 00 0A 00 30 39 03 01 01 00 02 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "420 m: byte15=1",
+     "frames": [
+      "5A 4E 01 A4 00 0A 00 30 39 03 01 01 00 00 01 01 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "430 m: byte16=1",
+     "frames": [
+      "5A 4E 01 AE 00 0A 00 30 39 03 01 01 00 00 01 00 01 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "440 m: byte17=1",
+     "frames": [
+      "5A 4E 01 B8 00 0A 00 30 39 03 01 01 00 00 01 00 00 01 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "450 m: stage 0",
+     "frames": [
+      "5A 4E 01 C2 00 0A 00 30 39 03 01 01 00 00 00 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "460 m: stage 2",
+     "frames": [
+      "5A 4E 01 CC 00 0A 00 30 39 03 01 01 00 00 02 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "470 m: stage 6",
+     "frames": [
+      "5A 4E 01 D6 00 0A 00 30 39 03 01 01 00 00 06 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "480 m: stage 7",
+     "frames": [
+      "5A 4E 01 E0 00 0A 00 30 39 03 01 01 00 00 07 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "490 m: ETA 0 min",
+     "frames": [
+      "5A 4E 01 EA 00 00 00 30 39 03 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "500 m: ETA 600 min",
+     "frames": [
+      "5A 4E 01 F4 02 58 00 30 39 03 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "510 m: ETA FFFF",
+     "frames": [
+      "5A 4E 01 FE FF FF 00 30 39 03 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 5
+    }
+   ]
+  },
+  {
    "id": "code-80-check",
    "title": "Codes above 58",
    "help": "Right arrow (03) for 10 s, then code 80, then FF. Note: does the right arrow stay, or does code 58's picture (curly left arrow) show, or blank?",
