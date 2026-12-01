@@ -180,6 +180,12 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   Main Rd" → "THE LEFT) O"; "continue straight to stay on Embassy…" → "STAY ON EMB". Fix: drop "(...)" first, then
   last "onto" > "stay on" > "toward"; "take the flyover/underpass" → FLYOVER/UNDERPASS; cut at "/". Unit-test these.
 
+* **Text line during a step (rider, 1 Dec):** far from the turn show the road you are ON (= the street of the
+  previous step, e.g. "onto Victoria Rd"; "Head east on X" at the start); within 400 m or 30 s of the turn
+  (whichever is earlier) switch to the road you turn ONTO. No street in the step → "U-TURN", "FLYOVER",
+  "ROUNDABOUT". Scroll ~0.7 s/char with a 2 s pause, hold the start steady under 100 m. Maps' notification has
+  only the next step, so the current road is remembered by the app (lost after a reroute until the next step).
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
