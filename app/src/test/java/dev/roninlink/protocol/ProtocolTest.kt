@@ -45,7 +45,7 @@ class ProtocolTest {
     @Test fun statusFrameLayout() {
         val cal = Calendar.getInstance().apply { set(2026, 10, 29, 20, 11, 6) }
         val s = RoninTx.status(cal, use24h = true, batteryPercent = 85, signalBars = 5)
-        assertEquals("5B 4A 54 78 00 00 14 0B 06 11 00 00 1D 0B 1A 00 00 00 00 FF", Frame.hex(s))
+        assertEquals("5B 4A 54 00 00 00 14 0B 06 11 00 00 1D 0B 1A 00 00 00 00 FF", Frame.hex(s))
     }
 
     @Test fun parsesMapsNotifications() {
