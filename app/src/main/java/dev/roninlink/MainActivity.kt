@@ -254,8 +254,15 @@ private fun UpdateCard() {
     LaunchedEffect(Unit) { if (st is Updater.State.Idle) withContext(Dispatchers.IO) { Updater.check() } }
     // only take space when there is something to say
     if (st is Updater.State.Idle || st is Updater.State.Checking || st is Updater.State.UpToDate) {
-        Text("RoninLink ${BuildConfig.VERSION_NAME}" + if (st is Updater.State.UpToDate) " · up to date" else "",
-            fontSize = 12.sp, color = Color.Gray)
+        Text(
+            "RoninLink ${BuildConfig.VERSION_NAME}" + when (st) {
+                is Updater.State.UpToDate -> " · up to date · tap to check again"
+                is Updater.State.Checking -> " · checking…"
+                else -> ""
+            },
+            fontSize = 12.sp, color = Color.Gray,
+            modifier = Modifier.clickable { scope.launch { withContext(Dispatchers.IO) { Updater.check() } } }.padding(vertical = 6.dp),
+        )
         return
     }
     Card(Modifier.fillMaxWidth()) {
