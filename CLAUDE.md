@@ -67,6 +67,14 @@ Agreed with the rider on 1 Dec 2026:
     so 12 s nav gaps do not cause needless reconnects.
   - Arrow sweep notes 0x21–0x50: ~0x28 ship/boat icon, ~0x2B–0x2C emoji/alert-like, icons again ~0x47–0x48, many
     missing ~0x4A. Codes 0x00–0x20 ran before the live log started; need the diagnostics zip or a video to map them.
+## On hold (rider, 1 Dec 2026): build when asked
+* Navigation cues: side blink from ~150 m (signal bars blink = left turn, battery icon blinks = right; full/empty
+  toggle, faster under 50 m; ~1.4 writes/s), roundabout exit number on a number display, exact 10 m steps below
+  100 m, tune the street-name flash. Arrow pictures need the rider's sweep video (codes 00–19); 0x28 is a ferry/ship.
+* Fuel tank tracking (Ronin tank 14 L): Refuel button ("Filled to full" / "Added __ litres", optional ₹), since-refuel
+  card (km, fuel used, km/l, litres left, range), fill-up-to-fill-up mileage history; fill gaps when the app was not
+  connected using average km/l. Optional: km/l on a cluster number display.
+
 Rider declined: last parked location, document vault / DigiLocker, service booking, tour planner.
 Later, own build: crash alert. Not wanted now: papers reminders, expense log, ride sharing, rain check.
 
