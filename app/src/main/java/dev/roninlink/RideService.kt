@@ -303,7 +303,12 @@ class RideService : Service() {
             if (name.isNotBlank()) {
                 val steps = RoninTx.marquee(name, RoninTx.CALLER_WIDTH)
                 if (steps.size == 1) repeat(3) { send(RoninTx.riderName(name)); delay(400) }
-                else steps.forEachIndexed { i, w -> send(RoninTx.riderName(w)); delay(if (i == 0) 1500L else 350L) }
+                else repeat(2) {                                  // long welcome: scroll it twice
+                    steps.forEachIndexed { i, w ->
+                        send(RoninTx.riderName(w))
+                        delay(if (i == 0) 1500L else if (i == steps.lastIndex) 1000L else 350L)
+                    }
+                }
             }
             delay(400)
             // The bike's Bluetooth freezes 9-10 s after the phone's last write (13 of 13 cases, 1 Dec 2026), so never

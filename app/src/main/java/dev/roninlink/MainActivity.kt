@@ -266,8 +266,8 @@ private fun RideTab() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Settings", fontWeight = FontWeight.Bold)
                 OutlinedTextField(
-                    value = rider, onValueChange = { rider = it.take(16); Prefs.setRiderName(ctx, rider) },
-                    label = { Text("Rider name on cluster (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
+                    label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = home, onValueChange = { home = it; Prefs.setHome(ctx, it) },
