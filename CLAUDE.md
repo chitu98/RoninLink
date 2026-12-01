@@ -75,6 +75,30 @@ Agreed with the rider on 1 Dec 2026:
   card (km, fuel used, km/l, litres left, range), fill-up-to-fill-up mileage history; fill gaps when the app was not
   connected using average km/l. Optional: km/l on a cluster number display.
 
+## TVS Connect HCI snoop (1 Dec 2026 evening, bike parked, engine off, 200 s)
+All 239 writes are write-with-response and every one was acknowledged. Plain frames (before XOR 0xEB):
+* Connect: bike sends 5B42 (its MAC) ~7 times; TVS enables notify, sends 5B52 rider name, then 5B5C + city name
+  (ASCII, no checksum) once, then 5B4A status every 2 s for the whole session (never a gap > ~2 s).
+* Status as TVS sends it: `5B 4A 44 50 00 00 HH MM SS 01 00 00 DD MM YY 00 xx 00 00` (12 h clock, [9]=01 = PM).
+  [3] flips 0x50 / 0x00 (two TVS code paths; 0x50 ⊂ 0x78, which lit the missed-call + message icons → bit flags?).
+  [16] = 0x20 right after TVS clears the message line, 0x50 a few seconds later, 0x00 once nav started. Unknown.
+* **Brightness**: TVS first shows "BRIGHTNESS 60%" on 5B4C (3 times), then `5A F1 LL 00.. [13]=01 ..00` with
+  LL = 6/5/4 for 60/50/40 %, **no checksum** (byte 18 = 00). Bike's 5A11[17] high nibble went 5 → 6 after 60 %
+  only (50 %, 40 % did not change it). Ask the rider whether each step dimmed the screen.
+* **5A11[17] = high nibble ? + low nibble mode**: seen 0x41, 0x51, 0x61 (Urban) and 0x63 (Rain). Decode the low
+  nibble only (1 Urban, 3 Rain); Telemetry currently matches 0x41/0x43 exactly: bug.
+* **i-button**: 5A10[11] = 4 while the button is active (two presses, held 5.2 s and 6.7 s). MODE is 3 (0.2–1 s).
+  TVS reacts by sending two empty 5B4C (clear message line) and status [16] = 0x20. Our 1 Dec test failed because
+  it ran inside a freeze. Ask the rider how he pressed (short / long) to tell gestures apart.
+* 5A11[14] stepped 0→1→2→3→0 at 2–4 s intervals (180–190 s): some menu or page index. Ask the rider.
+* 5A11[10] bit 7 and [13] bit 5 toggle together on their own every 0.2–16 s (not a button).
+* 5A10[8] = 37 (fuel 5 bars) until the ignition went off (then 0, [11] = 0x80). Possibly DTE / 10 km: ask.
+* **Navigation**: `5A 4E 00 64 00 2B 00 26 1F 00 01 01 00 00 01 00 00 00 cs` = 100 m, ETA 43 min, remaining
+  0x00261F = 9759 m in [6..8], code 00, stage 1; plus `5B 4F "Turn Left" ... cs` (**5B4F has a checksum**, 0x01
+  here). Both every ~500 ms. **There is no nav-end frame**: TVS just stops sending them and keeps status every 2 s
+  (3 status writes within 0.5 s right after). Our keep-alive already covers it.
+* No 5B43 caller frame in the whole capture: the call answer/reject test is not in this log.
+
 Rider declined: last parked location, document vault / DigiLocker, service booking, tour planner.
 Later, own build: crash alert. Not wanted now: papers reminders, expense log, ride sharing, rain check.
 
