@@ -4690,6 +4690,155 @@
      "holdS": 0.5
     }
    ]
+  },
+  {
+   "id": "japanese-text",
+   "title": "Japanese names on the cluster?",
+   "help": "High codes looked like Chinese/Japanese characters in the character test. This shows the name やしか (and 日本, ヤシカ) in 3 encodings, 6 s each (A–G, the letter is the first character). Note which letters show real Japanese.",
+   "steps": [
+    {
+     "label": "A Japanese SJIS",
+     "frames": [
+      "5B 4C 41 20 82 E2 82 B5 82 A9 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "B Chinese GB2312",
+     "frames": [
+      "5B 4C 42 20 A4 E4 A4 B7 A4 AB 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "C UTF-8",
+     "frames": [
+      "5B 4C 43 20 E3 82 84 E3 81 97 E3 81 8B 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "D SJIS kanji",
+     "frames": [
+      "5B 4C 44 20 93 FA 96 7B 20 20 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "E GB2312 kanji",
+     "frames": [
+      "5B 4C 45 20 C8 D5 B1 BE 20 20 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "F SJIS katakana",
+     "frames": [
+      "5B 4C 46 20 83 84 83 56 83 4A 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "G GB2312 katakana",
+     "frames": [
+      "5B 4C 47 20 A5 E4 A5 B7 A5 AB 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    }
+   ]
+  },
+  {
+   "id": "low-symbols",
+   "title": "Hidden symbols 01–1F (close-up)",
+   "help": "4 symbols per screen with spaces between, 8 s each (64 s). The screen starts with the first code, e.g. \"05\" = codes 05 06 07 08. Take a PHOTO of each screen (sharper than video).",
+   "steps": [
+    {
+     "label": "01-04",
+     "frames": [
+      "5B 4C 30 31 20 01 20 02 20 03 20 04 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "05-08",
+     "frames": [
+      "5B 4C 30 35 20 05 20 06 20 07 20 08 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "09-0C",
+     "frames": [
+      "5B 4C 30 39 20 09 20 0A 20 0B 20 0C 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "0D-10",
+     "frames": [
+      "5B 4C 30 44 20 0D 20 0E 20 0F 20 10 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "11-14",
+     "frames": [
+      "5B 4C 31 31 20 11 20 12 20 13 20 14 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "15-18",
+     "frames": [
+      "5B 4C 31 35 20 15 20 16 20 17 20 18 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "19-1C",
+     "frames": [
+      "5B 4C 31 39 20 19 20 1A 20 1B 20 1C 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "1D-1F",
+     "frames": [
+      "5B 4C 31 44 20 1D 20 1E 20 1F 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    }
+   ]
   }
  ]
 }
