@@ -257,6 +257,9 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   caller names as-is instead of English-only.
 * A–Q short-distance test: rider reports no letter showed 45 m (his video was the old turn-text test at 23:04).
   Keep "clamp100".
+* Recipe format limit: one `checksum` flag per step, so a nav frame (needs one) and a status frame (must not have
+  one) cannot share a step. Next build: allow `{"hex": "...", "checksum": true}` per frame. `turn-hints` recipe
+  therefore sends status frames only (icons, no arrow); its clock shows 12:00 during the test.
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
