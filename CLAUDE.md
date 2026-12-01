@@ -98,6 +98,29 @@ All 239 writes are write-with-response and every one was acknowledged. Plain fra
   here). Both every ~500 ms. **There is no nav-end frame**: TVS just stops sending them and keeps status every 2 s
   (3 status writes within 0.5 s right after). Our keep-alive already covers it.
 * No 5B43 caller frame in the whole capture: the call answer/reject test is not in this log.
+* **i-button handshake (snoop + RoninLink test 1 Dec 19:56)**: only a LONG press reports (5A10[11] = 4). With TVS the
+  bike clears it 0.7–1 s after the phone sends status [16] = 0x50 (TVS sends 0x20 first, when it reacts); with
+  RoninLink (no answer) it stayed 4 for 8 s. Short and double presses changed nothing we read. So: long press =
+  one event; [16] 0x20 / 0x50 look like "busy" / "done" answers.
+* 5A11[10] bit 7 + [13] bit 5 toggle all the time (also while filming, nobody pressing): likely the light sensor.
+* **5A11[14] = cluster info page** (rider stepped to DTE at 20:02: 0 → 2 → 3). Page 0 = AVG SPEED in the video.
+* **DTE = 5A19[12] (maybe [11..12])**: 174 = rider's note "dte 174"; snoop showed 183 → 174.
+
+## Arrow pictures (sweep video 1 Dec 19:59, codes 0x00–0x19; distance digits matched each code)
+00 turn left · 01 sharp left · 02 slight left · 03 turn right · 04 sharp right · 05 slight right ·
+06 U-turn (left-hand) · 07 straight · 08 destination (target) · 09 exit/ramp right · 0A exit/ramp left ·
+0B left off a through road (←┤) · 0C right off a through road (├→) · 0D T-junction left · 0E T-junction right ·
+0F fork left · 10 fork right · 11 sharp-left variant (ramp?) · 12 sharp-right variant · 13 keep left (lane) ·
+14 keep right (lane) · 15 straight across a crossroads · 16 U-turn left (alt) · 17 bear left (curved) ·
+18 U-turn right (use for India) · 19 bear left (curved, alt). No roundabout in 00–19: earlier sweep saw icons at
+~0x47–0x48 (roundabouts?) and a ferry at 0x28: short video of 0x26–0x2C and 0x44–0x4A still needed.
+
+## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
+* Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
+* Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
+* Caller test: the cluster keeps the call screen for a while after the last 5B43 (no "call ended" frame known).
+* Both number slots point at status byte 10 (probe answers 11/11 then 22/22), so they overwrite each other; the
+  panel shows "✕ 50" which matches neither byte. Redo the number test. Bike volts ×10 = 123 is capped at 99.
 
 Rider declined: last parked location, document vault / DigiLocker, service booking, tour planner.
 Later, own build: crash alert. Not wanted now: papers reminders, expense log, ride sharing, rain check.
