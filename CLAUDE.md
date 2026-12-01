@@ -140,6 +140,20 @@ All 239 writes are write-with-response and every one was acknowledged. Plain fra
 * Street flash: shows 11 abbreviated characters once at 300 m. Rider wants the full name scrolled and kept on
   until ~100 m (watch the write rate: ≤ 1 message write/s).
 
+## Arrow pictures 0x1A–0x73 (rider's video 1 Dec 20:40, 2 s each; video t0 = 20:40:00, digits checked)
+Blank: 1A–21, 26–27, 2A–31, 3A–40, 48–4C. 22 exit left (lane bars) · 23 exit right (lane bars) · 24 ferry ·
+25 circle/roundabout? · 28 no entry (⊖) · 29 U-turn right (hook) ·
+**32–39 roundabout exits by direction**: 32 ↑ straight, 33 ↗, 34 →, 35 ↘, 36 ↓/back, 37 ↙, 38 ←, 39 ↖ ·
+41–47 curved set: 41 sharp left, 42 left, 43 slight left, 44 S-bend/keep, 45 slight right, 46 right, 47 sharp
+right · 4D merge · 4E café · 4F fast food/drink · 50 restaurant · 51 fuel station · 52–58 curved set (52 right
+curve, 53 right, 54 slight right, 55 S-bend, 56 hook left, 57 back-left, 58 sharp left loop).
+**From 59 to 73 the cluster keeps showing 58's picture** → 58 looks like the highest code (clamp); one check of
+80 / C0 / FF in the arrow test is enough, no need to sweep 74–FF.
+Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by the exit's direction, U-turn → 18 or 29.
+* After a call the cluster shows the caller in the nav panel's top row (~34 s after our last 5B43), then a
+  "✕ 50" icon that stays (also seen after the 19:55 caller test). Probably the cluster's missed-call mark.
+* 0.10.2 (build 24) released 1 Dec: Lab short-distance test (A–Q, ETA = variant number), decimal sweep seconds.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
