@@ -21,6 +21,12 @@ object Prefs {
     fun revBest(c: Context): Int = p(c).getInt("revBest", 0)
     fun setRevBest(c: Context, v: Int) = p(c).edit().putInt("revBest", v).apply()
 
+    /** Live share: private repo "owner/name" and a fine-grained token for that repo only. Never exported. */
+    fun shareRepo(c: Context): String = p(c).getString("shareRepo", "chitu98/RoninLink-logs") ?: ""
+    fun setShareRepo(c: Context, v: String) = p(c).edit().putString("shareRepo", v.trim()).apply()
+    fun shareToken(c: Context): String = p(c).getString("shareToken", "") ?: ""
+    fun setShareToken(c: Context, v: String) = p(c).edit().putString("shareToken", v.trim()).apply()
+
     fun verbose(c: Context): Boolean = p(c).getBoolean("verbose", false)
     fun setVerbose(c: Context, v: Boolean) = p(c).edit().putBoolean("verbose", v).apply()
 

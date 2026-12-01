@@ -632,6 +632,7 @@ private fun LogTab() {
             OutlinedButton(onClick = { RideHub.clearLogs() }) { Text("Clear") }
         }
         Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = Color.Gray)
+        LiveShareCard()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = verbose, onCheckedChange = { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) })
             Spacer(Modifier.padding(4.dp)); Text("Verbose (every Maps field, Bluetooth callbacks)", fontSize = 13.sp)
@@ -653,6 +654,60 @@ private fun LogTab() {
         LazyColumn(Modifier.fillMaxSize()) {
             items(lines.asReversed()) { l ->
                 Text(l, fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.padding(vertical = 1.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveShareCard() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val st by LiveShare.status.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    var repo by remember { mutableStateOf(Prefs.shareRepo(ctx)) }
+    var token by remember { mutableStateOf(Prefs.shareToken(ctx)) }
+    var testResult by remember { mutableStateOf("") }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(
+                    checked = st.on, enabled = token.isNotBlank(),
+                    onCheckedChange = { if (it) LiveShare.start(ctx) else LiveShare.stop(ctx) },
+                )
+                Spacer(Modifier.padding(4.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Share live to GitHub", fontWeight = FontWeight.Bold)
+                    Text(
+                        when {
+                            st.error != null -> st.error!!
+                            st.on -> "Session ${st.session} · ${st.chunks} uploads · last ${st.lastUpload ?: "–"}"
+                            token.isBlank() -> "Set up repo and token first"
+                            else -> "Off"
+                        },
+                        fontSize = 12.sp, color = if (st.error != null) Color(0xFFFF6B6B) else Color.Gray,
+                    )
+                }
+                OutlinedButton(onClick = { open = !open }) { Text(if (open) "Done" else "Setup") }
+            }
+            if (open) {
+                Text("New log lines go to a private repo every 20 s while this is on.", fontSize = 12.sp)
+                OutlinedTextField(
+                    repo, { repo = it; Prefs.setShareRepo(ctx, it) }, label = { Text("Private repo (owner/name)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    token, { token = it; Prefs.setShareToken(ctx, it) }, label = { Text("Fine-grained token") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(enabled = token.isNotBlank(), onClick = {
+                        testResult = "Testing…"
+                        scope.launch { testResult = withContext(Dispatchers.IO) { LiveShare.test(ctx) } }
+                    }) { Text("Test upload") }
+                    Text(testResult, fontSize = 12.sp)
+                }
             }
         }
     }

@@ -94,6 +94,7 @@ object Diagnostics {
         line("lab busy", RideHub.labBusy.value)
         line("tx options", RideHub.tx.value)
         line("verbose log", RideHub.verbose.value)
+        line("live share", "${LiveShare.status.value.on} to ${Prefs.shareRepo(c)} (token ${if (Prefs.shareToken(c).isBlank()) "not set" else "set"})")
         line("saved bike", "${Prefs.bikeName(c)} ${Prefs.address(c)}")
         line("rider name set", Prefs.riderName(c).isNotBlank())
         line("24h clock (app / phone)", "${Prefs.use24h(c, DateFormat.is24HourFormat(c))} / ${DateFormat.is24HourFormat(c)}")
