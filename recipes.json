@@ -2,6 +2,166 @@
  "version": 1,
  "recipes": [
   {
+   "id": "clock-24h",
+   "title": "NEW · 24-hour clock",
+   "help": "Sends the time 23:01, 23:02 … with a different clock flag each 5 s (17 tests, 85 s); the minutes tell you which test is on. Note the minutes where the cluster shows 23:xx without AM/PM (24-hour), and whether the ETA also changes. The clock corrects itself after.",
+   "steps": [
+    {
+     "label": "xx:01 hour 23, byte9=00",
+     "frames": [
+      "5B 4A 44 00 00 00 17 01 00 00 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:02 hour 23, byte9=01 (TVS 12 h PM)",
+     "frames": [
+      "5B 4A 44 00 00 00 17 02 00 01 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:03 byte9=02",
+     "frames": [
+      "5B 4A 44 00 00 00 17 03 00 02 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:04 byte9=03",
+     "frames": [
+      "5B 4A 44 00 00 00 17 04 00 03 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:05 byte9=04",
+     "frames": [
+      "5B 4A 44 00 00 00 17 05 00 04 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:06 byte9=08",
+     "frames": [
+      "5B 4A 44 00 00 00 17 06 00 08 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:07 byte9=10 (our 24 h AM)",
+     "frames": [
+      "5B 4A 44 00 00 00 17 07 00 10 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:08 byte9=11 (our 24 h PM)",
+     "frames": [
+      "5B 4A 44 00 00 00 17 08 00 11 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:09 byte9=20",
+     "frames": [
+      "5B 4A 44 00 00 00 17 09 00 20 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:10 byte9=40",
+     "frames": [
+      "5B 4A 44 00 00 00 17 0A 00 40 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:11 byte9=80",
+     "frames": [
+      "5B 4A 44 00 00 00 17 0B 00 80 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:12 byte9=81",
+     "frames": [
+      "5B 4A 44 00 00 00 17 0C 00 81 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:13 byte9=FF",
+     "frames": [
+      "5B 4A 44 00 00 00 17 0D 00 FF 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:14 hour 11 + 10",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0E 00 10 00 00 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:15 byte11=1",
+     "frames": [
+      "5B 4A 44 00 00 00 17 0F 00 01 00 01 02 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:16 byte17=1",
+     "frames": [
+      "5B 4A 44 00 00 00 17 10 00 01 00 00 02 0C 1A 00 00 01 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "xx:17 byte15=1",
+     "frames": [
+      "5B 4A 44 00 00 00 17 11 00 01 00 00 02 0C 1A 01 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    }
+   ]
+  },
+  {
    "id": "turn-hints",
    "title": "NEW · Turn hints on signal / battery icons",
    "help": "Icons only (no arrow). Simulates approaching a right turn, then a left turn, then a keep-left: the battery icon (right) or signal icon (left) counts down 4→1 bars from 400 m, then blinks once a second near the turn; going straight both are empty. About 80 s. The cluster clock shows 12:00 during the test and corrects itself after. Film it and tell me if the blink is easy to notice.",
