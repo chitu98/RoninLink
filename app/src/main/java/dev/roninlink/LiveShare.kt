@@ -6,7 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -26,22 +27,32 @@ import java.util.Locale
  */
 object LiveShare {
     private const val INTERVAL_MS = 20_000L
+    private const val HEARTBEAT_MS = 60_000L
     private const val MAX_CHUNK_BYTES = 200_000
 
     data class Status(
         val on: Boolean = false,
         val session: String? = null,
         val chunks: Int = 0,
-        val lastUpload: String? = null,
+        val lastUpload: String? = null,       // time of the last successful upload
+        val lastWhat: String? = null,         // "chunk 3 · 4.1 KB" / "manual log" …
+        val lastOk: Boolean? = null,          // result of the last attempt
+        val lastAttempt: String? = null,      // time of the last attempt (success or not)
+        val nextAtMs: Long = 0,               // when the next automatic upload runs
+        val idleNote: String? = null,         // "nothing new since 13:19:39"
+        val busy: Boolean = false,
         val error: String? = null,
     )
 
     val status = MutableStateFlow(Status())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    private val kick = Channel<Unit>(Channel.CONFLATED)
     private val stamp get() = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
     private val clock get() = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
     private val day get() = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
+
+    private fun kb(n: Int) = if (n < 1024) "$n B" else "%.1f KB".format(n / 1024.0)
 
     fun start(c: Context) {
         val app = c.applicationContext
@@ -53,22 +64,34 @@ object LiveShare {
             var seq = 0
             var fileName = "$day.txt"
             var offset = RideHub.logDir?.let { File(it, fileName).length() } ?: 0L
-            // the state report first, so the session starts with context
-            upload(app, "live/$session/0000-report.txt", Diagnostics.report(app), "report")
+            var reportSent = false
+            var lastBeat = 0L
             while (isActive) {
-                delay(INTERVAL_MS)
+                // the state report first, retried until it goes through
+                if (!reportSent) reportSent = upload(app, "live/$session/0000-report.txt", Diagnostics.report(app), "session report")
+
+                // heartbeat: a status line every minute, so the helper sees the app is alive and what it sees
+                val now = System.currentTimeMillis()
+                if (now - lastBeat >= HEARTBEAT_MS) { lastBeat = now; RideHub.log("SHARE beat ${beat()}") }
+
                 val today = "$day.txt"
                 if (today != fileName) { fileName = today; offset = 0 }       // midnight: new log file
-                val f = RideHub.logDir?.let { File(it, fileName) } ?: continue
-                if (!f.exists() || f.length() <= offset) continue
-                val bytes = RandomAccessFile(f, "r").use { r ->
-                    r.seek(offset)
-                    val n = minOf(r.length() - offset, MAX_CHUNK_BYTES.toLong()).toInt()
-                    ByteArray(n).also { r.readFully(it) }
+                val f = RideHub.logDir?.let { File(it, fileName) }
+                if (f != null && f.exists() && f.length() > offset) {
+                    val bytes = RandomAccessFile(f, "r").use { r ->
+                        r.seek(offset)
+                        val n = minOf(r.length() - offset, MAX_CHUNK_BYTES.toLong()).toInt()
+                        ByteArray(n).also { r.readFully(it) }
+                    }
+                    val ok = upload(app, "live/$session/%04d.txt".format(seq + 1), String(bytes), "chunk ${seq + 1} · ${kb(bytes.size)}")
+                    if (ok) { seq++; offset += bytes.size; status.value = status.value.copy(chunks = seq, idleNote = null) }
+                } else if (status.value.lastUpload != null) {
+                    status.value = status.value.copy(idleNote = "nothing new since ${status.value.lastUpload}")
                 }
-                seq++
-                val ok = upload(app, "live/$session/%04d.txt".format(seq), String(bytes), "chunk $seq")
-                if (ok) offset += bytes.size else seq--
+
+                // wait for the next round, or until "Upload now" is tapped
+                status.value = status.value.copy(nextAtMs = System.currentTimeMillis() + INTERVAL_MS)
+                withTimeoutOrNull(INTERVAL_MS) { kick.receive() }
             }
         }
     }
@@ -78,9 +101,40 @@ object LiveShare {
         val s = status.value
         job?.cancel(); job = null
         RideHub.log("SHARE live off")
-        status.value = s.copy(on = false)
+        status.value = s.copy(on = false, nextAtMs = 0)
         // closing report so the helper sees the final state
         s.session?.let { session -> scope.launch { upload(app, "live/$session/9999-report-end.txt", Diagnostics.report(app), "end report") } }
+    }
+
+    /**
+     * "Upload now". While sharing: run the next round immediately. Not sharing: send today's whole log (last 200 KB)
+     * and a state report as live/manual-<time>/.
+     */
+    fun uploadNow(c: Context) {
+        val app = c.applicationContext
+        if (job?.isActive == true) { RideHub.log("SHARE upload now"); kick.trySend(Unit); return }
+        scope.launch {
+            val folder = "live/manual-$stamp"
+            RideHub.log("SHARE manual upload $folder")
+            val f = RideHub.logDir?.let { File(it, "$day.txt") }
+            val text = if (f != null && f.exists()) {
+                RandomAccessFile(f, "r").use { r ->
+                    val n = minOf(r.length(), MAX_CHUNK_BYTES.toLong()).toInt()
+                    r.seek(r.length() - n)
+                    ByteArray(n).also { r.readFully(it) }
+                }.let { String(it) }
+            } else "(no log today)\n"
+            upload(app, "$folder/report.txt", Diagnostics.report(app), "manual report")
+            upload(app, "$folder/log.txt", text, "manual log · ${kb(text.length)}")
+        }
+    }
+
+    /** One line of what the app sees right now. */
+    private fun beat(): String {
+        val t = RideHub.telemetry.value
+        val n = RideHub.nav.value
+        return "link=${RideHub.link.value} speed=${t.speedKmh ?: "-"} rpm=${t.rpm ?: "-"} gear=${t.gear ?: "-"} " +
+            "frames=${t.framesOk} nav=${n?.let { "${it.maneuver}/${it.distanceM}" } ?: "none"} lab=${RideHub.labBusy.value}"
     }
 
     /** One-off upload to check the repo name and token. Blocking: call off the main thread. */
@@ -111,10 +165,8 @@ object LiveShare {
             conn.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = conn.responseCode
             if (code == 201 || code == 200) {
-                status.value = status.value.copy(
-                    chunks = status.value.chunks + if (what.startsWith("chunk")) 1 else 0,
-                    lastUpload = clock, error = null,
-                )
+                val t = clock
+                status.value = status.value.copy(lastUpload = t, lastAttempt = t, lastWhat = what, lastOk = true, error = null)
                 true
             } else {
                 val err = (conn.errorStream ?: conn.inputStream)?.bufferedReader()?.readText()?.take(200)
@@ -123,11 +175,11 @@ object LiveShare {
                     403, 404 -> "No access ($code): token must allow Contents read and write on $repo"
                     else -> "Upload failed ($code): $err"
                 }
-                status.value = status.value.copy(error = reason)
+                status.value = status.value.copy(error = reason, lastOk = false, lastAttempt = clock, lastWhat = what)
                 false
             }
         }.getOrElse {
-            status.value = status.value.copy(error = "No connection: ${it.message}")
+            status.value = status.value.copy(error = "No connection: ${it.message}", lastOk = false, lastAttempt = clock, lastWhat = what)
             false
         }
     }

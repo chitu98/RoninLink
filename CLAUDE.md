@@ -7,7 +7,7 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.7.2" name in both `app/build.gradle.kts` and
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.7.3" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
 * **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
   (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
@@ -33,7 +33,9 @@ names), message line `5B 4C`.
 ## Live logs
 Log tab → "Share live to GitHub" uploads new log lines every 20 s to the rider's private repo
 `chitu98/RoninLink-logs` as `live/<session>/NNNN.txt` (+ `0000-report.txt`, `9999-report-end.txt`).
-Follow a session with `gh api repos/chitu98/RoninLink-logs/contents/live/<session>`. Logs hold caller names and
+Follow a session with `gh api repos/chitu98/RoninLink-logs/contents/live/<session>`; list everything with
+`gh api "repos/chitu98/RoninLink-logs/git/trees/main?recursive=1"`. A `SHARE beat` line every minute gives link,
+speed, rpm, gear, frame count and nav. "Upload now" without a session writes `live/manual-<time>/{report,log}.txt`. Logs hold caller names and
 destinations: never copy them into the public repo.
 
 ## Rider's workflow

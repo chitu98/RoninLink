@@ -250,8 +250,7 @@ private fun UpdateCard() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val st by Updater.state.collectAsState()
-    // check once per app start
-    LaunchedEffect(Unit) { if (st is Updater.State.Idle) withContext(Dispatchers.IO) { Updater.check() } }
+    // checked from MainActivity.onResume (app start and coming back, at most every 30 min)
     // only take space when there is something to say
     if (st is Updater.State.Idle || st is Updater.State.Checking || st is Updater.State.UpToDate) {
         Text(
@@ -704,15 +703,34 @@ private fun LiveShareCard() {
                     Text("Share live to GitHub", fontWeight = FontWeight.Bold)
                     Text(
                         when {
-                            st.error != null -> st.error!!
-                            st.on -> "Session ${st.session} · ${st.chunks} uploads · last ${st.lastUpload ?: "–"}"
                             token.isBlank() -> "Set up repo and token first"
+                            st.on -> "On · session ${st.session} · ${st.chunks} chunks sent"
                             else -> "Off"
                         },
-                        fontSize = 12.sp, color = if (st.error != null) Color(0xFFFF6B6B) else Color.Gray,
+                        fontSize = 12.sp, color = Color.Gray,
                     )
                 }
                 OutlinedButton(onClick = { open = !open }) { Text(if (open) "Done" else "Setup") }
+            }
+            // last attempt, result, countdown
+            if (st.lastAttempt != null) {
+                Text(
+                    (if (st.lastOk == true) "✓ " else "✗ ") + "Last: ${st.lastWhat ?: "upload"} at ${st.lastAttempt}",
+                    fontSize = 12.sp, color = if (st.lastOk == true) Amber else Color(0xFFFF6B6B),
+                )
+            }
+            if (st.error != null && st.lastOk == false) Text(st.error!!, fontSize = 12.sp, color = Color(0xFFFF6B6B))
+            if (st.on) {
+                var now by remember { mutableStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
+                val secs = ((st.nextAtMs - now) / 1000).coerceAtLeast(0)
+                Text(
+                    "Next upload in ${secs}s" + (st.idleNote?.let { " · $it" } ?: ""),
+                    fontSize = 12.sp, color = Color.Gray,
+                )
+            }
+            OutlinedButton(enabled = token.isNotBlank(), onClick = { LiveShare.uploadNow(ctx) }) {
+                Text(if (st.on) "Upload now" else "Upload today's log now")
             }
             if (open) {
                 Text("New log lines go to a private repo every 20 s while this is on.", fontSize = 12.sp)
