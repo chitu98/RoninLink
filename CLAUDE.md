@@ -213,6 +213,14 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   (move to that lane early); right likewise. Straight / no turn within 400 m: BOTH EMPTY (rider: icons appear
   only when a turn is coming). Off nav: real phone signal and battery.
 
+* **Remote tests and settings without a new APK (rider, 1 Dec):** the app reads `recipes.json` and `config.json`
+  from branch `remote` of the public repo (raw.githubusercontent.com; CI builds only on main, so pushing there
+  makes no build). Recipes = Lab tests as data: steps of {frame hex, checksum yes/no, repeat ms, hold s, label,
+  ETA marker}, plus switches for extra logging (Maps extras + icon hashes, field watch). They appear in the Lab
+  tab, run only when the bike is stopped (speed 0), and are logged by name. Config = tunable numbers (switch
+  distance 400 m, scroll speed, coach thresholds, TurnCodes and Maps icon-hash overrides). Checked on app start
+  and on "Check for tests". No personal data in either file (public repo).
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
