@@ -16,6 +16,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.roninlink.protocol.ClusterSlots
+import dev.roninlink.protocol.DistanceProbe
+import dev.roninlink.protocol.Frame
 import dev.roninlink.protocol.HealthAlerts
 import dev.roninlink.protocol.Maintenance
 import dev.roninlink.protocol.NavState
@@ -524,7 +526,7 @@ class RideService : Service() {
     }
 
     /** Step through turn codes so you can film the cluster and note which arrow each code draws. */
-    fun labSweep(from: Int, to: Int, secondsEach: Int) {
+    fun labSweep(from: Int, to: Int, secondsEach: Double) {
         labJob?.cancel()
         labJob = scope.launch {
             RideHub.labBusy.value = true
@@ -533,7 +535,7 @@ class RideService : Service() {
                     val label = "CODE %02X".format(code)
                     RideHub.labShowing.value = "$label  (cluster distance = $code m)"
                     RideHub.log("SWEEP code=0x%02X".format(code))
-                    val end = System.currentTimeMillis() + secondsEach * 1000L
+                    val end = System.currentTimeMillis() + (secondsEach * 1000).toLong()
                     while (isActive && System.currentTimeMillis() < end) {
                         // distance carries the code in decimal, so the cluster itself shows which code it is
                         send(RoninTx.nav(code, 5, code, 1), needsChecksum = true)
@@ -599,6 +601,33 @@ class RideService : Service() {
 
     /** Turn text as currently configured (Lab switch "Checksum on turn text"). */
     private fun sendNavText(text: String) = send(RoninTx.navText(text), needsChecksum = RideHub.tx.value.navTextChecksum)
+
+    /**
+     * Short-distance test: the same distance sent 17 ways (A–Q), [secondsEach] each. The ETA is the variant number in
+     * minutes, so the arrival time on the cluster steps by one minute per variant.
+     */
+    fun labDistanceVariants(distanceM: Int, secondsEach: Int = 5) {
+        val variants = DistanceProbe.variants(distanceM)
+        labJob?.cancel()
+        labJob = scope.launch {
+            RideHub.labBusy.value = true
+            try {
+                for ((i, v) in variants.withIndex()) {
+                    RideHub.labShowing.value = "${v.id}: ${v.what}  (ETA +${i + 1} min)"
+                    RideHub.log("DISTVAR ${v.id} ${v.what} eta=${i + 1} frame=${Frame.hex(v.frame)}")
+                    val end = System.currentTimeMillis() + secondsEach * 1000L
+                    while (isActive && System.currentTimeMillis() < end) {
+                        send(v.frame, needsChecksum = true)
+                        delay(1000)
+                    }
+                }
+            } finally {
+                RideHub.labBusy.value = false
+                RideHub.labShowing.value = null
+                RideHub.log("DISTVAR done")
+            }
+        }
+    }
 
     fun labStop() {
         labJob?.cancel()

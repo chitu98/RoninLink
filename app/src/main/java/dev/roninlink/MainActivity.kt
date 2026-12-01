@@ -603,7 +603,8 @@ private fun LabTab() {
     var navText by remember { mutableStateOf("Turn right") }
     var from by remember { mutableStateOf("00") }
     var to by remember { mutableStateOf("50") }
-    var secs by remember { mutableStateOf("3") }
+    var secs by remember { mutableStateOf("2") }
+    var shortDist by remember { mutableStateOf("45") }
     var raw by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     val showing by RideHub.labShowing.collectAsState()
@@ -618,7 +619,9 @@ private fun LabTab() {
     val svc = RideService.instance
     val ready = link == Link.READY && svc != null
 
-    fun hex(s: String) = s.trim().removePrefix("0x").toIntOrNull(16)
+    /** Forgiving hex: spaces, 0x/0X and stray characters are ignored ("1A", "0x1a", "1A "). */
+    fun hex(s: String) = s.trim().removePrefix("0x").removePrefix("0X").filter { it.isLetterOrDigit() }.ifEmpty { null }?.toIntOrNull(16)
+    fun seconds(s: String) = s.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 1.0 }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -698,7 +701,7 @@ private fun LabTab() {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
                     OutlinedButton(enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
-                    OutlinedButton(enabled = ready, onClick = { svc?.send(RoninTx.message(msg)) }) { Text("Message") }
+                    OutlinedButton(enabled = ready, onClick = { svc?.flashText(msg, seconds = 15) }) { Text("Message") }
                 }
             }
         }
@@ -744,6 +747,26 @@ private fun LabTab() {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Short distance test", fontWeight = FontWeight.Bold)
+                Text(
+                    "Below 100 m the cluster shows only the last digit. This sends the same distance 17 ways (A–Q), " +
+                        "5 s each, about 90 s. Film the cluster: the arrival time moves by 1 minute for each letter, " +
+                        "so A = now + 1 min, B = + 2 min … Note which letter shows the right metres.",
+                    fontSize = 13.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Field(shortDist, { shortDist = it }, "Metres", Modifier.weight(1f), number = true)
+                    Button(enabled = ready && !busy, onClick = {
+                        val d = shortDist.trim().toIntOrNull()
+                        if (d == null || d !in 1..999) note = "Metres: 1 to 999" else { note = ""; svc?.labDistanceVariants(d) }
+                    }) { Text("Start A–Q") }
+                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Arrow code sweep", fontWeight = FontWeight.Bold)
                 Text("Film the cluster. The text line shows the code being tried.", fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -753,8 +776,14 @@ private fun LabTab() {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = ready && !busy, onClick = {
-                        val a = hex(from); val b = hex(to); val s = secs.toIntOrNull()
-                        if (a == null || b == null || s == null || a > b) note = "Check the range" else { note = ""; svc?.labSweep(a, b, s) }
+                        val a = hex(from); val b = hex(to); val s = seconds(secs)
+                        note = when {
+                            a == null -> "From: type a hex code like 1A"
+                            b == null -> "To: type a hex code like 7F"
+                            s == null -> "Sec each: 1 or more (1.5 is fine)"
+                            a > b -> "From must be smaller than To"
+                            else -> { svc?.labSweep(a, b, s); "" }
+                        }
                     }) { Text("Start sweep") }
                     OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
                 }
