@@ -3,7 +3,7 @@
  "recipes": [
   {
    "id": "turn-hints",
-   "title": "Turn hints on signal / battery icons",
+   "title": "NEW · Turn hints on signal / battery icons",
    "help": "Icons only (no arrow). Simulates approaching a right turn, then a left turn, then a keep-left: the battery icon (right) or signal icon (left) counts down 4→1 bars from 400 m, then blinks once a second near the turn; going straight both are empty. About 80 s. The cluster clock shows 12:00 during the test and corrects itself after. Film it and tell me if the blink is easy to notice.",
    "steps": [
     {
@@ -469,7 +469,7 @@
   },
   {
    "id": "nav-fields",
-   "title": "Hidden fields in the navigation panel",
+   "title": "NEW · Hidden fields in the navigation panel",
    "help": "Right arrow; the distance tells which test is on (300 m, 310 m, 320 m … one per 5 s, 22 tests, 2 min). Each changes one unknown byte. Watch the whole nav panel, especially the PM spot under the ETA and any new number (remaining 12.3 km?). Film it and note the distance when anything changes.",
    "steps": [
     {
@@ -673,8 +673,380 @@
    ]
   },
   {
+   "id": "japanese-text",
+   "title": "NEW · Japanese names on the cluster?",
+   "help": "High codes looked like Chinese/Japanese characters in the character test. This shows the name やしか (and 日本, ヤシカ) in 3 encodings, 6 s each (A–G, the letter is the first character). Note which letters show real Japanese.",
+   "steps": [
+    {
+     "label": "A Japanese SJIS",
+     "frames": [
+      "5B 4C 41 20 82 E2 82 B5 82 A9 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "B Chinese GB2312",
+     "frames": [
+      "5B 4C 42 20 A4 E4 A4 B7 A4 AB 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "C UTF-8",
+     "frames": [
+      "5B 4C 43 20 E3 82 84 E3 81 97 E3 81 8B 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "D SJIS kanji",
+     "frames": [
+      "5B 4C 44 20 93 FA 96 7B 20 20 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "E GB2312 kanji",
+     "frames": [
+      "5B 4C 45 20 C8 D5 B1 BE 20 20 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "F SJIS katakana",
+     "frames": [
+      "5B 4C 46 20 83 84 83 56 83 4A 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    },
+    {
+     "label": "G GB2312 katakana",
+     "frames": [
+      "5B 4C 47 20 A5 E4 A5 B7 A5 AB 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 6
+    }
+   ]
+  },
+  {
+   "id": "cjk-arrows",
+   "title": "NEW · Arrows and ° in the text line?",
+   "help": "If the cluster has a Japanese/Chinese font, it also has arrow and degree characters. Two screens, 8 s each: A and B, each should read A/B followed by → ← ↑ ↓ °. Take a photo of each and tell me which shows real arrows.",
+   "steps": [
+    {
+     "label": "A Japanese encoding",
+     "frames": [
+      "5B 4C 41 20 81 A8 81 A9 81 AA 81 AB 81 8B 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "B Chinese encoding",
+     "frames": [
+      "5B 4C 42 20 A1 FA A1 FB A1 FC A1 FD A1 E3 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    }
+   ]
+  },
+  {
+   "id": "text-id-scan",
+   "title": "NEW · Where else can text go? (5B 40–5F)",
+   "help": "Sends a 16-letter test text \"NN ABCDEFGHIJKLM\" on 30 text frame types, 4 s each (2 min). NN = the frame type. Known so far: 4C message line, 52 welcome, 4F turn text (not shown on the Ronin). Film it: any new place where text appears, and how many letters fit, is a new space we can use.",
+   "steps": [
+    {
+     "label": "5B 40",
+     "frames": [
+      "5B 40 34 30 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 41",
+     "frames": [
+      "5B 41 34 31 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 42",
+     "frames": [
+      "5B 42 34 32 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 44",
+     "frames": [
+      "5B 44 34 34 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 45",
+     "frames": [
+      "5B 45 34 35 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 46",
+     "frames": [
+      "5B 46 34 36 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 47",
+     "frames": [
+      "5B 47 34 37 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 48",
+     "frames": [
+      "5B 48 34 38 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 49",
+     "frames": [
+      "5B 49 34 39 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 4B",
+     "frames": [
+      "5B 4B 34 42 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 4C",
+     "frames": [
+      "5B 4C 34 43 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 4D",
+     "frames": [
+      "5B 4D 34 44 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 4E",
+     "frames": [
+      "5B 4E 34 45 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 4F",
+     "frames": [
+      "5B 4F 34 46 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 50",
+     "frames": [
+      "5B 50 35 30 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 51",
+     "frames": [
+      "5B 51 35 31 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 52",
+     "frames": [
+      "5B 52 35 32 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 53",
+     "frames": [
+      "5B 53 35 33 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 54",
+     "frames": [
+      "5B 54 35 34 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 55",
+     "frames": [
+      "5B 55 35 35 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 56",
+     "frames": [
+      "5B 56 35 36 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 57",
+     "frames": [
+      "5B 57 35 37 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 58",
+     "frames": [
+      "5B 58 35 38 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 59",
+     "frames": [
+      "5B 59 35 39 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 5A",
+     "frames": [
+      "5B 5A 35 41 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 5B",
+     "frames": [
+      "5B 5B 35 42 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 5C",
+     "frames": [
+      "5B 5C 35 43 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 5D",
+     "frames": [
+      "5B 5D 35 44 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 5E",
+     "frames": [
+      "5B 5E 35 45 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "5B 5F",
+     "frames": [
+      "5B 5F 35 46 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    }
+   ]
+  },
+  {
    "id": "code-80-check",
-   "title": "Codes above 58",
+   "title": "✓ done · Codes above 58",
    "help": "Right arrow (03) for 10 s, then code 80, then FF. Note: does the right arrow stay, or does code 58's picture (curly left arrow) show, or blank?",
    "steps": [
     {
@@ -708,7 +1080,7 @@
   },
   {
    "id": "caller-clear",
-   "title": "Clear the call screen",
+   "title": "✓ done · Clear the call screen",
    "help": "Shows a test caller for 4 s, then tries to clear it: A empty name, B spaces. Note when the caller row and the ✕ 50 mark disappear.",
    "steps": [
     {
@@ -741,8 +1113,87 @@
    ]
   },
   {
+   "id": "low-symbols",
+   "title": "✓ done · Hidden symbols 01–1F (close-up)",
+   "help": "4 symbols per screen with spaces between, 8 s each (64 s). The screen starts with the first code, e.g. \"05\" = codes 05 06 07 08. Take a PHOTO of each screen (sharper than video).",
+   "steps": [
+    {
+     "label": "01-04",
+     "frames": [
+      "5B 4C 30 31 20 01 20 02 20 03 20 04 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "05-08",
+     "frames": [
+      "5B 4C 30 35 20 05 20 06 20 07 20 08 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "09-0C",
+     "frames": [
+      "5B 4C 30 39 20 09 20 0A 20 0B 20 0C 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "0D-10",
+     "frames": [
+      "5B 4C 30 44 20 0D 20 0E 20 0F 20 10 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "11-14",
+     "frames": [
+      "5B 4C 31 31 20 11 20 12 20 13 20 14 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "15-18",
+     "frames": [
+      "5B 4C 31 35 20 15 20 16 20 17 20 18 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "19-1C",
+     "frames": [
+      "5B 4C 31 39 20 19 20 1A 20 1B 20 1C 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    },
+    {
+     "label": "1D-1F",
+     "frames": [
+      "5B 4C 31 44 20 1D 20 1E 20 1F 20 20 20 20 20 20 20 20 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 8
+    }
+   ]
+  },
+  {
    "id": "full-sweep-1",
-   "title": "Full arrow sweep 1/2 (00–7F)",
+   "title": "✓ done · Full arrow sweep 1/2 (00–7F)",
    "help": "Film the cluster (720p is fine). Each code shows 1.5 s, then a blank 0.5 s, so an unknown code shows blank instead of the previous arrow. Distance = 100 + code (e.g. 189 m = code 89 hex 0x59). About 256 s.",
    "steps": [
     {
@@ -3053,7 +3504,7 @@
   },
   {
    "id": "full-sweep-2",
-   "title": "Full arrow sweep 2/2 (80–FF)",
+   "title": "✓ done · Full arrow sweep 2/2 (80–FF)",
    "help": "Film the cluster (720p is fine). Each code shows 1.5 s, then a blank 0.5 s, so an unknown code shows blank instead of the previous arrow. Distance = 100 + code (e.g. 189 m = code 89 hex 0x59). About 256 s.",
    "steps": [
     {
@@ -5359,457 +5810,6 @@
      "checksum": true,
      "everyMs": 500,
      "holdS": 0.5
-    }
-   ]
-  },
-  {
-   "id": "japanese-text",
-   "title": "Japanese names on the cluster?",
-   "help": "High codes looked like Chinese/Japanese characters in the character test. This shows the name やしか (and 日本, ヤシカ) in 3 encodings, 6 s each (A–G, the letter is the first character). Note which letters show real Japanese.",
-   "steps": [
-    {
-     "label": "A Japanese SJIS",
-     "frames": [
-      "5B 4C 41 20 82 E2 82 B5 82 A9 20 20 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 6
-    },
-    {
-     "label": "B Chinese GB2312",
-     "frames": [
-      "5B 4C 42 20 A4 E4 A4 B7 A4 AB 20 20 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 6
-    },
-    {
-     "label": "C UTF-8",
-     "frames": [
-      "5B 4C 43 20 E3 82 84 E3 81 97 E3 81 8B 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 6
-    },
-    {
-     "label": "D SJIS kanji",
-     "frames": [
-      "5B 4C 44 20 93 FA 96 7B 20 20 20 20 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 6
-    },
-    {
-     "label": "E GB2312 kanji",
-     "frames": [
-      "5B 4C 45 20 C8 D5 B1 BE 20 20 20 20 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 6
-    },
-    {
-     "label": "F SJIS katakana",
-     "frames": [
-      "5B 4C 46 20 83 84 83 56 83 4A 20 20 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 6
-    },
-    {
-     "label": "G GB2312 katakana",
-     "frames": [
-      "5B 4C 47 20 A5 E4 A5 B7 A5 AB 20 20 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 6
-    }
-   ]
-  },
-  {
-   "id": "cjk-arrows",
-   "title": "Arrows and ° in the text line?",
-   "help": "If the cluster has a Japanese/Chinese font, it also has arrow and degree characters. Two screens, 8 s each: A and B, each should read A/B followed by → ← ↑ ↓ °. Take a photo of each and tell me which shows real arrows.",
-   "steps": [
-    {
-     "label": "A Japanese encoding",
-     "frames": [
-      "5B 4C 41 20 81 A8 81 A9 81 AA 81 AB 81 8B 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "B Chinese encoding",
-     "frames": [
-      "5B 4C 42 20 A1 FA A1 FB A1 FC A1 FD A1 E3 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    }
-   ]
-  },
-  {
-   "id": "low-symbols",
-   "title": "Hidden symbols 01–1F (close-up)",
-   "help": "4 symbols per screen with spaces between, 8 s each (64 s). The screen starts with the first code, e.g. \"05\" = codes 05 06 07 08. Take a PHOTO of each screen (sharper than video).",
-   "steps": [
-    {
-     "label": "01-04",
-     "frames": [
-      "5B 4C 30 31 20 01 20 02 20 03 20 04 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "05-08",
-     "frames": [
-      "5B 4C 30 35 20 05 20 06 20 07 20 08 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "09-0C",
-     "frames": [
-      "5B 4C 30 39 20 09 20 0A 20 0B 20 0C 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "0D-10",
-     "frames": [
-      "5B 4C 30 44 20 0D 20 0E 20 0F 20 10 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "11-14",
-     "frames": [
-      "5B 4C 31 31 20 11 20 12 20 13 20 14 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "15-18",
-     "frames": [
-      "5B 4C 31 35 20 15 20 16 20 17 20 18 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "19-1C",
-     "frames": [
-      "5B 4C 31 39 20 19 20 1A 20 1B 20 1C 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    },
-    {
-     "label": "1D-1F",
-     "frames": [
-      "5B 4C 31 44 20 1D 20 1E 20 1F 20 20 20 20 20 20 20 20 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 8
-    }
-   ]
-  },
-  {
-   "id": "text-id-scan",
-   "title": "Where else can text go? (5B 40–5F)",
-   "help": "Sends a 16-letter test text \"NN ABCDEFGHIJKLM\" on 30 text frame types, 4 s each (2 min). NN = the frame type. Known so far: 4C message line, 52 welcome, 4F turn text (not shown on the Ronin). Film it: any new place where text appears, and how many letters fit, is a new space we can use.",
-   "steps": [
-    {
-     "label": "5B 40",
-     "frames": [
-      "5B 40 34 30 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 41",
-     "frames": [
-      "5B 41 34 31 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 42",
-     "frames": [
-      "5B 42 34 32 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 44",
-     "frames": [
-      "5B 44 34 34 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 45",
-     "frames": [
-      "5B 45 34 35 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 46",
-     "frames": [
-      "5B 46 34 36 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 47",
-     "frames": [
-      "5B 47 34 37 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 48",
-     "frames": [
-      "5B 48 34 38 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 49",
-     "frames": [
-      "5B 49 34 39 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 4B",
-     "frames": [
-      "5B 4B 34 42 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 4C",
-     "frames": [
-      "5B 4C 34 43 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 4D",
-     "frames": [
-      "5B 4D 34 44 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 4E",
-     "frames": [
-      "5B 4E 34 45 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 4F",
-     "frames": [
-      "5B 4F 34 46 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 50",
-     "frames": [
-      "5B 50 35 30 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 51",
-     "frames": [
-      "5B 51 35 31 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 52",
-     "frames": [
-      "5B 52 35 32 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 53",
-     "frames": [
-      "5B 53 35 33 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 54",
-     "frames": [
-      "5B 54 35 34 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 55",
-     "frames": [
-      "5B 55 35 35 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 56",
-     "frames": [
-      "5B 56 35 36 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 57",
-     "frames": [
-      "5B 57 35 37 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 58",
-     "frames": [
-      "5B 58 35 38 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 59",
-     "frames": [
-      "5B 59 35 39 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 5A",
-     "frames": [
-      "5B 5A 35 41 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 5B",
-     "frames": [
-      "5B 5B 35 42 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 5C",
-     "frames": [
-      "5B 5C 35 43 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 5D",
-     "frames": [
-      "5B 5D 35 44 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 5E",
-     "frames": [
-      "5B 5E 35 45 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
-    },
-    {
-     "label": "5B 5F",
-     "frames": [
-      "5B 5F 35 46 20 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 00 FF"
-     ],
-     "checksum": false,
-     "everyMs": 1000,
-     "holdS": 4
     }
    ]
   }

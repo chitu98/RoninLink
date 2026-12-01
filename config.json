@@ -9,7 +9,9 @@
  "shortDistanceMode": "clamp100",
  "hintWindowM": 400,
  "iconManeuvers": {},
- "codeOverrides": {},
+ "codeOverrides": {
+  "ROUNDABOUT": 50
+ },
  "coach": {
   "sweetLow": 2500,
   "sweetHigh": 4500,
@@ -19,5 +21,6 @@
   "downMinThrottle": 30,
   "easeJump": 45,
   "holdMs": 3000
- }
+ },
+ "_codes": "1 Dec full sweep: pictures only at 00-19, 22-25, 28-29, 32-39, 41-47, 4D-58; 25 is an arch (tunnel?), so a plain roundabout uses 32"
 }
