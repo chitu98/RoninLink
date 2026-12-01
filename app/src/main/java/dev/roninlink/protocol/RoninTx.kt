@@ -110,6 +110,15 @@ object RoninTx {
     /** Free text line 5B 4C. */
     fun message(text: String): ByteArray = Frame.plain(Frame.START_B, 0x4C, ascii(text, 16), withChecksum = false)
 
+    /**
+     * The English (Latin) part of a name, for the cluster: "まぁ Maa" -> "Maa", "田中 Tanaka" -> "Tanaka".
+     * Empty when the name has no Latin letters at all (the caller then transliterates or falls back).
+     */
+    fun englishOnly(s: String): String {
+        val kept = String(ascii(s, 64), Charsets.US_ASCII).trim()
+        return if (kept.any { it.isLetter() }) kept else ""
+    }
+
     /** Clean a string to what the cluster font can show. */
     fun ascii(s: String, max: Int): ByteArray {
         // the cluster shows basic Latin only: keep that, turn no-break spaces into spaces, drop the rest

@@ -5,6 +5,7 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.roninlink.protocol.MapsParser
+import dev.roninlink.protocol.RoninTx
 
 /** Reads Google Maps turn-by-turn and incoming-call notifications. Nothing leaves the phone. */
 class NotificationReader : NotificationListenerService() {
@@ -83,7 +84,9 @@ class NotificationReader : NotificationListenerService() {
             if (incoming) {
                 announcedCalls += sbn.key
                 RideHub.log("CALL $title")
-                RideService.instance?.sendCaller(latin(title))
+                // English part only ("まぁ Maa" -> "Maa"); all-Japanese names are transliterated instead
+                val shown = RoninTx.englishOnly(title).ifBlank { RoninTx.englishOnly(latin(title)) }.ifBlank { "CALL" }
+                RideService.instance?.sendCaller(shown)
             }
         }
     }

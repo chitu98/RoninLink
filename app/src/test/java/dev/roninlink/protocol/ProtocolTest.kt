@@ -97,4 +97,24 @@ class ProtocolTest {
         assertEquals(4, ClusterSlots.bikeBatteryLevel(14.4)); assertEquals(3, ClusterSlots.bikeBatteryLevel(12.6))
         assertEquals(99, ClusterSlots.value(ClusterSlots.Source.ENGINE_C, 0, null, Telemetry(engineC = 120)))
     }
+
+    @Test fun englishOnlyNames() {
+        assertEquals("Maa", RoninTx.englishOnly("\u307e\u3041 Maa"))
+        assertEquals("Tanaka", RoninTx.englishOnly("\u7530\u4e2d Tanaka"))
+        assertEquals("", RoninTx.englishOnly("\u307e\u3041"))
+        assertEquals("", RoninTx.englishOnly("123"))
+    }
+
+    @Test fun chainReminder() {
+        val ok = Maintenance.chain(14_100.0, 14_000.0, 250)
+        assertEquals(150.0, ok.remainingKm, 0.01); assertNull(ok.clusterText())
+        assertEquals("CHAIN 10KM", Maintenance.chain(14_240.0, 14_000.0, 250).clusterText())
+        assertEquals("CLEAN CHAIN", Maintenance.chain(14_260.0, 14_000.0, 250).clusterText())
+    }
+
+    @Test fun fuelCounterDecoded() {
+        // 1 Dec 2026 frame: 5A18 with counter bytes
+        val t = Telemetry().merge(f("5A-18-EB-EB-EB-EB-EB-A4-A6-E8-6F-96-EB-EB-EB-EB-EB-EB-06-FF"))
+        assertEquals(0, t.fuelCounter)
+    }
 }

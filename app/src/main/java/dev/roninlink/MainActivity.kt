@@ -11,7 +11,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +65,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import dev.roninlink.protocol.Frame
+import dev.roninlink.protocol.Maintenance
 import dev.roninlink.protocol.RevMatch
 import dev.roninlink.protocol.RoninTx
 import dev.roninlink.protocol.Telemetry
@@ -74,6 +78,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         RideHub.init(this)
         handleShortcut(intent)
+        // open the app = connect to the starred bike (if set up and not already connected)
+        val addr = Prefs.address(this)
+        if (addr != null && hasPermissions(this) && RideHub.link.value in setOf(Link.IDLE, Link.DISCONNECTED)) {
+            RideService.start(this, RideService.ACTION_CONNECT, addr)
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Amber, secondary = Amber)) {
                 Surface(Modifier.fillMaxSize()) { RoninApp() }
@@ -113,20 +122,26 @@ private fun hasNotificationAccess(c: Context) =
     NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun RoninApp() {
-    var tab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Ride", "Cluster", "Play", "Lab", "Log")
+    val pager = rememberPagerState(pageCount = { tabs.size })
+    val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TabRow(selectedTabIndex = tab) {
-            listOf("Ride", "Cluster", "Play", "Lab", "Log").forEachIndexed { i, t ->
-                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
+        TabRow(selectedTabIndex = pager.currentPage) {
+            tabs.forEachIndexed { i, t ->
+                Tab(selected = pager.currentPage == i, onClick = { scope.launch { pager.animateScrollToPage(i) } }, text = { Text(t) })
             }
         }
-        when (tab) {
-            0 -> RideTab()
-            1 -> ClusterTab()
-            2 -> PlayTab()
-            3 -> LabTab()
-            else -> LogTab()
+        // swipe left / right between tabs
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+            when (page) {
+                0 -> RideTab()
+                1 -> ClusterTab()
+                2 -> PlayTab()
+                3 -> LabTab()
+                else -> LogTab()
+            }
         }
     }
 }
@@ -146,6 +161,7 @@ private fun RideTab() {
     var savedAddr by remember { mutableStateOf(Prefs.address(ctx)) }
     var rider by remember { mutableStateOf(Prefs.riderName(ctx)) }
     var home by remember { mutableStateOf(Prefs.home(ctx)) }
+    var petrol by remember { mutableStateOf(Prefs.petrolPrice(ctx).toString()) }
     var use24 by remember { mutableStateOf(Prefs.use24h(ctx, DateFormat.is24HourFormat(ctx))) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -174,8 +190,26 @@ private fun RideTab() {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Bike: ${savedName ?: "not chosen"}", fontWeight = FontWeight.Bold)
-                Text("Link: $link", color = if (link == Link.READY) Amber else Color.Unspecified)
+                // which bike, and is it really connected (data arriving)?
+                val receiving = link == Link.READY && System.currentTimeMillis() - t.lastFrameAt < 5_000
+                val (statusText, statusColor) = when {
+                    savedAddr == null -> "No bike chosen yet: tap Scan" to Color.Gray
+                    receiving -> "Connected · receiving data (${t.framesOk} frames)" to Color(0xFF4CAF50)
+                    link == Link.READY -> "Connected · waiting for data" to Amber
+                    link == Link.CONNECTING || link == Link.CONNECTED -> "Connecting… (switch ignition on)" to Amber
+                    link == Link.SCANNING -> "Scanning…" to Amber
+                    else -> "Not connected" to Color(0xFFFF6B6B)
+                }
+                if (savedAddr != null) {
+                    Text("★ ${savedName ?: "My bike"}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Amber)
+                    Text(
+                        "$savedAddr" + Prefs.lastConnectedAt(ctx).takeIf { it > 0 }?.let {
+                            " · last connected " + java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it))
+                        }.orEmpty(),
+                        fontSize = 12.sp, color = Color.Gray, fontFamily = FontFamily.Monospace,
+                    )
+                }
+                Text("● $statusText", color = statusColor, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = perms, onClick = { RideService.start(ctx, RideService.ACTION_SCAN) }) { Text("Scan") }
                     if (savedAddr != null) {
@@ -184,11 +218,14 @@ private fun RideTab() {
                     }
                 }
                 if (found.isNotEmpty()) {
-                    Text("Tap your bike (the name printed in TVS Connect):", fontSize = 13.sp)
-                    found.forEach { b ->
+                    Text("Tap your bike. ★ = the bike you saved before.", fontSize = 13.sp)
+                    found.sortedByDescending { it.address == savedAddr }.forEach { b ->
+                        val mine = b.address == savedAddr
                         Text(
-                            "${b.name}   ${b.address}   ${b.rssi} dBm",
+                            (if (mine) "★ " else "   ") + "${b.name}   ${b.address}   ${b.rssi} dBm" + if (mine) "  (your bike)" else "",
                             fontFamily = FontFamily.Monospace, fontSize = 13.sp,
+                            color = if (mine) Amber else Color.Gray,
+                            fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.fillMaxWidth().clickable {
                                 Prefs.saveBike(ctx, b.name, b.address)
                                 savedName = b.name; savedAddr = b.address
@@ -218,7 +255,11 @@ private fun RideTab() {
 
         UpdateCard()
 
+        ThisRideCard()
+
         TelemetryCard(t)
+
+        ChainCard(t.odometerKm)
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -232,6 +273,11 @@ private fun RideTab() {
                     label = { Text("Home: address, place or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = Color.Gray)
+                OutlinedTextField(
+                    value = petrol, onValueChange = { v -> petrol = v.filter { it.isDigit() || it == '.' }.take(6); petrol.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it) } },
+                    label = { Text("Petrol price ₹/litre (for ride cost)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(checked = use24, onCheckedChange = { use24 = it; Prefs.setUse24h(ctx, it) })
                     Spacer(Modifier.padding(4.dp))
@@ -242,6 +288,67 @@ private fun RideTab() {
                     Prefs.forgetBike(ctx); savedName = null; savedAddr = null
                 }) { Text("Forget this bike") }
             }
+        }
+    }
+}
+
+@Composable
+private fun ThisRideCard() {
+    val ctx = LocalContext.current
+    val fuel by RideHub.fuelLive.collectAsState()
+    val f = fuel ?: return
+    val price = Prefs.petrolPrice(ctx)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("This ride", fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Mileage", fontSize = 12.sp, color = Color.Gray)
+                    Text(f.rideKmPerL?.let { "%.1f km/l".format(it) } ?: "measuring…", fontSize = 20.sp, color = Amber)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Right now", fontSize = 12.sp, color = Color.Gray)
+                    Text(f.instantKmPerL?.let { "%.0f km/l".format(it) } ?: "–", fontSize = 20.sp)
+                }
+            }
+            Text(
+                "Fuel %.0f ml (₹%.1f) · idling %.0f ml".format(f.usedMl, f.usedMl / 1000 * price, f.idleMl),
+                fontSize = 13.sp, color = Color.Gray,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChainCard(odo: Double?) {
+    val ctx = LocalContext.current
+    var done by remember { mutableStateOf(Prefs.chainDoneAt(ctx)) }
+    var interval by remember { mutableStateOf(Prefs.chainInterval(ctx).toString()) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Chain cleaning", fontWeight = FontWeight.Bold)
+            if (odo == null || done < 0) {
+                Text("Starts counting when the bike first connects.", fontSize = 13.sp, color = Color.Gray)
+            } else {
+                val st = Maintenance.chain(odo, done, Prefs.chainInterval(ctx))
+                Text(
+                    if (st.due) "Due now: %.0f km since last clean".format(st.sinceKm)
+                    else "%.0f / %d km · next in %.0f km".format(st.sinceKm, Prefs.chainInterval(ctx), st.remainingKm),
+                    color = if (st.due) Color(0xFFFF6B6B) else if (st.soon) Amber else Color.Unspecified,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(enabled = odo != null, onClick = {
+                    odo?.let { Prefs.chainCleaned(ctx, it); done = it; RideHub.log("CHAIN cleaned at %.1f km".format(it)) }
+                }) { Text("Cleaned it now") }
+                OutlinedTextField(
+                    interval, { v -> interval = v.filter { it.isDigit() }.take(4); interval.toIntOrNull()?.takeIf { it >= 50 }?.let { Prefs.setChainInterval(ctx, it) } },
+                    label = { Text("Every km") }, singleLine = true, modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
+            val history = Prefs.chainHistory(ctx)
+            if (history.isNotEmpty()) Text("Last cleaned: " + history.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
         }
     }
 }
@@ -388,6 +495,12 @@ private fun PlayTab() {
                             Text("${r.score}", color = Amber, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         Text("${r.distanceKm} km · ${r.minutes} min · avg ${r.avgMovingKmh} · top ${r.topSpeedKmh} km/h · max ${r.maxRpm} rpm", fontSize = 12.sp)
+                        r.kmPerL?.let { kmpl ->
+                            Text(
+                                "%.1f km/l · %.0f ml fuel (₹%.0f) · %.0f ml idling".format(kmpl, r.fuelMl, r.fuelMl / 1000 * Prefs.petrolPrice(ctx), r.idleMl),
+                                fontSize = 12.sp, color = Amber,
+                            )
+                        }
                         Text(
                             "harsh brakes ${r.harshBrakes} · harsh accel ${r.harshAccels} · throttle jerks ${r.throttleJerks} · " +
                                 "over-rev ${r.overRevSec}s · lugging ${r.luggingSec}s",

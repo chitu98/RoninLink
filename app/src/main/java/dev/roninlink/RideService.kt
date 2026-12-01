@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.roninlink.protocol.ClusterSlots
+import dev.roninlink.protocol.Maintenance
 import dev.roninlink.protocol.MapsParser
 import dev.roninlink.protocol.RevMatch
 import dev.roninlink.protocol.RideSummary
@@ -42,6 +43,8 @@ class RideService : Service() {
         const val ACTION_DISCONNECT = "disconnect"
         const val ACTION_STOP = "stop"
         const val ACTION_SHARE = "share"
+        const val ACTION_CHAIN_DONE = "chainDone"
+        private const val CHAIN_NOTIF_ID = 2
         const val EXTRA_ADDRESS = "address"
         private const val CHANNEL = "ride"
         private const val NOTIF_ID = 1
@@ -100,10 +103,50 @@ class RideService : Service() {
             }
             ACTION_DISCONNECT -> ble.disconnect()
             ACTION_STOP -> { ble.disconnect(); stopSelf() }
+            ACTION_CHAIN_DONE -> {
+                RideHub.telemetry.value.odometerKm?.let { Prefs.chainCleaned(this, it); RideHub.log("CHAIN cleaned at %.1f km (notification)".format(it)) }
+                (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(CHAIN_NOTIF_ID)
+            }
             ACTION_SHARE -> if (LiveShare.status.value.on) LiveShare.stop(this) else LiveShare.start(this)
             null -> Prefs.address(this)?.let { ble.connect(it) }   // restarted by the system
         }
         return START_STICKY
+    }
+
+    // ---------- chain reminder ----------
+
+    /** After connecting: wait for the odometer, then remind on the cluster (and phone when due). */
+    private suspend fun chainCheck() {
+        var odo: Double? = null
+        repeat(20) { if (odo == null) { odo = RideHub.telemetry.value.odometerKm; if (odo == null) delay(1_000) } }
+        val km = odo ?: return
+        if (Prefs.chainDoneAt(this) < 0) {
+            Prefs.setChainDoneAt(this, km)
+            RideHub.log("CHAIN counting from %.1f km".format(km))
+            return
+        }
+        val st = Maintenance.chain(km, Prefs.chainDoneAt(this), Prefs.chainInterval(this))
+        RideHub.log("CHAIN %.0f km since clean, due=%s".format(st.sinceKm, st.due))
+        val text = st.clusterText() ?: return
+        delay(3_000)                      // after the rider greeting
+        repeat(4) { send(RoninTx.message(text)); delay(1_500) }
+        if (st.due) notifyChainDue(st.sinceKm)
+    }
+
+    private fun notifyChainDue(sinceKm: Double) {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("maint", "Maintenance", NotificationManager.IMPORTANCE_DEFAULT))
+        val done = PendingIntent.getService(
+            this, 3, Intent(this, RideService::class.java).setAction(ACTION_CHAIN_DONE), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(this, "maint")
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle("Clean and lube the chain")
+            .setContentText("%.0f km since the last clean".format(sinceKm))
+            .setAutoCancel(true)
+            .addAction(0, "Done", done)
+            .build()
+        nm.notify(CHAIN_NOTIF_ID, n)
     }
 
     // ---------- games ----------
@@ -135,9 +178,10 @@ class RideService : Service() {
             lastLink = l
             if (l != Link.READY || t.lastSpeedFrameAt == 0L || t.lastSpeedFrameAt == lastAt) return@collect
             lastAt = t.lastSpeedFrameAt
-            val sample = Sample(t.lastSpeedFrameAt, t.speedKmh ?: 0, t.rpm ?: 0, t.throttleRaw ?: 0, t.gear, t.odometerKm)
+            val sample = Sample(t.lastSpeedFrameAt, t.speedKmh ?: 0, t.rpm ?: 0, t.throttleRaw ?: 0, t.gear, t.odometerKm, t.fuelCounter)
             smooth.feed(sample)?.let { saveRide(it) }
             RideHub.smoothLive.value = smooth.liveScore()
+            RideHub.fuelLive.value = smooth.liveFuel()
             revGame?.let { g -> RideHub.rev.value = g.feed(sample, t.engineC) }
         }
     }
@@ -145,6 +189,7 @@ class RideService : Service() {
     private fun endRide(why: String) {
         smooth.finish()?.let { saveRide(it); RideHub.log("RIDE ended ($why)") }
         RideHub.smoothLive.value = null
+        RideHub.fuelLive.value = null
     }
 
     private fun saveRide(r: RideSummary) {
@@ -152,7 +197,8 @@ class RideService : Service() {
         val best = RideHub.rides.value.maxOfOrNull { it.score } ?: -1
         Rides.save(this, r)
         RideHub.rides.value = RideHub.rides.value + r
-        RideHub.log("RIDE score=${r.score} km=${r.distanceKm} brakes=${r.harshBrakes} accels=${r.harshAccels} jerks=${r.throttleJerks}")
+        RideHub.log("RIDE score=${r.score} km=${r.distanceKm} brakes=${r.harshBrakes} accels=${r.harshAccels} jerks=${r.throttleJerks} " +
+            "fuel=%.0fml idle=%.0fml kmpl=%s".format(r.fuelMl, r.idleMl, r.kmPerL?.let { "%.1f".format(it) } ?: "-"))
         if (RideHub.link.value == Link.READY) {
             scope.launch {
                 val text = if (r.score > best) "BEST ${r.score}" else "SMOOTH ${r.score}"
@@ -212,6 +258,8 @@ class RideService : Service() {
 
     private fun onBikeReady() {
         RideHub.log("READY")
+        Prefs.setLastConnectedAt(this, System.currentTimeMillis())
+        scope.launch { chainCheck() }
         statusJob?.cancel()
         statusJob = scope.launch {
             val name = Prefs.riderName(this@RideService)

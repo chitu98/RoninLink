@@ -15,6 +15,7 @@ object Rides {
             .put("top", r.topSpeedKmh).put("avg", r.avgMovingKmh).put("maxRpm", r.maxRpm)
             .put("brakes", r.harshBrakes).put("accels", r.harshAccels).put("jerks", r.throttleJerks)
             .put("overRev", r.overRevSec).put("lugging", r.luggingSec).put("score", r.score)
+            .put("fuelMl", r.fuelMl).put("idleMl", r.idleMl)
         runCatching { file(c).appendText(j.toString() + "\n") }
     }
 
@@ -26,6 +27,7 @@ object Rides {
                     j.getLong("start"), j.getLong("end"), j.getDouble("km"), j.getInt("top"), j.getInt("avg"),
                     j.getInt("maxRpm"), j.getInt("brakes"), j.getInt("accels"), j.getInt("jerks"),
                     j.getInt("overRev"), j.getInt("lugging"), j.getInt("score"),
+                    j.optDouble("fuelMl", 0.0), j.optDouble("idleMl", 0.0),
                 )
             }.getOrNull()
         }

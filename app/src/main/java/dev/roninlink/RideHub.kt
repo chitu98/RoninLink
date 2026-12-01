@@ -42,6 +42,9 @@ object RideHub {
     val phoneMissed = MutableStateFlow(0)
     val phoneUnread = MutableStateFlow(0)
 
+    /** Fuel used on the current ride (from the bike's fuel counter). */
+    val fuelLive = MutableStateFlow<dev.roninlink.protocol.SmoothScore.LiveFuel?>(null)
+
     /** Games. */
     val rev = MutableStateFlow<dev.roninlink.protocol.RevMatch.State?>(null)
     val smoothLive = MutableStateFlow<Int?>(null)

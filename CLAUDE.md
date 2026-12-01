@@ -7,7 +7,7 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.8.0" name in both `app/build.gradle.kts` and
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.9.0" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
 * **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
   (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
@@ -31,6 +31,13 @@ names), message line `5B 4C`.
    voice assistant (may need SYSTEM_ALERT_WINDOW), Ride home on a gesture.
 3. **Arrow codes**: only `03` confirmed; arrows disappear around `0x1D`. Map 00–1C with the Lab sweep + video, then fill `TurnCodes`.
 4. **Signal/battery icons**: Lab icon test (0/0, 15/15). Rider wants the space reused (hide, or turn countdown).
+
+## Features done in 0.9.0
+Swipe between tabs (HorizontalPager), chain reminder (odometer, 250 km default; cluster `CLEAN CHAIN` / `CHAIN 20KM`
+at connect + phone notification with Done), fuel and mileage from `5A18[16..17]` (per ride, instant, idle, ₹ cost),
+English-only caller names, starred saved bike with clear connection status, auto-connect when the app opens.
+Discussed, not built: i-button / intercom menu (CALL favourites, NAV, INFO, MUSIC, ASSIST, MARK) after the button test;
+papers reminders, expense log, parked spot, crash alert, ride sharing, rain check.
 
 ## Live logs
 Log tab → "Share live to GitHub" uploads new log lines every 20 s to the rider's private repo

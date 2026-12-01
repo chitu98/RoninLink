@@ -5,7 +5,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** One reading from the bike, about once per second. */
-data class Sample(val atMs: Long, val speedKmh: Int, val rpm: Int, val throttle: Int, val gear: Int?, val odometerKm: Double?)
+data class Sample(
+    val atMs: Long, val speedKmh: Int, val rpm: Int, val throttle: Int, val gear: Int?, val odometerKm: Double?,
+    /** Latest 5A18 fuel counter (microlitres, wrapping), if known. */
+    val fuelCounter: Int? = null,
+)
 
 /**
  * Rev Match: the bike must be stopped. Each round shows a target RPM; hit it and hold it for two readings in a row
@@ -114,8 +118,13 @@ data class RideSummary(
     val overRevSec: Int,
     val luggingSec: Int,
     val score: Int,
+    /** Fuel used on the ride and the part burnt while stopped (ml). */
+    val fuelMl: Double = 0.0,
+    val idleMl: Double = 0.0,
 ) {
     val minutes get() = ((endMs - startMs) / 60_000).toInt()
+    /** Ride mileage, km per litre; null when too little fuel was measured. */
+    val kmPerL: Double? get() = if (fuelMl >= 20 && distanceKm > 0.5) distanceKm / (fuelMl / 1000.0) else null
 }
 
 /**
@@ -156,6 +165,9 @@ class SmoothScore {
     private var lastBrakeAt = Long.MIN_VALUE / 2; private var lastAccelAt = Long.MIN_VALUE / 2; private var lastJerkAt = Long.MIN_VALUE / 2
     private var overRevMs = 0L; private var lugMs = 0L
     private var movingMs = 0L; private var movingDistKmFromSpeed = 0.0
+    private var lastCounter: Int? = null
+    private var fuelUl = 0.0; private var idleUl = 0.0
+    private val fuelWindow = ArrayDeque<Triple<Long, Double, Double>>()   // (time, km from speed, fuel µl) for instant km/l
     var active = false; private set
 
     /** Feed a reading. Returns a finished ride when the bike has been stopped for 3 minutes. */
@@ -188,12 +200,23 @@ class SmoothScore {
         }
         recent.addLast(s)
 
+        // fuel: add what the counter moved since the last reading (16-bit, wraps)
+        s.fuelCounter?.let { c ->
+            lastCounter?.let { prevC ->
+                val d = (c - prevC) and 0xFFFF
+                if (d in 1 until 5_000) { fuelUl += d; if (s.speedKmh == 0) idleUl += d }
+            }
+            lastCounter = c
+        }
+
         if (p != null) {
             val dt = (s.atMs - p.atMs).coerceIn(0, 3_000)
             if (s.rpm >= OVER_REV) overRevMs += dt
             if ((s.gear ?: 0) >= 3 && s.rpm in 1..LUG_RPM && s.throttle > 30) lugMs += dt
             if (s.speedKmh > 0) { movingMs += dt; movingDistKmFromSpeed += s.speedKmh * dt / 3_600_000.0 }
         }
+        fuelWindow.addLast(Triple(s.atMs, movingDistKmFromSpeed, fuelUl))
+        while (fuelWindow.size > 2 && s.atMs - fuelWindow.first().first > 30_000) fuelWindow.removeFirst()
         return if (s.atMs - lastMovingMs >= RIDE_END_STOP_MS) finish(lastMovingMs) else null
     }
 
@@ -210,10 +233,23 @@ class SmoothScore {
         val km = km()
         val avg = if (movingMs > 0) (movingDistKmFromSpeed / (movingMs / 3_600_000.0)).roundToInt() else 0
         val r = RideSummary(startMs, endMs, (km * 10).roundToInt() / 10.0, top, avg, maxRpm, brakes, accels, jerks,
-            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km))
+            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km), fuelUl / 1000.0, idleUl / 1000.0)
         reset()
         return r
     }
+
+    /** Fuel so far this ride: (ml used, ml while stopped, km/l for the ride or null, km/l over the last ~30 s or null). */
+    fun liveFuel(): LiveFuel? {
+        if (!active) return null
+        val km = km()
+        val rideKmL = if (fuelUl >= 20_000 && km > 0.5) km / (fuelUl / 1e6) else null
+        val a = fuelWindow.firstOrNull(); val b = fuelWindow.lastOrNull()
+        val instant = if (a != null && b != null && b.third - a.third > 300 && b.second - a.second > 0.05)
+            (b.second - a.second) / ((b.third - a.third) / 1e6) else null
+        return LiveFuel(fuelUl / 1000.0, idleUl / 1000.0, rideKmL, instant?.coerceAtMost(99.9))
+    }
+
+    data class LiveFuel(val usedMl: Double, val idleMl: Double, val rideKmPerL: Double?, val instantKmPerL: Double?)
 
     /** Live score so far (for the phone screen). */
     fun liveScore(): Int? = if (!active) null else score(points(), km())
@@ -222,5 +258,6 @@ class SmoothScore {
         active = false; prev = null; startOdo = null; lastOdo = null; recent.clear()
         top = 0; maxRpm = 0; brakes = 0; accels = 0; jerks = 0; overRevMs = 0; lugMs = 0; movingMs = 0; movingDistKmFromSpeed = 0.0
         lastBrakeAt = Long.MIN_VALUE / 2; lastAccelAt = Long.MIN_VALUE / 2; lastJerkAt = Long.MIN_VALUE / 2
+        lastCounter = null; fuelUl = 0.0; idleUl = 0.0; fuelWindow.clear()
     }
 }

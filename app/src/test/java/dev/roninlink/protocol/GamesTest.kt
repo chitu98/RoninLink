@@ -56,4 +56,19 @@ class GamesTest {
         val r = sc.finish()!!
         assertEquals(0, r.harshBrakes)
     }
+
+    @Test fun rideFuelAndMileage() {
+        val sc = SmoothScore()
+        var t = 0L; var odo = 0.0; var c = 65_000      // counter wraps during the ride
+        sc.feed(s(t, speed = 40, rpm = 4000, thr = 30, gear = 4, odo = odo).copy(fuelCounter = c))
+        // 10 km at 40 km/h burning 250 ml (40 km/l): ~278 µl per second
+        repeat(900) { t += 1000; odo += 40 / 3600.0; c = (c + 278) and 0xFFFF; sc.feed(s(t, speed = 40, rpm = 4000, thr = 30, gear = 4, odo = odo).copy(fuelCounter = c)) }
+        // 60 s idling at a signal: 70 µl/s
+        repeat(60) { t += 1000; c = (c + 70) and 0xFFFF; sc.feed(s(t, speed = 0, rpm = 1300, gear = 0, odo = odo).copy(fuelCounter = c)) }
+        val live = sc.liveFuel()!!
+        assertEquals(254.4, live.usedMl, 0.5)
+        assertEquals(4.2, live.idleMl, 0.1)
+        val r = sc.finish()!!
+        assertEquals(39.3, r.kmPerL!!, 0.5)
+    }
 }

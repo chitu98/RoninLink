@@ -20,6 +20,8 @@ data class Telemetry(
     val batteryV: Double? = null,     // 5A18 [11] / 10           verified (12.5 off, 14.4 running)
     val tripAKm: Double? = null,      // 5A19 [5..6] / 10         plausible (rises 1 per 100 m)
     val tripBKm: Double? = null,      // 5A19 [8..9] / 10         plausible
+    /** 5A18 [16..17]: fuel used, microlitres, wraps at 65 535. Matches 39–42 km/l on two rides (1 Dec 2026). */
+    val fuelCounter: Int? = null,
     val framesOk: Long = 0,
     val framesBad: Long = 0,
     val lastFrameAt: Long = 0,
@@ -54,6 +56,7 @@ data class Telemetry(
                 engineC = u(8) - 40,
                 baroHpa = u16(9),
                 batteryV = u(11) / 10.0,
+                fuelCounter = u16(16),
             )
             0x19 -> base.copy(tripAKm = u16(5) / 10.0, tripBKm = u16(8) / 10.0)
             else -> base

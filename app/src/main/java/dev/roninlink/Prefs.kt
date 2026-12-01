@@ -42,6 +42,25 @@ object Prefs {
     fun batterySource(c: Context) = runCatching { ClusterSlots.BatterySource.valueOf(p(c).getString("batterySrc", "PHONE")!!) }.getOrDefault(ClusterSlots.BatterySource.PHONE)
     fun setBatterySource(c: Context, v: ClusterSlots.BatterySource) = p(c).edit().putString("batterySrc", v.name).apply()
 
+    fun lastConnectedAt(c: Context): Long = p(c).getLong("lastConnectedAt", 0L)
+    fun setLastConnectedAt(c: Context, v: Long) = p(c).edit().putLong("lastConnectedAt", v).apply()
+
+    /** Petrol price for ride cost, rupees per litre. */
+    fun petrolPrice(c: Context): Double = p(c).getString("petrol", "103.0")?.toDoubleOrNull() ?: 103.0
+    fun setPetrolPrice(c: Context, v: Double) = p(c).edit().putString("petrol", v.toString()).apply()
+
+    // Chain cleaning reminder: odometer at the last clean (-1 = start counting at the next connection)
+    fun chainInterval(c: Context): Int = p(c).getInt("chainInterval", 250)
+    fun setChainInterval(c: Context, v: Int) = p(c).edit().putInt("chainInterval", v).apply()
+    fun chainDoneAt(c: Context): Double = p(c).getString("chainDoneAt", "-1")?.toDoubleOrNull() ?: -1.0
+    fun setChainDoneAt(c: Context, odo: Double) = p(c).edit().putString("chainDoneAt", odo.toString()).apply()
+    fun chainHistory(c: Context): List<String> = p(c).getString("chainHistory", "")!!.split("\n").filter { it.isNotBlank() }
+    fun chainCleaned(c: Context, odo: Double) {
+        val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date())
+        val h = (chainHistory(c) + "%s at %.0f km".format(day, odo)).takeLast(20).joinToString("\n")
+        p(c).edit().putString("chainDoneAt", odo.toString()).putString("chainHistory", h).apply()
+    }
+
     fun verbose(c: Context): Boolean = p(c).getBoolean("verbose", false)
     fun setVerbose(c: Context, v: Boolean) = p(c).edit().putBoolean("verbose", v).apply()
 

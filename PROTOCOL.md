@@ -40,7 +40,8 @@ The bike sends all-zero frames before it starts streaming; ignore them.
 | | 10 | throttle, raw (plausible) |
 | | 16–17 | rpm |
 | `5A 11` | 5 | gear in low nibble, 0 = neutral |
-| `5A 18` | 7 | intake air °C + 40 |
+| `5A 18` | 16–17 | **fuel used, microlitres**, 16-bit wrapping counter (39.2 and 42.0 km/l on two rides) |
+| | 7 | intake air °C + 40 |
 | | 8 | engine °C + 40 |
 | | 9–10 | barometric pressure hPa |
 | | 11 | battery volts × 10 |
