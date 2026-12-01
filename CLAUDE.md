@@ -175,6 +175,11 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   Unused today: landmark ("AFTER TRYSQUA"), "FLYOVER"/"UNDERPASS", "REROUTING", destination name on arrival,
   roundabout exit number, U-turn direction from the icon.
 
+* **Street-name bug (cause):** MapsParser takes everything after the FIRST of onto/toward/on/to. Wrong when an
+  earlier "to"/"on" exists: "Keep left to take the flyover" → "TAKE THE FL"; "...after X (on the left) onto 8th
+  Main Rd" → "THE LEFT) O"; "continue straight to stay on Embassy…" → "STAY ON EMB". Fix: drop "(...)" first, then
+  last "onto" > "stay on" > "toward"; "take the flyover/underpass" → FLYOVER/UNDERPASS; cut at "/". Unit-test these.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
