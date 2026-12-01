@@ -154,6 +154,12 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   "✕ 50" icon that stays (also seen after the 19:55 caller test). Probably the cluster's missed-call mark.
 * 0.10.2 (build 24) released 1 Dec: Lab short-distance test (A–Q, ETA = variant number), decimal sweep seconds.
 
+* **Street name (rider, 1 Dec):** keep the next street on the message line for the whole step, until the turn
+  (the space is otherwise empty), not a short flash at 300 m. Plan: show it as soon as Maps gives the step; long
+  names scroll once (~600 ms/step), then hold the 11-character short form, resent every 3 s (doubles as the
+  keep-alive). Swap on the next step, clear when nav ends. Caller has priority; a song title may take the line
+  for 10 s only while > 300 m from the turn, then the street comes back.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
