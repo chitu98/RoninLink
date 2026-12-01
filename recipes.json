@@ -68,6 +68,4628 @@
      "holdS": 8
     }
    ]
+  },
+  {
+   "id": "full-sweep-1",
+   "title": "Full arrow sweep 1/2 (00–7F)",
+   "help": "Film the cluster (720p is fine). Each code shows 1.5 s, then a blank 0.5 s, so an unknown code shows blank instead of the previous arrow. Distance = 100 + code (e.g. 189 m = code 89 hex 0x59). About 256 s.",
+   "steps": [
+    {
+     "label": "00",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "01",
+     "frames": [
+      "5A 4E 00 65 00 05 00 00 00 01 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 65 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "02",
+     "frames": [
+      "5A 4E 00 66 00 05 00 00 00 02 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 66 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "03",
+     "frames": [
+      "5A 4E 00 67 00 05 00 00 00 03 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 67 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "04",
+     "frames": [
+      "5A 4E 00 68 00 05 00 00 00 04 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 68 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "05",
+     "frames": [
+      "5A 4E 00 69 00 05 00 00 00 05 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 69 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "06",
+     "frames": [
+      "5A 4E 00 6A 00 05 00 00 00 06 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 6A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "07",
+     "frames": [
+      "5A 4E 00 6B 00 05 00 00 00 07 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 6B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "08",
+     "frames": [
+      "5A 4E 00 6C 00 05 00 00 00 08 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 6C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "09",
+     "frames": [
+      "5A 4E 00 6D 00 05 00 00 00 09 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 6D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "0A",
+     "frames": [
+      "5A 4E 00 6E 00 05 00 00 00 0A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 6E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "0B",
+     "frames": [
+      "5A 4E 00 6F 00 05 00 00 00 0B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 6F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "0C",
+     "frames": [
+      "5A 4E 00 70 00 05 00 00 00 0C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 70 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "0D",
+     "frames": [
+      "5A 4E 00 71 00 05 00 00 00 0D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 71 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "0E",
+     "frames": [
+      "5A 4E 00 72 00 05 00 00 00 0E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 72 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "0F",
+     "frames": [
+      "5A 4E 00 73 00 05 00 00 00 0F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 73 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "10",
+     "frames": [
+      "5A 4E 00 74 00 05 00 00 00 10 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 74 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "11",
+     "frames": [
+      "5A 4E 00 75 00 05 00 00 00 11 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 75 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "12",
+     "frames": [
+      "5A 4E 00 76 00 05 00 00 00 12 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 76 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "13",
+     "frames": [
+      "5A 4E 00 77 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 77 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "14",
+     "frames": [
+      "5A 4E 00 78 00 05 00 00 00 14 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 78 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "15",
+     "frames": [
+      "5A 4E 00 79 00 05 00 00 00 15 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 79 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "16",
+     "frames": [
+      "5A 4E 00 7A 00 05 00 00 00 16 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 7A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "17",
+     "frames": [
+      "5A 4E 00 7B 00 05 00 00 00 17 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 7B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "18",
+     "frames": [
+      "5A 4E 00 7C 00 05 00 00 00 18 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 7C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "19",
+     "frames": [
+      "5A 4E 00 7D 00 05 00 00 00 19 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 7D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "1A",
+     "frames": [
+      "5A 4E 00 7E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 7E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "1B",
+     "frames": [
+      "5A 4E 00 7F 00 05 00 00 00 1B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 7F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "1C",
+     "frames": [
+      "5A 4E 00 80 00 05 00 00 00 1C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 80 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "1D",
+     "frames": [
+      "5A 4E 00 81 00 05 00 00 00 1D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 81 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "1E",
+     "frames": [
+      "5A 4E 00 82 00 05 00 00 00 1E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 82 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "1F",
+     "frames": [
+      "5A 4E 00 83 00 05 00 00 00 1F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 83 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "20",
+     "frames": [
+      "5A 4E 00 84 00 05 00 00 00 20 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 84 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "21",
+     "frames": [
+      "5A 4E 00 85 00 05 00 00 00 21 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 85 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "22",
+     "frames": [
+      "5A 4E 00 86 00 05 00 00 00 22 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 86 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "23",
+     "frames": [
+      "5A 4E 00 87 00 05 00 00 00 23 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 87 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "24",
+     "frames": [
+      "5A 4E 00 88 00 05 00 00 00 24 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 88 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "25",
+     "frames": [
+      "5A 4E 00 89 00 05 00 00 00 25 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 89 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "26",
+     "frames": [
+      "5A 4E 00 8A 00 05 00 00 00 26 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 8A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "27",
+     "frames": [
+      "5A 4E 00 8B 00 05 00 00 00 27 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 8B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "28",
+     "frames": [
+      "5A 4E 00 8C 00 05 00 00 00 28 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 8C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "29",
+     "frames": [
+      "5A 4E 00 8D 00 05 00 00 00 29 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 8D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "2A",
+     "frames": [
+      "5A 4E 00 8E 00 05 00 00 00 2A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 8E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "2B",
+     "frames": [
+      "5A 4E 00 8F 00 05 00 00 00 2B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 8F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "2C",
+     "frames": [
+      "5A 4E 00 90 00 05 00 00 00 2C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 90 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "2D",
+     "frames": [
+      "5A 4E 00 91 00 05 00 00 00 2D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 91 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "2E",
+     "frames": [
+      "5A 4E 00 92 00 05 00 00 00 2E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 92 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "2F",
+     "frames": [
+      "5A 4E 00 93 00 05 00 00 00 2F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 93 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "30",
+     "frames": [
+      "5A 4E 00 94 00 05 00 00 00 30 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 94 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "31",
+     "frames": [
+      "5A 4E 00 95 00 05 00 00 00 31 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 95 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "32",
+     "frames": [
+      "5A 4E 00 96 00 05 00 00 00 32 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 96 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "33",
+     "frames": [
+      "5A 4E 00 97 00 05 00 00 00 33 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 97 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "34",
+     "frames": [
+      "5A 4E 00 98 00 05 00 00 00 34 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 98 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "35",
+     "frames": [
+      "5A 4E 00 99 00 05 00 00 00 35 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 99 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "36",
+     "frames": [
+      "5A 4E 00 9A 00 05 00 00 00 36 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 9A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "37",
+     "frames": [
+      "5A 4E 00 9B 00 05 00 00 00 37 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 9B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "38",
+     "frames": [
+      "5A 4E 00 9C 00 05 00 00 00 38 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 9C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "39",
+     "frames": [
+      "5A 4E 00 9D 00 05 00 00 00 39 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 9D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "3A",
+     "frames": [
+      "5A 4E 00 9E 00 05 00 00 00 3A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 9E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "3B",
+     "frames": [
+      "5A 4E 00 9F 00 05 00 00 00 3B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 9F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "3C",
+     "frames": [
+      "5A 4E 00 A0 00 05 00 00 00 3C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A0 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "3D",
+     "frames": [
+      "5A 4E 00 A1 00 05 00 00 00 3D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A1 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "3E",
+     "frames": [
+      "5A 4E 00 A2 00 05 00 00 00 3E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A2 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "3F",
+     "frames": [
+      "5A 4E 00 A3 00 05 00 00 00 3F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A3 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "40",
+     "frames": [
+      "5A 4E 00 A4 00 05 00 00 00 40 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A4 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "41",
+     "frames": [
+      "5A 4E 00 A5 00 05 00 00 00 41 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A5 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "42",
+     "frames": [
+      "5A 4E 00 A6 00 05 00 00 00 42 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A6 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "43",
+     "frames": [
+      "5A 4E 00 A7 00 05 00 00 00 43 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A7 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "44",
+     "frames": [
+      "5A 4E 00 A8 00 05 00 00 00 44 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A8 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "45",
+     "frames": [
+      "5A 4E 00 A9 00 05 00 00 00 45 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 A9 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "46",
+     "frames": [
+      "5A 4E 00 AA 00 05 00 00 00 46 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 AA 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "47",
+     "frames": [
+      "5A 4E 00 AB 00 05 00 00 00 47 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 AB 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "48",
+     "frames": [
+      "5A 4E 00 AC 00 05 00 00 00 48 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 AC 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "49",
+     "frames": [
+      "5A 4E 00 AD 00 05 00 00 00 49 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 AD 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "4A",
+     "frames": [
+      "5A 4E 00 AE 00 05 00 00 00 4A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 AE 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "4B",
+     "frames": [
+      "5A 4E 00 AF 00 05 00 00 00 4B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 AF 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "4C",
+     "frames": [
+      "5A 4E 00 B0 00 05 00 00 00 4C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B0 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "4D",
+     "frames": [
+      "5A 4E 00 B1 00 05 00 00 00 4D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B1 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "4E",
+     "frames": [
+      "5A 4E 00 B2 00 05 00 00 00 4E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B2 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "4F",
+     "frames": [
+      "5A 4E 00 B3 00 05 00 00 00 4F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B3 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "50",
+     "frames": [
+      "5A 4E 00 B4 00 05 00 00 00 50 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B4 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "51",
+     "frames": [
+      "5A 4E 00 B5 00 05 00 00 00 51 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B5 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "52",
+     "frames": [
+      "5A 4E 00 B6 00 05 00 00 00 52 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B6 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "53",
+     "frames": [
+      "5A 4E 00 B7 00 05 00 00 00 53 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B7 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "54",
+     "frames": [
+      "5A 4E 00 B8 00 05 00 00 00 54 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B8 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "55",
+     "frames": [
+      "5A 4E 00 B9 00 05 00 00 00 55 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 B9 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "56",
+     "frames": [
+      "5A 4E 00 BA 00 05 00 00 00 56 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 BA 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "57",
+     "frames": [
+      "5A 4E 00 BB 00 05 00 00 00 57 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 BB 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "58",
+     "frames": [
+      "5A 4E 00 BC 00 05 00 00 00 58 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 BC 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "59",
+     "frames": [
+      "5A 4E 00 BD 00 05 00 00 00 59 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 BD 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "5A",
+     "frames": [
+      "5A 4E 00 BE 00 05 00 00 00 5A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 BE 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "5B",
+     "frames": [
+      "5A 4E 00 BF 00 05 00 00 00 5B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 BF 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "5C",
+     "frames": [
+      "5A 4E 00 C0 00 05 00 00 00 5C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C0 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "5D",
+     "frames": [
+      "5A 4E 00 C1 00 05 00 00 00 5D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C1 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "5E",
+     "frames": [
+      "5A 4E 00 C2 00 05 00 00 00 5E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C2 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "5F",
+     "frames": [
+      "5A 4E 00 C3 00 05 00 00 00 5F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C3 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "60",
+     "frames": [
+      "5A 4E 00 C4 00 05 00 00 00 60 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C4 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "61",
+     "frames": [
+      "5A 4E 00 C5 00 05 00 00 00 61 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C5 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "62",
+     "frames": [
+      "5A 4E 00 C6 00 05 00 00 00 62 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C6 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "63",
+     "frames": [
+      "5A 4E 00 C7 00 05 00 00 00 63 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C7 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "64",
+     "frames": [
+      "5A 4E 00 C8 00 05 00 00 00 64 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C8 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "65",
+     "frames": [
+      "5A 4E 00 C9 00 05 00 00 00 65 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 C9 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "66",
+     "frames": [
+      "5A 4E 00 CA 00 05 00 00 00 66 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 CA 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "67",
+     "frames": [
+      "5A 4E 00 CB 00 05 00 00 00 67 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 CB 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "68",
+     "frames": [
+      "5A 4E 00 CC 00 05 00 00 00 68 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 CC 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "69",
+     "frames": [
+      "5A 4E 00 CD 00 05 00 00 00 69 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 CD 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "6A",
+     "frames": [
+      "5A 4E 00 CE 00 05 00 00 00 6A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 CE 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "6B",
+     "frames": [
+      "5A 4E 00 CF 00 05 00 00 00 6B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 CF 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "6C",
+     "frames": [
+      "5A 4E 00 D0 00 05 00 00 00 6C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D0 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "6D",
+     "frames": [
+      "5A 4E 00 D1 00 05 00 00 00 6D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D1 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "6E",
+     "frames": [
+      "5A 4E 00 D2 00 05 00 00 00 6E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D2 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "6F",
+     "frames": [
+      "5A 4E 00 D3 00 05 00 00 00 6F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D3 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "70",
+     "frames": [
+      "5A 4E 00 D4 00 05 00 00 00 70 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D4 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "71",
+     "frames": [
+      "5A 4E 00 D5 00 05 00 00 00 71 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D5 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "72",
+     "frames": [
+      "5A 4E 00 D6 00 05 00 00 00 72 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D6 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "73",
+     "frames": [
+      "5A 4E 00 D7 00 05 00 00 00 73 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D7 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "74",
+     "frames": [
+      "5A 4E 00 D8 00 05 00 00 00 74 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D8 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "75",
+     "frames": [
+      "5A 4E 00 D9 00 05 00 00 00 75 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 D9 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "76",
+     "frames": [
+      "5A 4E 00 DA 00 05 00 00 00 76 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 DA 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "77",
+     "frames": [
+      "5A 4E 00 DB 00 05 00 00 00 77 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 DB 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "78",
+     "frames": [
+      "5A 4E 00 DC 00 05 00 00 00 78 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 DC 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "79",
+     "frames": [
+      "5A 4E 00 DD 00 05 00 00 00 79 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 DD 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "7A",
+     "frames": [
+      "5A 4E 00 DE 00 05 00 00 00 7A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 DE 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "7B",
+     "frames": [
+      "5A 4E 00 DF 00 05 00 00 00 7B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 DF 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "7C",
+     "frames": [
+      "5A 4E 00 E0 00 05 00 00 00 7C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E0 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "7D",
+     "frames": [
+      "5A 4E 00 E1 00 05 00 00 00 7D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E1 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "7E",
+     "frames": [
+      "5A 4E 00 E2 00 05 00 00 00 7E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E2 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "7F",
+     "frames": [
+      "5A 4E 00 E3 00 05 00 00 00 7F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E3 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    }
+   ]
+  },
+  {
+   "id": "full-sweep-2",
+   "title": "Full arrow sweep 2/2 (80–FF)",
+   "help": "Film the cluster (720p is fine). Each code shows 1.5 s, then a blank 0.5 s, so an unknown code shows blank instead of the previous arrow. Distance = 100 + code (e.g. 189 m = code 89 hex 0x59). About 256 s.",
+   "steps": [
+    {
+     "label": "80",
+     "frames": [
+      "5A 4E 00 E4 00 05 00 00 00 80 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E4 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "81",
+     "frames": [
+      "5A 4E 00 E5 00 05 00 00 00 81 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E5 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "82",
+     "frames": [
+      "5A 4E 00 E6 00 05 00 00 00 82 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E6 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "83",
+     "frames": [
+      "5A 4E 00 E7 00 05 00 00 00 83 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E7 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "84",
+     "frames": [
+      "5A 4E 00 E8 00 05 00 00 00 84 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E8 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "85",
+     "frames": [
+      "5A 4E 00 E9 00 05 00 00 00 85 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 E9 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "86",
+     "frames": [
+      "5A 4E 00 EA 00 05 00 00 00 86 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 EA 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "87",
+     "frames": [
+      "5A 4E 00 EB 00 05 00 00 00 87 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 EB 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "88",
+     "frames": [
+      "5A 4E 00 EC 00 05 00 00 00 88 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 EC 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "89",
+     "frames": [
+      "5A 4E 00 ED 00 05 00 00 00 89 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 ED 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "8A",
+     "frames": [
+      "5A 4E 00 EE 00 05 00 00 00 8A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 EE 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "8B",
+     "frames": [
+      "5A 4E 00 EF 00 05 00 00 00 8B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 EF 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "8C",
+     "frames": [
+      "5A 4E 00 F0 00 05 00 00 00 8C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F0 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "8D",
+     "frames": [
+      "5A 4E 00 F1 00 05 00 00 00 8D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F1 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "8E",
+     "frames": [
+      "5A 4E 00 F2 00 05 00 00 00 8E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F2 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "8F",
+     "frames": [
+      "5A 4E 00 F3 00 05 00 00 00 8F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F3 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "90",
+     "frames": [
+      "5A 4E 00 F4 00 05 00 00 00 90 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F4 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "91",
+     "frames": [
+      "5A 4E 00 F5 00 05 00 00 00 91 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F5 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "92",
+     "frames": [
+      "5A 4E 00 F6 00 05 00 00 00 92 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F6 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "93",
+     "frames": [
+      "5A 4E 00 F7 00 05 00 00 00 93 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F7 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "94",
+     "frames": [
+      "5A 4E 00 F8 00 05 00 00 00 94 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F8 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "95",
+     "frames": [
+      "5A 4E 00 F9 00 05 00 00 00 95 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 F9 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "96",
+     "frames": [
+      "5A 4E 00 FA 00 05 00 00 00 96 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 FA 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "97",
+     "frames": [
+      "5A 4E 00 FB 00 05 00 00 00 97 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 FB 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "98",
+     "frames": [
+      "5A 4E 00 FC 00 05 00 00 00 98 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 FC 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "99",
+     "frames": [
+      "5A 4E 00 FD 00 05 00 00 00 99 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 FD 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "9A",
+     "frames": [
+      "5A 4E 00 FE 00 05 00 00 00 9A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 FE 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "9B",
+     "frames": [
+      "5A 4E 00 FF 00 05 00 00 00 9B 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 00 FF 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "9C",
+     "frames": [
+      "5A 4E 01 00 00 05 00 00 00 9C 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 00 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "9D",
+     "frames": [
+      "5A 4E 01 01 00 05 00 00 00 9D 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 01 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "9E",
+     "frames": [
+      "5A 4E 01 02 00 05 00 00 00 9E 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 02 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "9F",
+     "frames": [
+      "5A 4E 01 03 00 05 00 00 00 9F 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 03 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A0",
+     "frames": [
+      "5A 4E 01 04 00 05 00 00 00 A0 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 04 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A1",
+     "frames": [
+      "5A 4E 01 05 00 05 00 00 00 A1 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 05 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A2",
+     "frames": [
+      "5A 4E 01 06 00 05 00 00 00 A2 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 06 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A3",
+     "frames": [
+      "5A 4E 01 07 00 05 00 00 00 A3 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 07 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A4",
+     "frames": [
+      "5A 4E 01 08 00 05 00 00 00 A4 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 08 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A5",
+     "frames": [
+      "5A 4E 01 09 00 05 00 00 00 A5 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 09 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A6",
+     "frames": [
+      "5A 4E 01 0A 00 05 00 00 00 A6 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 0A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A7",
+     "frames": [
+      "5A 4E 01 0B 00 05 00 00 00 A7 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 0B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A8",
+     "frames": [
+      "5A 4E 01 0C 00 05 00 00 00 A8 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 0C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "A9",
+     "frames": [
+      "5A 4E 01 0D 00 05 00 00 00 A9 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 0D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "AA",
+     "frames": [
+      "5A 4E 01 0E 00 05 00 00 00 AA 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 0E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "AB",
+     "frames": [
+      "5A 4E 01 0F 00 05 00 00 00 AB 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 0F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "AC",
+     "frames": [
+      "5A 4E 01 10 00 05 00 00 00 AC 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 10 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "AD",
+     "frames": [
+      "5A 4E 01 11 00 05 00 00 00 AD 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 11 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "AE",
+     "frames": [
+      "5A 4E 01 12 00 05 00 00 00 AE 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 12 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "AF",
+     "frames": [
+      "5A 4E 01 13 00 05 00 00 00 AF 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 13 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B0",
+     "frames": [
+      "5A 4E 01 14 00 05 00 00 00 B0 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 14 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B1",
+     "frames": [
+      "5A 4E 01 15 00 05 00 00 00 B1 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 15 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B2",
+     "frames": [
+      "5A 4E 01 16 00 05 00 00 00 B2 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 16 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B3",
+     "frames": [
+      "5A 4E 01 17 00 05 00 00 00 B3 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 17 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B4",
+     "frames": [
+      "5A 4E 01 18 00 05 00 00 00 B4 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 18 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B5",
+     "frames": [
+      "5A 4E 01 19 00 05 00 00 00 B5 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 19 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B6",
+     "frames": [
+      "5A 4E 01 1A 00 05 00 00 00 B6 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 1A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B7",
+     "frames": [
+      "5A 4E 01 1B 00 05 00 00 00 B7 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 1B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B8",
+     "frames": [
+      "5A 4E 01 1C 00 05 00 00 00 B8 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 1C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "B9",
+     "frames": [
+      "5A 4E 01 1D 00 05 00 00 00 B9 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 1D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "BA",
+     "frames": [
+      "5A 4E 01 1E 00 05 00 00 00 BA 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 1E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "BB",
+     "frames": [
+      "5A 4E 01 1F 00 05 00 00 00 BB 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 1F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "BC",
+     "frames": [
+      "5A 4E 01 20 00 05 00 00 00 BC 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 20 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "BD",
+     "frames": [
+      "5A 4E 01 21 00 05 00 00 00 BD 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 21 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "BE",
+     "frames": [
+      "5A 4E 01 22 00 05 00 00 00 BE 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 22 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "BF",
+     "frames": [
+      "5A 4E 01 23 00 05 00 00 00 BF 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 23 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C0",
+     "frames": [
+      "5A 4E 01 24 00 05 00 00 00 C0 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 24 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C1",
+     "frames": [
+      "5A 4E 01 25 00 05 00 00 00 C1 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 25 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C2",
+     "frames": [
+      "5A 4E 01 26 00 05 00 00 00 C2 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 26 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C3",
+     "frames": [
+      "5A 4E 01 27 00 05 00 00 00 C3 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 27 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C4",
+     "frames": [
+      "5A 4E 01 28 00 05 00 00 00 C4 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 28 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C5",
+     "frames": [
+      "5A 4E 01 29 00 05 00 00 00 C5 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 29 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C6",
+     "frames": [
+      "5A 4E 01 2A 00 05 00 00 00 C6 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 2A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C7",
+     "frames": [
+      "5A 4E 01 2B 00 05 00 00 00 C7 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 2B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C8",
+     "frames": [
+      "5A 4E 01 2C 00 05 00 00 00 C8 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 2C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "C9",
+     "frames": [
+      "5A 4E 01 2D 00 05 00 00 00 C9 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 2D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "CA",
+     "frames": [
+      "5A 4E 01 2E 00 05 00 00 00 CA 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 2E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "CB",
+     "frames": [
+      "5A 4E 01 2F 00 05 00 00 00 CB 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 2F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "CC",
+     "frames": [
+      "5A 4E 01 30 00 05 00 00 00 CC 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 30 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "CD",
+     "frames": [
+      "5A 4E 01 31 00 05 00 00 00 CD 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 31 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "CE",
+     "frames": [
+      "5A 4E 01 32 00 05 00 00 00 CE 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 32 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "CF",
+     "frames": [
+      "5A 4E 01 33 00 05 00 00 00 CF 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 33 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D0",
+     "frames": [
+      "5A 4E 01 34 00 05 00 00 00 D0 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 34 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D1",
+     "frames": [
+      "5A 4E 01 35 00 05 00 00 00 D1 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 35 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D2",
+     "frames": [
+      "5A 4E 01 36 00 05 00 00 00 D2 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 36 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D3",
+     "frames": [
+      "5A 4E 01 37 00 05 00 00 00 D3 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 37 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D4",
+     "frames": [
+      "5A 4E 01 38 00 05 00 00 00 D4 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 38 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D5",
+     "frames": [
+      "5A 4E 01 39 00 05 00 00 00 D5 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 39 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D6",
+     "frames": [
+      "5A 4E 01 3A 00 05 00 00 00 D6 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 3A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D7",
+     "frames": [
+      "5A 4E 01 3B 00 05 00 00 00 D7 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 3B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D8",
+     "frames": [
+      "5A 4E 01 3C 00 05 00 00 00 D8 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 3C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "D9",
+     "frames": [
+      "5A 4E 01 3D 00 05 00 00 00 D9 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 3D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "DA",
+     "frames": [
+      "5A 4E 01 3E 00 05 00 00 00 DA 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 3E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "DB",
+     "frames": [
+      "5A 4E 01 3F 00 05 00 00 00 DB 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 3F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "DC",
+     "frames": [
+      "5A 4E 01 40 00 05 00 00 00 DC 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 40 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "DD",
+     "frames": [
+      "5A 4E 01 41 00 05 00 00 00 DD 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 41 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "DE",
+     "frames": [
+      "5A 4E 01 42 00 05 00 00 00 DE 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 42 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "DF",
+     "frames": [
+      "5A 4E 01 43 00 05 00 00 00 DF 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 43 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E0",
+     "frames": [
+      "5A 4E 01 44 00 05 00 00 00 E0 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 44 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E1",
+     "frames": [
+      "5A 4E 01 45 00 05 00 00 00 E1 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 45 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E2",
+     "frames": [
+      "5A 4E 01 46 00 05 00 00 00 E2 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 46 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E3",
+     "frames": [
+      "5A 4E 01 47 00 05 00 00 00 E3 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 47 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E4",
+     "frames": [
+      "5A 4E 01 48 00 05 00 00 00 E4 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 48 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E5",
+     "frames": [
+      "5A 4E 01 49 00 05 00 00 00 E5 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 49 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E6",
+     "frames": [
+      "5A 4E 01 4A 00 05 00 00 00 E6 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 4A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E7",
+     "frames": [
+      "5A 4E 01 4B 00 05 00 00 00 E7 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 4B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E8",
+     "frames": [
+      "5A 4E 01 4C 00 05 00 00 00 E8 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 4C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "E9",
+     "frames": [
+      "5A 4E 01 4D 00 05 00 00 00 E9 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 4D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "EA",
+     "frames": [
+      "5A 4E 01 4E 00 05 00 00 00 EA 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 4E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "EB",
+     "frames": [
+      "5A 4E 01 4F 00 05 00 00 00 EB 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 4F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "EC",
+     "frames": [
+      "5A 4E 01 50 00 05 00 00 00 EC 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 50 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "ED",
+     "frames": [
+      "5A 4E 01 51 00 05 00 00 00 ED 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 51 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "EE",
+     "frames": [
+      "5A 4E 01 52 00 05 00 00 00 EE 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 52 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "EF",
+     "frames": [
+      "5A 4E 01 53 00 05 00 00 00 EF 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 53 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F0",
+     "frames": [
+      "5A 4E 01 54 00 05 00 00 00 F0 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 54 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F1",
+     "frames": [
+      "5A 4E 01 55 00 05 00 00 00 F1 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 55 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F2",
+     "frames": [
+      "5A 4E 01 56 00 05 00 00 00 F2 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 56 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F3",
+     "frames": [
+      "5A 4E 01 57 00 05 00 00 00 F3 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 57 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F4",
+     "frames": [
+      "5A 4E 01 58 00 05 00 00 00 F4 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 58 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F5",
+     "frames": [
+      "5A 4E 01 59 00 05 00 00 00 F5 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 59 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F6",
+     "frames": [
+      "5A 4E 01 5A 00 05 00 00 00 F6 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 5A 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F7",
+     "frames": [
+      "5A 4E 01 5B 00 05 00 00 00 F7 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 5B 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F8",
+     "frames": [
+      "5A 4E 01 5C 00 05 00 00 00 F8 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 5C 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "F9",
+     "frames": [
+      "5A 4E 01 5D 00 05 00 00 00 F9 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 5D 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "FA",
+     "frames": [
+      "5A 4E 01 5E 00 05 00 00 00 FA 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 5E 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "FB",
+     "frames": [
+      "5A 4E 01 5F 00 05 00 00 00 FB 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 5F 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "FC",
+     "frames": [
+      "5A 4E 01 60 00 05 00 00 00 FC 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 60 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "FD",
+     "frames": [
+      "5A 4E 01 61 00 05 00 00 00 FD 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 61 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "FE",
+     "frames": [
+      "5A 4E 01 62 00 05 00 00 00 FE 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 62 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    },
+    {
+     "label": "FF",
+     "frames": [
+      "5A 4E 01 63 00 05 00 00 00 FF 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "blank",
+     "frames": [
+      "5A 4E 01 63 00 05 00 00 00 1A 01 01 00 00 01 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 0.5
+    }
+   ]
   }
  ]
 }
