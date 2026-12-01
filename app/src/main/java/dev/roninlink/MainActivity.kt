@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -283,6 +284,7 @@ private fun RideTab() {
                     Spacer(Modifier.padding(4.dp))
                     Text("24-hour clock on cluster")
                 }
+                FeatureSwitches()
                 if (savedAddr != null) OutlinedButton(onClick = {
                     RideService.start(ctx, RideService.ACTION_DISCONNECT)
                     Prefs.forgetBike(ctx); savedName = null; savedAddr = null
@@ -290,6 +292,44 @@ private fun RideTab() {
             }
         }
     }
+}
+
+@Composable
+private fun FeatureSwitches() {
+    val ctx = LocalContext.current
+    var song by remember { mutableStateOf(Prefs.songOnCluster(ctx)) }
+    var spoken by remember { mutableStateOf(Prefs.spokenAlerts(ctx)) }
+    var street by remember { mutableStateOf(Prefs.streetFlash(ctx)) }
+    var reply by remember { mutableStateOf(Prefs.autoReply(ctx)) }
+    var replyText by remember { mutableStateOf(Prefs.autoReplyText(ctx)) }
+    val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        reply = AutoReply.hasPermissions(ctx); Prefs.setAutoReply(ctx, reply)
+    }
+    @Composable
+    fun Toggle(label: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = checked, onCheckedChange = onChange)
+            Spacer(Modifier.padding(4.dp))
+            Column {
+                Text(label)
+                Text(sub, fontSize = 12.sp, color = Color.Gray)
+            }
+        }
+    }
+    Toggle("Song title on cluster", "10 s when the track changes (not near a turn)", song) { song = it; Prefs.setSongOnCluster(ctx, it) }
+    Toggle("Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", spoken) { spoken = it; Prefs.setSpokenAlerts(ctx, it) }
+    if (spoken) OutlinedButton(onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
+    Toggle("Street name before turns (test)", "Shows the street ~300 m before a turn for 3 s; may cover the arrow briefly", street) {
+        street = it; Prefs.setStreetFlash(ctx, it)
+    }
+    Toggle("Auto-reply to missed calls while riding", "Sends an SMS once per caller per 30 min", reply) { on ->
+        if (on && !AutoReply.hasPermissions(ctx)) askSms.launch(AutoReply.PERMISSIONS)
+        else { reply = on; Prefs.setAutoReply(ctx, on) }
+    }
+    if (reply) OutlinedTextField(
+        replyText, { replyText = it.take(140); Prefs.setAutoReplyText(ctx, replyText) },
+        label = { Text("Auto-reply text") }, modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -497,6 +537,7 @@ private fun PlayTab() {
                             Text("${r.score}", color = Amber, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         Text("${r.distanceKm} km · ${r.minutes} min · avg ${r.avgMovingKmh} · top ${r.topSpeedKmh} km/h · max ${r.maxRpm} rpm", fontSize = 12.sp)
+                        r.breakdown?.let { b -> RideBreakdownView(b) }
                         r.kmPerL?.let { kmpl ->
                             Text(
                                 "%.1f km/l · %.0f ml fuel (₹%.0f) · %.0f ml idling".format(kmpl, r.fuelMl, r.fuelMl / 1000 * Prefs.petrolPrice(ctx), r.idleMl),
@@ -514,6 +555,37 @@ private fun PlayTab() {
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/** Gear and RPM bars, Urban/Rain split, altitude for one ride. */
+@Composable
+private fun RideBreakdownView(b: dev.roninlink.protocol.Breakdown) {
+    @Composable
+    fun Bars(labels: List<String>, secs: List<Int>) {
+        val total = secs.sum().coerceAtLeast(1)
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            labels.zip(secs).forEach { (l, v) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${v * 100 / total}%", fontSize = 10.sp, color = Color.Gray)
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxWidth().height((4 + 36 * v / total).dp)
+                            .background(Amber.copy(alpha = 0.3f + 0.7f * v / total)),
+                    )
+                    Text(l, fontSize = 10.sp)
+                }
+            }
+        }
+    }
+    Text("Gear use", fontSize = 11.sp, color = Color.Gray)
+    Bars(listOf("N", "1", "2", "3", "4", "5"), b.gearSec.take(6))
+    Text("RPM", fontSize = 11.sp, color = Color.Gray)
+    Bars(dev.roninlink.protocol.RideBreakdown.RPM_LABELS, b.rpmBandSec)
+    val modeTotal = (b.rainSec + b.urbanSec).coerceAtLeast(1)
+    Text(
+        "Urban ${b.urbanSec * 100 / modeTotal}% · Rain ${b.rainSec * 100 / modeTotal}% (${b.rainKm} km)" +
+            (if (b.minAltM != null) " · altitude ${b.minAltM}–${b.maxAltM} m, climb ≈${b.climbM} m" else ""),
+        fontSize = 12.sp,
+    )
 }
 
 // ---------------------------------------------------------------- Lab

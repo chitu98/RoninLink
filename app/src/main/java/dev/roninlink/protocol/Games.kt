@@ -9,6 +9,9 @@ data class Sample(
     val atMs: Long, val speedKmh: Int, val rpm: Int, val throttle: Int, val gear: Int?, val odometerKm: Double?,
     /** Latest 5A18 fuel counter (microlitres, wrapping), if known. */
     val fuelCounter: Int? = null,
+    /** Latest ride mode (5A11[17]) and air pressure (5A18[9..10]). */
+    val rainMode: Boolean? = null,
+    val baroHpa: Int? = null,
 )
 
 /**
@@ -121,10 +124,77 @@ data class RideSummary(
     /** Fuel used on the ride and the part burnt while stopped (ml). */
     val fuelMl: Double = 0.0,
     val idleMl: Double = 0.0,
+    /** Gear and RPM use, ride modes and altitude; null for rides saved before 0.10. */
+    val breakdown: Breakdown? = null,
 ) {
     val minutes get() = ((endMs - startMs) / 60_000).toInt()
     /** Ride mileage, km per litre; null when too little fuel was measured. */
     val kmPerL: Double? get() = if (fuelMl >= 20 && distanceKm > 0.5) distanceKm / (fuelMl / 1000.0) else null
+}
+
+/** Where a ride's time went: gears, RPM bands, ride modes, altitude. */
+data class Breakdown(
+    /** Seconds in neutral (0) and gears 1..6, moving or not. */
+    val gearSec: List<Int>,
+    /** Seconds with the engine running in each RPM band of [RideBreakdown.RPM_BANDS]. */
+    val rpmBandSec: List<Int>,
+    val rainSec: Int,
+    val urbanSec: Int,
+    val rainKm: Double,
+    /** Climb (sum of rises) and the altitude range, metres, from air pressure (1 hPa ≈ 8 m, so approximate). */
+    val climbM: Int,
+    val minAltM: Int?,
+    val maxAltM: Int?,
+)
+
+/** Builds a [Breakdown] from readings about one second apart. */
+class RideBreakdown {
+    companion object {
+        /** Upper limits of the RPM bands: <2000, 2000–3000, …, 6000+. */
+        val RPM_BANDS = listOf(2000, 3000, 4000, 5000, 6000, Int.MAX_VALUE)
+        val RPM_LABELS = listOf("<2k", "2–3k", "3–4k", "4–5k", "5–6k", "6k+")
+
+        /** Standard atmosphere: altitude in metres for a pressure in hPa. */
+        fun altitudeM(hpa: Double): Double = 44_330.0 * (1 - Math.pow(hpa / 1013.25, 0.1903))
+    }
+
+    private val gearMs = LongArray(7)
+    private val rpmMs = LongArray(RPM_BANDS.size)
+    private var rainMs = 0L; private var urbanMs = 0L; private var rainKm = 0.0
+    private var altEma: Double? = null
+    private var altRef: Double? = null
+    private var climb = 0.0
+    private var minAlt: Double? = null; private var maxAlt: Double? = null
+    private var prev: Sample? = null
+
+    fun feed(s: Sample) {
+        val p = prev
+        prev = s
+        s.baroHpa?.takeIf { it in 500..1100 }?.let { hpa ->
+            val alt = altitudeM(hpa.toDouble())
+            val ema = altEma?.let { it + 0.1 * (alt - it) } ?: alt
+            altEma = ema
+            minAlt = minOf(minAlt ?: ema, ema); maxAlt = maxOf(maxAlt ?: ema, ema)
+            val ref = altRef ?: ema
+            // count rises of at least 8 m (one hPa step) as climb; reset the reference on descents
+            if (ema - ref >= 8) { climb += ema - ref; altRef = ema } else if (ema < ref) altRef = ema else if (altRef == null) altRef = ema
+        }
+        if (p == null) return
+        val dt = (s.atMs - p.atMs).coerceIn(0, 3_000)
+        s.gear?.takeIf { it in 0..6 }?.let { gearMs[it] += dt }
+        if (s.rpm > 0) rpmMs[RPM_BANDS.indexOfFirst { s.rpm < it }.coerceAtLeast(0)] += dt
+        when (s.rainMode) {
+            true -> { rainMs += dt; rainKm += s.speedKmh * dt / 3_600_000.0 }
+            false -> urbanMs += dt
+            null -> {}
+        }
+    }
+
+    fun result() = Breakdown(
+        gearMs.map { (it / 1000).toInt() }, rpmMs.map { (it / 1000).toInt() },
+        (rainMs / 1000).toInt(), (urbanMs / 1000).toInt(), (rainKm * 10).roundToInt() / 10.0,
+        climb.roundToInt(), minAlt?.roundToInt(), maxAlt?.roundToInt(),
+    )
 }
 
 /**
@@ -169,6 +239,7 @@ class SmoothScore {
     private var fuelUl = 0.0; private var idleUl = 0.0
     private val fuelWindow = ArrayDeque<Triple<Long, Double, Double>>()   // (time, km from speed, fuel µl) for instant km/l
     var active = false; private set
+    private var breakdown = RideBreakdown()
 
     /** Feed a reading. Returns a finished ride when the bike has been stopped for 3 minutes. */
     fun feed(s: Sample): RideSummary? {
@@ -182,6 +253,7 @@ class SmoothScore {
             return null
         }
         lastOdo = s.odometerKm ?: lastOdo
+        breakdown.feed(s)
         top = max(top, s.speedKmh); maxRpm = max(maxRpm, s.rpm)
         if (s.speedKmh > 0) lastMovingMs = s.atMs
 
@@ -233,7 +305,7 @@ class SmoothScore {
         val km = km()
         val avg = if (movingMs > 0) (movingDistKmFromSpeed / (movingMs / 3_600_000.0)).roundToInt() else 0
         val r = RideSummary(startMs, endMs, (km * 10).roundToInt() / 10.0, top, avg, maxRpm, brakes, accels, jerks,
-            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km), fuelUl / 1000.0, idleUl / 1000.0)
+            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km), fuelUl / 1000.0, idleUl / 1000.0, breakdown.result())
         reset()
         return r
     }
@@ -259,5 +331,6 @@ class SmoothScore {
         top = 0; maxRpm = 0; brakes = 0; accels = 0; jerks = 0; overRevMs = 0; lugMs = 0; movingMs = 0; movingDistKmFromSpeed = 0.0
         lastBrakeAt = Long.MIN_VALUE / 2; lastAccelAt = Long.MIN_VALUE / 2; lastJerkAt = Long.MIN_VALUE / 2
         lastCounter = null; fuelUl = 0.0; idleUl = 0.0; fuelWindow.clear()
+        breakdown = RideBreakdown()
     }
 }

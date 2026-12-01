@@ -61,6 +61,18 @@ object Prefs {
         p(c).edit().putString("chainDoneAt", odo.toString()).putString("chainHistory", h).apply()
     }
 
+    // Next-build features (0.10)
+    fun songOnCluster(c: Context) = p(c).getBoolean("songOnCluster", true)
+    fun setSongOnCluster(c: Context, v: Boolean) = p(c).edit().putBoolean("songOnCluster", v).apply()
+    fun spokenAlerts(c: Context) = p(c).getBoolean("spokenAlerts", true)
+    fun setSpokenAlerts(c: Context, v: Boolean) = p(c).edit().putBoolean("spokenAlerts", v).apply()
+    fun streetFlash(c: Context) = p(c).getBoolean("streetFlash", false)
+    fun setStreetFlash(c: Context, v: Boolean) = p(c).edit().putBoolean("streetFlash", v).apply()
+    fun autoReply(c: Context) = p(c).getBoolean("autoReply", false)
+    fun setAutoReply(c: Context, v: Boolean) = p(c).edit().putBoolean("autoReply", v).apply()
+    fun autoReplyText(c: Context): String = p(c).getString("autoReplyText", "Riding right now, will call you back soon. (auto-reply)")!!
+    fun setAutoReplyText(c: Context, v: String) = p(c).edit().putString("autoReplyText", v).apply()
+
     fun verbose(c: Context): Boolean = p(c).getBoolean("verbose", false)
     fun setVerbose(c: Context, v: Boolean) = p(c).edit().putBoolean("verbose", v).apply()
 

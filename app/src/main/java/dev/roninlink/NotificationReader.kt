@@ -38,6 +38,7 @@ class NotificationReader : NotificationListenerService() {
                 n.category == Notification.CATEGORY_MESSAGE && !s.isOngoing -> unread++
             }
         }
+        if (missed > RideHub.phoneMissed.value) RideService.instance?.onMissedCall()
         if (missed != RideHub.phoneMissed.value || unread != RideHub.phoneUnread.value) {
             RideHub.phoneMissed.value = missed
             RideHub.phoneUnread.value = unread
@@ -46,8 +47,21 @@ class NotificationReader : NotificationListenerService() {
         }
     }
 
+    private var lastTrack: String? = null
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != MapsParser.MAPS_PACKAGE) recount()
+        // music: a media-style notification (has a media session); flash the title when it changes
+        sbn.notification?.let { n ->
+            if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || n.category == Notification.CATEGORY_TRANSPORT) {
+                val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+                val artist = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                if (!title.isNullOrBlank() && title != lastTrack) {
+                    lastTrack = title
+                    RideService.instance?.onTrack(title, artist)
+                }
+            }
+        }
         val n = sbn.notification ?: return
         val x = n.extras
         val title = x.getCharSequence(Notification.EXTRA_TITLE)?.toString()

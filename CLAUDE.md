@@ -7,7 +7,7 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.9.1" name in both `app/build.gradle.kts` and
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.10.0" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
 * **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
   (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
@@ -36,6 +36,12 @@ names), message line `5B 4C`.
 Swipe between tabs (HorizontalPager), chain reminder (odometer, 250 km default; cluster `CLEAN CHAIN` / `CHAIN 20KM`
 at connect + phone notification with Done), fuel and mileage from `5A18[16..17]` (per ride, instant, idle, ₹ cost),
 English-only caller names, starred saved bike with clear connection status, auto-connect when the app opens.
+## Done in 0.9.1 / 0.10.0
+0.9.1: keep-alive (status write whenever 3 s pass without a write), watchdog on identical repeats, hide icons
+(battery nibble 6), ride mode shown. 0.10.0: nav sends only 5A4E (on change + every 2 s, no 5B4F), ride breakdown
+(gear, RPM bands, Urban/Rain, altitude/climb from pressure), song title flash, spoken health alerts (TTS),
+auto-reply SMS (opt-in, READ_CALL_LOG + SEND_SMS), scrolling welcome, street-name flash (opt-in test).
+
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:
 * From the snoop log: cluster brightness, i-button enable/events (call accept/reject, voice assistant, favourites

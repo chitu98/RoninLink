@@ -16,7 +16,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.roninlink.protocol.ClusterSlots
+import dev.roninlink.protocol.HealthAlerts
 import dev.roninlink.protocol.Maintenance
+import dev.roninlink.protocol.NavState
+import dev.roninlink.protocol.StreetText
 import dev.roninlink.protocol.MapsParser
 import dev.roninlink.protocol.RevMatch
 import dev.roninlink.protocol.RideSummary
@@ -45,6 +48,8 @@ class RideService : Service() {
         const val ACTION_SHARE = "share"
         const val ACTION_CHAIN_DONE = "chainDone"
         private const val KEEPALIVE_MS = 3_000L
+        /** Characters the message line shows ("HELLO RONIN" fitted, 30 Nov 2026). */
+        private const val MESSAGE_WIDTH = 11
         private const val CHAIN_NOTIF_ID = 2
         const val EXTRA_ADDRESS = "address"
         private const val CHANNEL = "ride"
@@ -67,6 +72,15 @@ class RideService : Service() {
     private var revJob: Job? = null
     private var revGame: RevMatch? = null
     private val smooth = SmoothScore()
+    private val health = HealthAlerts()
+    private val speaker by lazy { Speaker(this) }
+
+    /** An alert: spoken in the helmet (if on), shown on the cluster and logged. */
+    fun alert(spoken: String, cluster: String, log: String) {
+        RideHub.log(log)
+        if (Prefs.spokenAlerts(this)) speaker.say(spoken)
+        flashText(cluster, seconds = 6)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -131,7 +145,10 @@ class RideService : Service() {
         val text = st.clusterText() ?: return
         delay(3_000)                      // after the rider greeting
         repeat(4) { send(RoninTx.message(text)); delay(1_500) }
-        if (st.due) notifyChainDue(st.sinceKm)
+        if (st.due) {
+            notifyChainDue(st.sinceKm)
+            if (Prefs.spokenAlerts(this)) speaker.say("Chain cleaning is due. %.0f kilometres since the last clean.".format(st.sinceKm))
+        }
     }
 
     private fun notifyChainDue(sinceKm: Double) {
@@ -185,7 +202,12 @@ class RideService : Service() {
             lastLink = l
             if (l != Link.READY || t.lastSpeedFrameAt == 0L || t.lastSpeedFrameAt == lastAt) return@collect
             lastAt = t.lastSpeedFrameAt
-            val sample = Sample(t.lastSpeedFrameAt, t.speedKmh ?: 0, t.rpm ?: 0, t.throttleRaw ?: 0, t.gear, t.odometerKm, t.fuelCounter)
+            val sample = Sample(
+                t.lastSpeedFrameAt, t.speedKmh ?: 0, t.rpm ?: 0, t.throttleRaw ?: 0, t.gear, t.odometerKm, t.fuelCounter,
+                t.rainMode, t.baroHpa,
+            )
+            if ((t.speedKmh ?: 0) > 0) RideHub.lastMovingAt = t.lastSpeedFrameAt
+            for (k in health.check(t, t.lastSpeedFrameAt)) alert(k.spoken, k.cluster, "HEALTH ${k.name}")
             smooth.feed(sample)?.let { saveRide(it) }
             RideHub.smoothLive.value = smooth.liveScore()
             RideHub.fuelLive.value = smooth.liveFuel()
@@ -253,6 +275,14 @@ class RideService : Service() {
         RideHub.log("GAME rev match stopped")
     }
 
+    /** A call was missed (from the notification reader): auto-reply if riding and switched on. */
+    fun onMissedCall() {
+        if (!Prefs.autoReply(this)) return
+        val riding = System.currentTimeMillis() - RideHub.lastMovingAt < 120_000
+        if (!riding) { RideHub.log("AUTOREPLY skipped: not riding"); return }
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { AutoReply.replyToLatestMissed(this@RideService) }
+    }
+
     override fun onDestroy() {
         endRide("app stopped")
         instance = null
@@ -270,7 +300,11 @@ class RideService : Service() {
         statusJob?.cancel()
         statusJob = scope.launch {
             val name = Prefs.riderName(this@RideService)
-            if (name.isNotBlank()) repeat(3) { send(RoninTx.riderName(name)); delay(400) }
+            if (name.isNotBlank()) {
+                val steps = RoninTx.marquee(name, RoninTx.CALLER_WIDTH)
+                if (steps.size == 1) repeat(3) { send(RoninTx.riderName(name)); delay(400) }
+                else steps.forEachIndexed { i, w -> send(RoninTx.riderName(w)); delay(if (i == 0) 1500L else 350L) }
+            }
             delay(400)
             // The bike's Bluetooth freezes 9-10 s after the phone's last write (13 of 13 cases, 1 Dec 2026), so never
             // let 3 s pass without one. The status frame doubles as the keep-alive and keeps the clock right.
@@ -390,6 +424,35 @@ class RideService : Service() {
         }
     }
 
+    private var flashJob: Job? = null
+
+    /** Show [text] on the message line for [seconds], scrolling if it is longer than the line. */
+    fun flashText(text: String, seconds: Int = 10) {
+        if (RideHub.link.value != Link.READY) return
+        if (callerJob?.isActive == true) return                 // the caller has the line
+        flashJob?.cancel()
+        val steps = RoninTx.marquee(text, MESSAGE_WIDTH)
+        flashJob = scope.launch {
+            val end = System.currentTimeMillis() + seconds * 1000L
+            while (isActive && System.currentTimeMillis() < end) {
+                steps.forEachIndexed { i, window ->
+                    send(RoninTx.message(window))
+                    delay(if (steps.size == 1) 1000L else if (i == 0) 1500L else if (i == steps.lastIndex) 1000L else 350L)
+                }
+            }
+        }
+    }
+
+    /** Song changed (from the music app's notification). */
+    fun onTrack(title: String, artist: String?) {
+        if (!Prefs.songOnCluster(this)) return
+        val n = RideHub.nav.value
+        if (n != null && (n.distanceM ?: 0) < 300) return       // never cover the arrow close to a turn
+        val text = RoninTx.englishOnly(title).ifBlank { return }
+        RideHub.log("SONG $text")
+        flashText(text, seconds = 10)
+    }
+
     fun callEnded() {
         if (callerJob?.isActive == true) RideHub.log("CALLER ended")
         callerJob?.cancel()
@@ -409,9 +472,31 @@ class RideService : Service() {
                 val bars = ClusterSlots.countdownBars(n.distanceM)
                 if (bars != lastBars) { lastBars = bars; sendStatus() }
             }
-            val code = TurnCodes.of(n.maneuver)
-            send(RoninTx.nav(n.wireDistance(), n.etaMin ?: 0, code, n.stage()), needsChecksum = true)
-            sendNavText(MapsParser.clusterText(n))
+            // Only the arrow frame: the Ronin has no turn-text area, and 4 acknowledged writes/s made the bike pause its
+            // speed data for 7-12 s at a time (1 Dec 2026). Send on change, and repeat every 2 s.
+            val frame = RoninTx.nav(n.wireDistance(), n.etaMin ?: 0, TurnCodes.of(n.maneuver), n.stage())
+            val now = System.currentTimeMillis()
+            if (!frame.contentEquals(lastNavFrame) || now - lastNavSentAt >= 2_000) {
+                send(frame, needsChecksum = true); lastNavFrame = frame; lastNavSentAt = now
+            }
+            maybeFlashStreet(n)
+        }
+    }
+
+    private var lastNavFrame: ByteArray? = null
+    private var lastNavSentAt = 0L
+    private var flashedFor: String? = null
+
+    /** Optional: show the street briefly on the text line ~300 m before a turn (once per turn). */
+    private fun maybeFlashStreet(n: NavState) {
+        if (!Prefs.streetFlash(this) || n.street.isBlank()) return
+        val d = n.distanceM ?: return
+        val key = "${n.maneuver}|${n.street}"
+        if (d in 120..320 && key != flashedFor) {
+            flashedFor = key
+            val text = StreetText.short(n.street)
+            RideHub.log("FLASH street $text")
+            flashText(text, seconds = 3)
         }
     }
 

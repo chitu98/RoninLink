@@ -42,6 +42,9 @@ object RideHub {
     val phoneMissed = MutableStateFlow(0)
     val phoneUnread = MutableStateFlow(0)
 
+    /** When the bike last reported speed > 0 (for "riding" decisions such as auto-reply). */
+    @Volatile var lastMovingAt = 0L
+
     /** Fuel used on the current ride (from the bike's fuel counter). */
     val fuelLive = MutableStateFlow<dev.roninlink.protocol.SmoothScore.LiveFuel?>(null)
 

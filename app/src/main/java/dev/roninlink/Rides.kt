@@ -1,6 +1,7 @@
 package dev.roninlink
 
 import android.content.Context
+import dev.roninlink.protocol.Breakdown
 import dev.roninlink.protocol.RideSummary
 import org.json.JSONObject
 import java.io.File
@@ -16,6 +17,14 @@ object Rides {
             .put("brakes", r.harshBrakes).put("accels", r.harshAccels).put("jerks", r.throttleJerks)
             .put("overRev", r.overRevSec).put("lugging", r.luggingSec).put("score", r.score)
             .put("fuelMl", r.fuelMl).put("idleMl", r.idleMl)
+            .apply {
+                r.breakdown?.let { b ->
+                    put("breakdown", JSONObject()
+                        .put("gear", org.json.JSONArray(b.gearSec)).put("rpm", org.json.JSONArray(b.rpmBandSec))
+                        .put("rainSec", b.rainSec).put("urbanSec", b.urbanSec).put("rainKm", b.rainKm)
+                        .put("climb", b.climbM).put("minAlt", b.minAltM ?: JSONObject.NULL).put("maxAlt", b.maxAltM ?: JSONObject.NULL))
+                }
+            }
         runCatching { file(c).appendText(j.toString() + "\n") }
     }
 
@@ -28,6 +37,14 @@ object Rides {
                     j.getInt("maxRpm"), j.getInt("brakes"), j.getInt("accels"), j.getInt("jerks"),
                     j.getInt("overRev"), j.getInt("lugging"), j.getInt("score"),
                     j.optDouble("fuelMl", 0.0), j.optDouble("idleMl", 0.0),
+                    j.optJSONObject("breakdown")?.let { b ->
+                        fun ints(name: String) = b.optJSONArray(name)?.let { a -> List(a.length()) { a.optInt(it) } } ?: emptyList()
+                        Breakdown(
+                            ints("gear"), ints("rpm"), b.optInt("rainSec"), b.optInt("urbanSec"), b.optDouble("rainKm", 0.0),
+                            b.optInt("climb"), if (b.isNull("minAlt")) null else b.optInt("minAlt"),
+                            if (b.isNull("maxAlt")) null else b.optInt("maxAlt"),
+                        )
+                    },
                 )
             }.getOrNull()
         }

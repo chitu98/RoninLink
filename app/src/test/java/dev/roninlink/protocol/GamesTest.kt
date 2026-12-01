@@ -71,4 +71,37 @@ class GamesTest {
         val r = sc.finish()!!
         assertEquals(39.3, r.kmPerL!!, 0.5)
     }
+
+    @Test fun rideBreakdown() {
+        val b = RideBreakdown()
+        var t = 0L
+        // 60 s in 3rd at 3500 rpm, Urban, climbing 905 -> 903 hPa; then 30 s in 4th at 4500 rpm, Rain
+        repeat(60) { i -> b.feed(s(t, speed = 30, rpm = 3500, gear = 3).copy(rainMode = false, baroHpa = if (i < 30) 905 else 903)); t += 1000 }
+        repeat(30) { b.feed(s(t, speed = 36, rpm = 4500, gear = 4).copy(rainMode = true, baroHpa = 903)); t += 1000 }
+        val r = b.result()
+        assertEquals(59, r.gearSec[3]); assertEquals(30, r.gearSec[4])   // n readings = n-1 gaps
+        assertEquals(59, r.rpmBandSec[2]); assertEquals(30, r.rpmBandSec[3])
+        assertEquals(30, r.rainSec); assertEquals(0.3, r.rainKm, 0.05)
+        assertTrue(r.climbM in 10..20)          // 2 hPa ≈ 17 m, smoothed
+        assertEquals(942.0, RideBreakdown.altitudeM(905.0), 2.0)   // Bangalore is ~920 m
+    }
+
+    @Test fun healthAlertsFireOnce() {
+        val a = HealthAlerts()
+        assertEquals(listOf(HealthAlerts.Kind.LOW_FUEL), a.check(Telemetry(fuelRaw = 1), 0))
+        assertTrue(a.check(Telemetry(fuelRaw = 1), 1000).isEmpty())
+        assertTrue(a.check(Telemetry(fuelRaw = 4), 2000).isEmpty())
+        assertEquals(listOf(HealthAlerts.Kind.LOW_FUEL), a.check(Telemetry(fuelRaw = 0), 3000))
+        // running at 3000 rpm with 12.4 V for over 30 s: not charging
+        assertTrue(a.check(Telemetry(rpm = 3000, batteryV = 12.4), 10_000).isEmpty())
+        assertEquals(listOf(HealthAlerts.Kind.NOT_CHARGING), a.check(Telemetry(rpm = 3000, batteryV = 12.4), 41_000))
+    }
+
+    @Test fun streetNamesShortened() {
+        assertEquals("BRIGADE RD", StreetText.short("Brigade Rd"))
+        assertEquals("RESIDENCY R", StreetText.short("Residency Road").let { it })
+        assertEquals("100 FEET RD", StreetText.short("100 Feet Road"))
+        assertEquals("5 CRS", StreetText.short("5th Cross"))
+        assertEquals("BRIGADE RD", StreetText.short("Brigade Rd (on the left)"))
+    }
 }
