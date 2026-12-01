@@ -44,6 +44,16 @@ Agreed with the rider on 1 Dec 2026:
   barometric pressure; health alerts (low fuel, low battery voltage, service/chain due) as notifications and spoken
   through the helmet intercom (TTS); auto-reply SMS to calls missed while riding (opt-in); scrolling welcome message.
 * Intercom media-button fallback for the menu if the i-button cannot be enabled.
+* Fixes from the 1 Dec 16:06 live session:
+  - While nav frames are sent (5A4E + 5B4F every 500 ms, 4 acknowledged writes/s) the bike drops its 5A10 speed
+    frames for 7–12 s every 20–30 s (23 gaps on the 1 Dec ride). Drop 5B4F (no text area on the Ronin) and send 5A4E
+    on change plus a 1–2 s keep-alive.
+  - Freeze ~10 s after nav frames stop reproduced (16:08:31 -> 16:08:41, one 5A18 frame repeated 4/s); watchdog
+    reconnected in <1 s. Find the proper "navigation ended" frame in the TVS Connect snoop log.
+  - Watchdog: a real freeze = the same frame repeated; normal nav gaps keep other frame types varying. Require both,
+    so 12 s nav gaps do not cause needless reconnects.
+  - Arrow sweep notes 0x21–0x50: ~0x28 ship/boat icon, ~0x2B–0x2C emoji/alert-like, icons again ~0x47–0x48, many
+    missing ~0x4A. Codes 0x00–0x20 ran before the live log started; need the diagnostics zip or a video to map them.
 Rider declined: last parked location, document vault / DigiLocker, service booking, tour planner.
 Later, own build: crash alert. Not wanted now: papers reminders, expense log, ride sharing, rain check.
 
