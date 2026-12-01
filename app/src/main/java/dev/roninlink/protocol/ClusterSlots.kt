@@ -1,0 +1,59 @@
+package dev.roninlink.protocol
+
+import kotlin.math.roundToInt
+
+/**
+ * The Ronin's phone panel has two 2-digit number displays (next to the missed-call and message icons) and two bar
+ * icons (signal, battery). They are driven by the status frame 5B 4A. This decides what goes in them.
+ * Which status byte feeds which number display is found with [PROBE]: one frame puts a different number in each
+ * candidate byte, and the rider reads which number appears where.
+ */
+object ClusterSlots {
+    /** What a number display shows. */
+    enum class Source(val label: String) {
+        OFF("Off (0)"),
+        PHONE("Phone count"),
+        SMOOTH("Smooth score"),
+        ENGINE_C("Engine °C"),
+        FUEL("Fuel bars"),
+        BIKE_VOLTS("Bike battery V×10"),
+    }
+
+    enum class SignalSource(val label: String) { PHONE("Phone signal"), COUNTDOWN("Turn countdown"), EMPTY("Empty (0)") }
+    enum class BatterySource(val label: String) { PHONE("Phone battery"), BIKE("Bike battery"), EMPTY("Empty (0)") }
+
+    /** Candidate status bytes (frame index) and the number each gets during the probe. */
+    val PROBE: Map<Int, Int> = linkedMapOf(3 to 11, 10 to 22, 15 to 33, 5 to 44)
+
+    /** Frame byte for a number read on the cluster during the probe, or null. */
+    fun byteForProbeNumber(n: Int): Int? = PROBE.entries.firstOrNull { it.value == n }?.key
+
+    fun value(src: Source, phoneCount: Int, smooth: Int?, t: Telemetry): Int = when (src) {
+        Source.OFF -> 0
+        Source.PHONE -> phoneCount
+        Source.SMOOTH -> smooth ?: 0
+        Source.ENGINE_C -> t.engineC ?: 0
+        Source.FUEL -> t.fuelRaw ?: 0
+        Source.BIKE_VOLTS -> t.batteryV?.let { (it * 10).roundToInt() } ?: 0
+    }.coerceIn(0, 99)
+
+    /** Signal bars as a turn countdown: 4 far away, 0 at the turn; null = not navigating. */
+    fun countdownBars(distanceM: Int?): Int? = when {
+        distanceM == null -> null
+        distanceM > 400 -> 4
+        distanceM > 200 -> 3
+        distanceM > 100 -> 2
+        distanceM > 50 -> 1
+        else -> 0
+    }
+
+    /** Bike battery as 0..4 bars: 14.0+ charging, 12.6+ full, 12.3+, 12.0+, below. */
+    fun bikeBatteryLevel(v: Double?): Int = when {
+        v == null -> 0
+        v >= 14.0 -> 4
+        v >= 12.6 -> 3
+        v >= 12.3 -> 2
+        v >= 12.0 -> 1
+        else -> 0
+    }
+}

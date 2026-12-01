@@ -87,4 +87,14 @@ class ProtocolTest {
         val left = MapsParser.parse("300 m · Turn left onto 1st Main Rd", null, null, now)!!
         assertEquals(Maneuver.LEFT, MapsParser.parse("250 m · 1st Main Rd", null, null, now, previous = left)!!.maneuver)
     }
+
+    @Test fun clusterSlots() {
+        val cal = Calendar.getInstance().apply { set(2026, 11, 1, 11, 15, 0) }
+        val f = RoninTx.status(cal, extra = ClusterSlots.PROBE)
+        assertEquals(11, f[3].toInt()); assertEquals(22, f[10].toInt()); assertEquals(33, f[15].toInt()); assertEquals(44, f[5].toInt())
+        assertEquals(10, ClusterSlots.byteForProbeNumber(22))
+        assertEquals(3, ClusterSlots.countdownBars(350)); assertEquals(0, ClusterSlots.countdownBars(40))
+        assertEquals(4, ClusterSlots.bikeBatteryLevel(14.4)); assertEquals(3, ClusterSlots.bikeBatteryLevel(12.6))
+        assertEquals(99, ClusterSlots.value(ClusterSlots.Source.ENGINE_C, 0, null, Telemetry(engineC = 120)))
+    }
 }

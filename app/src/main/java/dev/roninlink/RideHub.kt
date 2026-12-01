@@ -37,6 +37,11 @@ object RideHub {
     /** Status frame [16]: tell the bike a voice assistant is available (i-button experiment). */
     val voiceFlag = MutableStateFlow(false)
 
+    /** Cluster: probe running (status frame carries ClusterSlots.PROBE), phone counts for the number displays. */
+    val probing = MutableStateFlow(false)
+    val phoneMissed = MutableStateFlow(0)
+    val phoneUnread = MutableStateFlow(0)
+
     /** Games. */
     val rev = MutableStateFlow<dev.roninlink.protocol.RevMatch.State?>(null)
     val smoothLive = MutableStateFlow<Int?>(null)

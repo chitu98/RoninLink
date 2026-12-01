@@ -57,6 +57,11 @@ Confirmed on the bike (30 Nov 2026, RoninLink 0.2 Lab):
 * `5B 4F` turn text, scrambled + checksum: **not shown** (variants being tested).
 * `5B 4A` status / clock, scrambled, no checksum: **cluster clock set correctly** (12 h phone). Byte [3] = 120 lit the
   missed-call and message icons (1 Dec 2026); keep it 0.
+* Rider's photo (1 Dec 2026, 11:15): the phone panel shows, top row, a missed-call number (`50`), a message number
+  (`99`), signal bars and a battery icon; bottom row the turn arrow, distance (`350m`) and `ETA-11:20 AM`. The cluster
+  turns the ETA minutes of `5A 4E` into an arrival time on its own clock. **There is no turn-text area**, so `5B 4F`
+  turn text is not shown on the Ronin. The two numbers were lit by status byte [3] = 120; which byte feeds which number
+  is found with the app's Cluster tab test (candidates [3], [5], [10], [15] get 11/44/22/33).
 * After navigation ended (1 Dec 2026, riding) the bike's Bluetooth froze: it repeated one `5A 11` frame 4×/s with no
   `5A 10` for 90 s, then dropped the link (status 8). The app now reconnects after 10 s without speed frames.
 * `5B 52` rider name, scrambled, no checksum: **shown**.

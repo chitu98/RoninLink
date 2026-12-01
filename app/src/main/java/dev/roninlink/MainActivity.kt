@@ -117,14 +117,15 @@ private fun RoninApp() {
     var tab by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabRow(selectedTabIndex = tab) {
-            listOf("Ride", "Play", "Lab", "Log").forEachIndexed { i, t ->
+            listOf("Ride", "Cluster", "Play", "Lab", "Log").forEachIndexed { i, t ->
                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
             }
         }
         when (tab) {
             0 -> RideTab()
-            1 -> PlayTab()
-            2 -> LabTab()
+            1 -> ClusterTab()
+            2 -> PlayTab()
+            3 -> LabTab()
             else -> LogTab()
         }
     }

@@ -7,7 +7,7 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.7.3" name in both `app/build.gradle.kts` and
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.8.0" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
 * **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
   (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
@@ -21,7 +21,9 @@ Reading: all of `5A 10/11/18/19` as in PROTOCOL.md. Writing (XOR 0xEB on bytes 2
 names), message line `5B 4C`.
 
 ## Open work (in order)
-1. **Turn text** `5B 4F` never shows. Lab "Turn text test" A–H tries 8 ways; H sends it as a `5B 4C` message. Waiting for results.
+1. **Number displays**: the phone panel has two 0–99 numbers (missed calls, messages). Cluster tab → tap one → 30 s
+   probe finds their status bytes; then the rider picks what they show (phone counts, Smooth score, engine °C, …).
+   Turn text `5B 4F`: the Ronin has no text area in the nav panel (photo, 1 Dec), so it is closed.
 2. **i-button**: 1 Dec test (stopped, idle): no switch byte changed and no 5B frame came. Next: status `[16]`
    voice-assistant flag on (Lab switch) and repeat. Lab "Button finder" logs every change of `5A10[11-13]`, `5A11`,
    `5A12` and any 5B frame. Then: call accept/reject

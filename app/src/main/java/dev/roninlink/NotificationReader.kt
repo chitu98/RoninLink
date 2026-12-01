@@ -1,6 +1,7 @@
 package dev.roninlink
 
 import android.app.Notification
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.roninlink.protocol.MapsParser
@@ -17,7 +18,35 @@ class NotificationReader : NotificationListenerService() {
         RideHub.log("NOTIF listener connected")
     }
 
+    /**
+     * Counts for the cluster's number displays: missed calls (dialer notifications, "3 missed calls" counts as 3)
+     * and unread messages (message notifications, one per conversation). Sends a status update when they change.
+     */
+    private fun recount() {
+        val all = runCatching { activeNotifications }.getOrNull() ?: return
+        var missed = 0
+        var unread = 0
+        for (s in all) {
+            val n = s.notification ?: continue
+            if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) continue
+            val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+            val isMissed = (Build.VERSION.SDK_INT >= 29 && n.category == Notification.CATEGORY_MISSED_CALL) ||
+                title.contains("missed call", ignoreCase = true)
+            when {
+                isMissed -> missed += Regex("(\\d+)\\s+missed", RegexOption.IGNORE_CASE).find(title)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+                n.category == Notification.CATEGORY_MESSAGE && !s.isOngoing -> unread++
+            }
+        }
+        if (missed != RideHub.phoneMissed.value || unread != RideHub.phoneUnread.value) {
+            RideHub.phoneMissed.value = missed
+            RideHub.phoneUnread.value = unread
+            RideHub.log("COUNTS missed=$missed unread=$unread")
+            RideService.instance?.sendStatus()
+        }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName != MapsParser.MAPS_PACKAGE) recount()
         val n = sbn.notification ?: return
         val x = n.extras
         val title = x.getCharSequence(Notification.EXTRA_TITLE)?.toString()
@@ -79,6 +108,7 @@ class NotificationReader : NotificationListenerService() {
     }.getOrElse { "err" }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.packageName != MapsParser.MAPS_PACKAGE) recount()
         if (sbn.key == mapsKey) {
             mapsKey = null
             lastMapsLine = null

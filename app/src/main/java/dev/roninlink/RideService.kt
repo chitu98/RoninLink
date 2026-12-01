@@ -15,6 +15,7 @@ import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import dev.roninlink.protocol.ClusterSlots
 import dev.roninlink.protocol.MapsParser
 import dev.roninlink.protocol.RevMatch
 import dev.roninlink.protocol.RideSummary
@@ -40,6 +41,7 @@ class RideService : Service() {
         const val ACTION_CONNECT = "connect"
         const val ACTION_DISCONNECT = "disconnect"
         const val ACTION_STOP = "stop"
+        const val ACTION_SHARE = "share"
         const val EXTRA_ADDRESS = "address"
         private const val CHANNEL = "ride"
         private const val NOTIF_ID = 1
@@ -76,7 +78,7 @@ class RideService : Service() {
         scope.launch { stallWatch() }
         RideHub.rides.value = Rides.load(this)
         scope.launch {
-            combine(RideHub.link, RideHub.nav) { l, n -> l to n }.collect { (l, n) ->
+            combine(RideHub.link, RideHub.nav, LiveShare.status) { l, n, sh -> Triple(l, n, sh.on) }.collect { (l, n, sharing) ->
                 val line = when (l) {
                     Link.READY -> n?.let { "${it.maneuver.label} in ${it.distanceM ?: 0} m" } ?: "Connected to bike"
                     Link.CONNECTED, Link.CONNECTING -> "Connecting to bike"
@@ -84,7 +86,7 @@ class RideService : Service() {
                     Link.SCANNING -> "Scanning"
                     Link.IDLE -> "Idle"
                 }
-                notifyText(line)
+                notifyText(line + if (sharing) " · live log on" else "")
             }
         }
     }
@@ -98,6 +100,7 @@ class RideService : Service() {
             }
             ACTION_DISCONNECT -> ble.disconnect()
             ACTION_STOP -> { ble.disconnect(); stopSelf() }
+            ACTION_SHARE -> if (LiveShare.status.value.on) LiveShare.stop(this) else LiveShare.start(this)
             null -> Prefs.address(this)?.let { ble.connect(it) }   // restarted by the system
         }
         return START_STICKY
@@ -216,7 +219,7 @@ class RideService : Service() {
             delay(400)
             while (isActive) {
                 sendStatus()
-                delay(60_000)        // keep the clock right
+                delay(statusIntervalMs())        // keep the clock (and live number displays) current
             }
         }
     }
@@ -224,12 +227,63 @@ class RideService : Service() {
     fun sendStatus(force24h: Boolean? = null) {
         val use24 = force24h ?: Prefs.use24h(this, DateFormat.is24HourFormat(this))
         val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        val batt = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: 100
+        val phoneBatt = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: 100
+        val t = RideHub.telemetry.value
+        val battLevel = when (Prefs.batterySource(this)) {
+            ClusterSlots.BatterySource.PHONE -> when {
+                phoneBatt <= 20 -> 0; phoneBatt <= 40 -> 1; phoneBatt <= 60 -> 2; phoneBatt <= 80 -> 3; else -> 4
+            }
+            ClusterSlots.BatterySource.BIKE -> ClusterSlots.bikeBatteryLevel(t.batteryV)
+            ClusterSlots.BatterySource.EMPTY -> 0
+        }
+        val signal = when (Prefs.signalSource(this)) {
+            ClusterSlots.SignalSource.PHONE -> 4
+            ClusterSlots.SignalSource.COUNTDOWN -> ClusterSlots.countdownBars(RideHub.nav.value?.distanceM) ?: 4
+            ClusterSlots.SignalSource.EMPTY -> 0
+        }
+        val extra = HashMap<Int, Int>()
+        if (RideHub.probing.value) extra.putAll(ClusterSlots.PROBE)
+        else {
+            val smooth = RideHub.smoothLive.value
+            Prefs.missedByte(this).takeIf { it >= 2 }?.let {
+                extra[it] = ClusterSlots.value(Prefs.slotMissed(this), RideHub.phoneMissed.value, smooth, t)
+            }
+            Prefs.msgByte(this).takeIf { it >= 2 }?.let {
+                extra[it] = ClusterSlots.value(Prefs.slotMsg(this), RideHub.phoneUnread.value, smooth, t)
+            }
+        }
         val icons = RideHub.iconOverride.value
         send(
-            if (icons == null) RoninTx.status(use24h = use24, batteryPercent = batt, voiceAssist = RideHub.voiceFlag.value)
-            else RoninTx.status(use24h = use24, signalBars = icons.first, batteryRaw = icons.second, voiceAssist = RideHub.voiceFlag.value),
+            RoninTx.status(
+                use24h = use24,
+                signalBars = icons?.first ?: signal,
+                batteryRaw = icons?.second ?: battLevel,
+                voiceAssist = RideHub.voiceFlag.value,
+                extra = extra,
+            ),
         )
+    }
+
+    /** Status updates every 10 s when a display shows live data, otherwise every minute. */
+    private fun statusIntervalMs(): Long {
+        val live = setOf(ClusterSlots.Source.SMOOTH, ClusterSlots.Source.ENGINE_C, ClusterSlots.Source.FUEL, ClusterSlots.Source.BIKE_VOLTS)
+        val dynamic = RideHub.probing.value ||
+            (Prefs.missedByte(this) >= 2 && Prefs.slotMissed(this) in live) ||
+            (Prefs.msgByte(this) >= 2 && Prefs.slotMsg(this) in live) ||
+            Prefs.batterySource(this) == ClusterSlots.BatterySource.BIKE
+        return if (dynamic) 10_000 else 60_000
+    }
+
+    /** Show 11/22/33/44 in the candidate bytes for [seconds] so the rider can read which number lands where. */
+    fun startProbe(seconds: Int = 30) {
+        scope.launch {
+            RideHub.probing.value = true
+            RideHub.log("PROBE status bytes ${ClusterSlots.PROBE}")
+            repeat(seconds / 3) { sendStatus(); delay(3_000) }
+            RideHub.probing.value = false
+            sendStatus()
+            RideHub.log("PROBE done")
+        }
     }
 
     /** Lab: show fixed values in the signal and battery icons (kept through the minute clock updates). Null = phone values. */
@@ -281,12 +335,18 @@ class RideService : Service() {
 
     // ---------- navigation ----------
 
+    private var lastBars: Int? = null
+
     private suspend fun navLoop() {
         while (true) {
             delay(500)                                   // stock app resends every 500 ms
             val n = RideHub.nav.value ?: continue
             if (RideHub.link.value != Link.READY || RideHub.labBusy.value) continue
             if (ble.pending() > 4) continue              // do not pile up behind a slow link
+            if (Prefs.signalSource(this) == ClusterSlots.SignalSource.COUNTDOWN) {
+                val bars = ClusterSlots.countdownBars(n.distanceM)
+                if (bars != lastBars) { lastBars = bars; sendStatus() }
+            }
             val code = TurnCodes.of(n.maneuver)
             send(RoninTx.nav(n.wireDistance(), n.etaMin ?: 0, code, n.stage()), needsChecksum = true)
             sendNavText(MapsParser.clusterText(n))
@@ -419,6 +479,15 @@ class RideService : Service() {
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .addAction(0, "Stop", stop)
+            .apply {
+                if (Prefs.shareToken(this@RideService).isNotBlank()) {
+                    val share = PendingIntent.getService(
+                        this@RideService, 2, Intent(this@RideService, RideService::class.java).setAction(ACTION_SHARE),
+                        PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    addAction(0, if (LiveShare.status.value.on) "Stop live log" else "Start live log", share)
+                }
+            }
             .build()
     }
 

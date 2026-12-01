@@ -1,6 +1,7 @@
 package dev.roninlink
 
 import android.content.Context
+import dev.roninlink.protocol.ClusterSlots
 
 object Prefs {
     private fun p(c: Context) = c.getSharedPreferences("ronin", Context.MODE_PRIVATE)
@@ -26,6 +27,20 @@ object Prefs {
     fun setShareRepo(c: Context, v: String) = p(c).edit().putString("shareRepo", v.trim()).apply()
     fun shareToken(c: Context): String = p(c).getString("shareToken", "") ?: ""
     fun setShareToken(c: Context, v: String) = p(c).edit().putString("shareToken", v.trim()).apply()
+
+    // Cluster number displays and icons (see ClusterSlots)
+    fun slotMissed(c: Context) = runCatching { ClusterSlots.Source.valueOf(p(c).getString("slotMissed", "OFF")!!) }.getOrDefault(ClusterSlots.Source.OFF)
+    fun setSlotMissed(c: Context, v: ClusterSlots.Source) = p(c).edit().putString("slotMissed", v.name).apply()
+    fun slotMsg(c: Context) = runCatching { ClusterSlots.Source.valueOf(p(c).getString("slotMsg", "OFF")!!) }.getOrDefault(ClusterSlots.Source.OFF)
+    fun setSlotMsg(c: Context, v: ClusterSlots.Source) = p(c).edit().putString("slotMsg", v.name).apply()
+    /** Status frame byte that feeds each number display; -1 = not identified yet (then nothing is sent there). */
+    fun missedByte(c: Context): Int = p(c).getInt("missedByte", -1)
+    fun msgByte(c: Context): Int = p(c).getInt("msgByte", -1)
+    fun setSlotBytes(c: Context, missed: Int, msg: Int) = p(c).edit().putInt("missedByte", missed).putInt("msgByte", msg).apply()
+    fun signalSource(c: Context) = runCatching { ClusterSlots.SignalSource.valueOf(p(c).getString("signalSrc", "PHONE")!!) }.getOrDefault(ClusterSlots.SignalSource.PHONE)
+    fun setSignalSource(c: Context, v: ClusterSlots.SignalSource) = p(c).edit().putString("signalSrc", v.name).apply()
+    fun batterySource(c: Context) = runCatching { ClusterSlots.BatterySource.valueOf(p(c).getString("batterySrc", "PHONE")!!) }.getOrDefault(ClusterSlots.BatterySource.PHONE)
+    fun setBatterySource(c: Context, v: ClusterSlots.BatterySource) = p(c).edit().putString("batterySrc", v.name).apply()
 
     fun verbose(c: Context): Boolean = p(c).getBoolean("verbose", false)
     fun setVerbose(c: Context, v: Boolean) = p(c).edit().putBoolean("verbose", v).apply()

@@ -28,6 +28,8 @@ object RoninTx {
         batteryRaw: Int? = null,
         /** [16] voice assistant available. TVS Connect likely sets it; the i-button may only report when it is 1. */
         voiceAssist: Boolean = false,
+        /** Extra values by frame index (for the number displays and the probe), applied last. */
+        extra: Map<Int, Int> = emptyMap(),
     ): ByteArray {
         val h24 = cal.get(Calendar.HOUR_OF_DAY)
         val pm = h24 >= 12
@@ -49,6 +51,7 @@ object RoninTx {
         d[12] = (cal.get(Calendar.YEAR) % 100).toByte()                         // [14]
         d[13] = missedSms.coerceIn(0, 255).toByte()                             // [15]
         d[14] = (if (voiceAssist) 1 else 0).toByte()                            // [16]
+        for ((i, v) in extra) if (i in 2..17) d[i - 2] = v.coerceIn(0, 255).toByte()
         return Frame.plain(Frame.START_B, 0x4A, d, withChecksum = false)
     }
 
