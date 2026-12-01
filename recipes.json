@@ -2,6 +2,523 @@
  "version": 1,
  "recipes": [
   {
+   "id": "turn-hints",
+   "title": "Turn hints on signal / battery icons",
+   "help": "Simulates approaching a right turn, then a left turn, then a keep-left: the battery icon (right) or signal icon (left) counts down 4→1 bars from 400 m, then blinks once a second near the turn; going straight both are empty. About 80 s. The cluster clock shows 12:00 during the test and corrects itself after. Film it and tell me if the blink is easy to notice.",
+   "steps": [
+    {
+     "label": "Straight 2 km (both empty)",
+     "frames": [
+      "5A 4E 07 D0 00 05 00 00 00 07 01 01 00 00 05 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "Right turn 600 m (icons empty)",
+     "frames": [
+      "5A 4E 02 58 00 05 00 00 00 03 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "Right turn 400 m (4 bars)",
+     "frames": [
+      "5A 4E 01 90 00 05 00 00 00 03 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Right turn 300 m (3 bars)",
+     "frames": [
+      "5A 4E 01 2C 00 05 00 00 00 03 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 03 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Right turn 200 m (2 bars)",
+     "frames": [
+      "5A 4E 00 C8 00 05 00 00 00 03 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 02 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Right turn 100 m (1 bars)",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 01 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Right turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn now blink on",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn now blink off",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn now blink on",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn now blink off",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn now blink on",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 04 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Right turn now blink off",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 03 01 01 00 00 04 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Straight (both empty)",
+     "frames": [
+      "5A 4E 05 DC 00 05 00 00 00 07 01 01 00 00 05 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "Left turn 600 m (icons empty)",
+     "frames": [
+      "5A 4E 02 58 00 05 00 00 00 00 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "Left turn 400 m (4 bars)",
+     "frames": [
+      "5A 4E 01 90 00 05 00 00 00 00 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Left turn 300 m (3 bars)",
+     "frames": [
+      "5A 4E 01 2C 00 05 00 00 00 00 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 30 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Left turn 200 m (2 bars)",
+     "frames": [
+      "5A 4E 00 C8 00 05 00 00 00 00 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 20 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Left turn 100 m (1 bars)",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 10 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2.5
+    },
+    {
+     "label": "Left turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink on",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn under 50 m blink off",
+     "frames": [
+      "5A 4E 00 64 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn now blink on",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn now blink off",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn now blink on",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn now blink off",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn now blink on",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Left turn now blink off",
+     "frames": [
+      "5A 4E 00 00 00 05 00 00 00 00 01 01 00 00 03 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 500,
+     "holdS": 1
+    },
+    {
+     "label": "Keep left 1.5 km: slow blink on",
+     "frames": [
+      "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2
+    },
+    {
+     "label": "Keep left 1.5 km: slow blink off",
+     "frames": [
+      "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2
+    },
+    {
+     "label": "Keep left 1.5 km: slow blink on",
+     "frames": [
+      "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2
+    },
+    {
+     "label": "Keep left 1.5 km: slow blink off",
+     "frames": [
+      "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2
+    },
+    {
+     "label": "Keep left 1.5 km: slow blink on",
+     "frames": [
+      "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 40 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2
+    },
+    {
+     "label": "Keep left 1.5 km: slow blink off",
+     "frames": [
+      "5A 4E 05 DC 00 05 00 00 00 13 01 01 00 00 01 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 2
+    },
+    {
+     "label": "Done (both empty)",
+     "frames": [
+      "5A 4E 07 D0 00 05 00 00 00 07 01 01 00 00 05 00 00 00 00 FF",
+      "5B 4A 00 00 00 00 0C 00 00 01 00 00 01 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": true,
+     "everyMs": 1000,
+     "holdS": 3
+    }
+   ]
+  },
+  {
    "id": "code-80-check",
    "title": "Codes above 58",
    "help": "Right arrow (03) for 10 s, then code 80, then FF. Note: does the right arrow stay, or does code 58's picture (curly left arrow) show, or blank?",
