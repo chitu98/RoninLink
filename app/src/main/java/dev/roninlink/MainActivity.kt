@@ -410,6 +410,7 @@ private fun LabTab() {
     var labNote by remember { mutableStateOf("") }
     var advanced by remember { mutableStateOf(false) }
     val watching by RideHub.buttonWatch.collectAsState()
+    val voice by RideHub.voiceFlag.collectAsState()
     val watchLines by RideHub.watchLines.collectAsState()
     var sig by remember { mutableStateOf("0") }
     var bat by remember { mutableStateOf("0") }
@@ -446,8 +447,9 @@ private fun LabTab() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Button finder", fontWeight = FontWeight.Bold)
                 Text(
-                    "Ignition on, engine off. Turn on, wait 10 s without touching anything, then press the i-button " +
-                        "once (short), wait 5 s, long-press it, wait 5 s. Add a note before each press.",
+                    "Bike stopped. Turn Watching on, add a note, then press the i-button once (short), wait 10 s, " +
+                        "long-press it, wait 10 s, then add a note again. If nothing shows, turn on the voice assistant " +
+                        "switch below and repeat.",
                     fontSize = 13.sp,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -457,6 +459,15 @@ private fun LabTab() {
                         RideHub.log(if (it) "FIELD watch on" else "FIELD watch off")
                     })
                     Spacer(Modifier.padding(4.dp)); Text(if (watching) "Watching" else "Off")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = voice, enabled = ready, onCheckedChange = {
+                        RideHub.voiceFlag.value = it
+                        RideHub.log("VOICE flag ${if (it) "on" else "off"}")
+                        svc?.sendStatus()
+                    })
+                    Spacer(Modifier.padding(4.dp))
+                    Text("Tell the bike a voice assistant is available", fontSize = 13.sp)
                 }
                 watchLines.takeLast(12).asReversed().forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
             }

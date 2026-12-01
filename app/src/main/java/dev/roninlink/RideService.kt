@@ -208,8 +208,8 @@ class RideService : Service() {
         val batt = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: 100
         val icons = RideHub.iconOverride.value
         send(
-            if (icons == null) RoninTx.status(use24h = use24, batteryPercent = batt)
-            else RoninTx.status(use24h = use24, signalBars = icons.first, batteryRaw = icons.second),
+            if (icons == null) RoninTx.status(use24h = use24, batteryPercent = batt, voiceAssist = RideHub.voiceFlag.value)
+            else RoninTx.status(use24h = use24, signalBars = icons.first, batteryRaw = icons.second, voiceAssist = RideHub.voiceFlag.value),
         )
     }
 

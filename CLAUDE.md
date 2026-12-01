@@ -7,7 +7,7 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.7.0" name in both `app/build.gradle.kts` and
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.7.1" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
 * **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
   (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
@@ -22,7 +22,9 @@ names), message line `5B 4C`.
 
 ## Open work (in order)
 1. **Turn text** `5B 4F` never shows. Lab "Turn text test" A–H tries 8 ways; H sends it as a `5B 4C` message. Waiting for results.
-2. **i-button**: Lab "Button finder" logs every change of `5A10[11-13]`, `5A11`, `5A12`. Then: call accept/reject
+2. **i-button**: 1 Dec test (stopped, idle): no switch byte changed and no 5B frame came. Next: status `[16]`
+   voice-assistant flag on (Lab switch) and repeat. Lab "Button finder" logs every change of `5A10[11-13]`, `5A11`,
+   `5A12` and any 5B frame. Then: call accept/reject
    (TelecomManager, ANSWER_PHONE_CALLS), favourite contacts by gesture (TelecomManager.placeCall, CALL_PHONE),
    voice assistant (may need SYSTEM_ALERT_WINDOW), Ride home on a gesture.
 3. **Arrow codes**: only `03` confirmed; arrows disappear around `0x1D`. Map 00–1C with the Lab sweep + video, then fill `TurnCodes`.

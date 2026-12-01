@@ -67,4 +67,15 @@ class ProtocolTest {
         assertEquals("hitransh S", steps[1])
         assertEquals("nsh Sharma", steps.last())
     }
+
+    @Test fun dropsCharactersTheClusterCannotShow() {
+        assertEquals("Maa", String(RoninTx.ascii("まぁ Maa", 16), Charsets.US_ASCII))
+        assertEquals("Turn right", String(RoninTx.ascii("Turn right", 16), Charsets.US_ASCII))
+    }
+
+    @Test fun statusVoiceFlag() {
+        val cal = Calendar.getInstance().apply { set(2026, 11, 1, 11, 0, 0) }
+        assertEquals(1, RoninTx.status(cal, voiceAssist = true)[16].toInt())
+        assertEquals(0, RoninTx.status(cal)[16].toInt())
+    }
 }

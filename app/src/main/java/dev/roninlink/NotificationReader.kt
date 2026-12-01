@@ -54,9 +54,17 @@ class NotificationReader : NotificationListenerService() {
             if (incoming) {
                 announcedCalls += sbn.key
                 RideHub.log("CALL $title")
-                RideService.instance?.sendCaller(title)
+                RideService.instance?.sendCaller(latin(title))
             }
         }
+    }
+
+    /** Names in other scripts to Latin letters the cluster can show (まぁ -> maa). Android 10+. */
+    private fun latin(s: String): String {
+        if (s.all { it.code < 0x80 } || android.os.Build.VERSION.SDK_INT < 29) return s
+        return runCatching {
+            android.icu.text.Transliterator.getInstance("Any-Latin; Latin-ASCII").transliterate(s)
+        }.getOrDefault(s)
     }
 
     /** Short hash of the notification's large icon pixels (the turn arrow in Maps), or "none". */

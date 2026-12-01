@@ -25,6 +25,8 @@ object RoninTx {
         missedSms: Int = 0,
         /** Raw 0..15 for the battery icon nibble; overrides [batteryPercent] (Lab icon test). */
         batteryRaw: Int? = null,
+        /** [16] voice assistant available. TVS Connect likely sets it; the i-button may only report when it is 1. */
+        voiceAssist: Boolean = false,
     ): ByteArray {
         val h24 = cal.get(Calendar.HOUR_OF_DAY)
         val pm = h24 >= 12
@@ -45,6 +47,7 @@ object RoninTx {
         d[11] = (cal.get(Calendar.MONTH) + 1).toByte()                          // [13]
         d[12] = (cal.get(Calendar.YEAR) % 100).toByte()                         // [14]
         d[13] = missedSms.coerceIn(0, 255).toByte()                             // [15]
+        d[14] = (if (voiceAssist) 1 else 0).toByte()                            // [16]
         return Frame.plain(Frame.START_B, 0x4A, d, withChecksum = false)
     }
 
@@ -105,7 +108,8 @@ object RoninTx {
 
     /** Clean a string to what the cluster font can show. */
     fun ascii(s: String, max: Int): ByteArray {
-        val clean = s.map { c -> if (c.code in 0x20..0x7E) c else if (c == ' ') ' ' else '?' }
+        // the cluster shows basic Latin only: keep that, turn no-break spaces into spaces, drop the rest
+        val clean = s.mapNotNull { c -> if (c.code in 0x20..0x7E) c else if (c.code == 0xA0) ' ' else null }
             .joinToString("").replace(Regex(" +"), " ").trim()
         return clean.take(max).toByteArray(Charsets.US_ASCII)
     }
