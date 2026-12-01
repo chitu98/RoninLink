@@ -278,6 +278,12 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   into dot clutter, and stray ASCII (# $ % & ' ( )) shows where only spaces were sent. Control bytes seem to be
   read as 2-byte sequences. Not usable. Arrows / ° may come from the CJK font instead: recipe `cjk-arrows`
   (→←↑↓° in Shift-JIS 81A8 81A9 81AA 81AB 818B and GB2312 A1FA A1FB A1FC A1FD A1E3).
+* **Full sweep with blanks (1 Dec 23:1x video):** pictures exist ONLY at 00–19, 22–25, 28–29, 32–39, 41–47, 4D–58;
+  everything else (1A–21, 26–27, 2A–31, 3A–40, 48–4C, 59–FF) is blank. 0x25 is an arch (tunnel?), not a circle:
+  config.json now maps plain ROUNDABOUT to 0x32 (code fix in the next build). The earlier map is otherwise confirmed.
+* **Rider (1 Dec): mark tests.** Interim: recipe titles carry "NEW · " / "✓ done · " (edited by hand on the
+  remote branch). Next build: the app remembers which recipe ids it has seen and run (Prefs), shows a NEW badge,
+  "Ran 1 Dec 23:05" / "Not run yet", and sorts new ones first.
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
