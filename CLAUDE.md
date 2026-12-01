@@ -210,7 +210,8 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
 * **Side-icon turn hints (rider, 1 Dec: wanted now, was on hold):** during nav, left-type turns use the signal
   icon, right-type the battery icon: 4 bars at 400 m → 0 at the turn, blinking (1/s, doubles as keep-alive) under
   50 m; the other icon empty. Keep left / exit left / fork left: signal icon blinks slowly from the announcement
-  (move to that lane early); right likewise. Straight: both full. Off nav: real phone signal and battery.
+  (move to that lane early); right likewise. Straight / no turn within 400 m: BOTH EMPTY (rider: icons appear
+  only when a turn is coming). Off nav: real phone signal and battery.
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
