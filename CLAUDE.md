@@ -284,6 +284,9 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
 * **Rider (1 Dec): mark tests.** Interim: recipe titles carry "NEW · " / "✓ done · " (edited by hand on the
   remote branch). Next build: the app remembers which recipe ids it has seen and run (Prefs), shows a NEW badge,
   "Ran 1 Dec 23:05" / "Not run yet", and sorts new ones first.
+* **24-hour clock does not work (rider, 2 Dec):** status [9] 0x10/0x11 (our guess) still shows 12 h + AM/PM; TVS
+  only ever sent 12 h (0x01). Recipe `clock-24h` tries [9] = 00…FF and bytes 11/15/17 with hour 23 and minute =
+  test number. If nothing works, remove the 24 h switch (the Ronin may be 12 h only).
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
