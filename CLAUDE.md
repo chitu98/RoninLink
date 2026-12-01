@@ -193,6 +193,13 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   Pictograms found so far live only in the arrow slot: café 4E, fast food 4F, restaurant 50, fuel 51, ferry 24,
   no entry 28, merge 4D.
 
+* **i-button long press → spoken status (rider, 1 Dec):** voice works (Test voice heard in the helmet); no real
+  alert has fired yet (fuel 5 bars, battery 12.3–12.7 V parked), so nothing else was spoken. On long press
+  (5A10[11]=4): status [16]=0x20, speak "8:42. Range 164 km, fuel 5 bars, 43 km per litre this ride. Next: right
+  in 400 m onto Wind Tunnel Road, arriving 8:27", then [16]=0x50 so the bike clears the press. Second long press
+  within 5 s = one-button menu on the text line (items cycle every 2 s, long press picks): CALL, MUSIC, ASSIST,
+  HOME, MARK.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
