@@ -22,14 +22,36 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # The permanent signing key from the repo secrets. Without it, a build installs only on a clean phone.
+      - name: Signing key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p signing && echo "$KEYSTORE_B64" | base64 -d > signing/roninlink.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::SIGNING_KEYSTORE_B64 secret not set: APK uses a throwaway key and will not be published"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Build APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk RoninLink-debug.apk
+      - name: Rename APK and write version.json
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk RoninLink-debug.apk
+          # same numbers as app/build.gradle.kts (1000 + run number); the in-app updater compares versionCode
+          CODE=$((1000 + GITHUB_RUN_NUMBER))
+          printf '{"versionCode":%d,"versionName":"0.6.0 (build %d)","sha":"%s","size":%d}\n' \
+            "$CODE" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$(stat -c%s RoninLink-debug.apk)" > version.json
+          cat version.json
 
       - uses: actions/upload-artifact@v4
         with:
@@ -38,11 +60,11 @@ jobs:
 
       # Phone-friendly download: always-current pre-release "latest" with the APK attached.
       - name: Publish to "latest" release
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.key.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest RoninLink-debug.apk --prerelease \
+          gh release create latest RoninLink-debug.apk version.json --prerelease \
             --title "Latest build (${GITHUB_SHA::7})" \
             --notes "Debug build of ${GITHUB_SHA}. Install on your phone: download RoninLink-debug.apk and allow installs from your browser."

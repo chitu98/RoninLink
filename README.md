@@ -1,7 +1,7 @@
 # RoninLink
 
 Open-source companion app for the **TVS Ronin**: Google Maps turn arrows on the cluster, clock sync, caller name,
-and live bike data. No account, no internet permission, no TVS servers.
+and live bike data. No account, no TVS servers. Internet is used only to check for and download app updates from this repo.
 
 Status: **0.1, first build.** Reading bike data is verified against real captures. Sending (clock, arrows, text)
 follows the expected format but has not been confirmed on a Ronin yet. The **Lab** tab exists to confirm it quickly.

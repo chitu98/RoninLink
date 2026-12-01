@@ -8,19 +8,38 @@ android {
     namespace = "dev.roninlink"
     compileSdk = 35
 
+    // CI build number: every build gets a higher versionCode, which the in-app updater compares.
+    val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+
     defaultConfig {
         applicationId = "dev.roninlink"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.5.0"
+        versionCode = 1000 + runNumber
+        versionName = "0.6.0" + if (runNumber > 0) " (build $runNumber)" else " (local)"
+    }
+
+    // The permanent RoninLink key. CI writes it from the repo secrets SIGNING_KEYSTORE_B64 / SIGNING_PASSWORD.
+    // Every build must use it, or phones refuse to update the app.
+    val keystore = rootProject.file("signing/roninlink.jks")
+    val keyPassword = System.getenv("SIGNING_PASSWORD")
+    signingConfigs {
+        if (keystore.exists() && keyPassword != null) {
+            create("ronin") {
+                storeFile = keystore
+                storePassword = keyPassword
+                keyAlias = "roninlink"
+                this.keyPassword = keyPassword
+            }
+        }
     }
 
     buildTypes {
+        val signing = signingConfigs.findByName("ronin") ?: signingConfigs.getByName("debug")
+        debug { signingConfig = signing }
         release {
             isMinifyEnabled = false
-            // Debug-signed so a release build installs without setting up a keystore. Use your own key to publish.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signing
         }
     }
     compileOptions {
@@ -28,7 +47,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 dependencies {

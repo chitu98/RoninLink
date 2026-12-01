@@ -38,6 +38,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -208,6 +209,8 @@ private fun RideTab() {
             }
         }
 
+        UpdateCard()
+
         TelemetryCard(t)
 
         Card(Modifier.fillMaxWidth()) {
@@ -231,6 +234,45 @@ private fun RideTab() {
                     RideService.start(ctx, RideService.ACTION_DISCONNECT)
                     Prefs.forgetBike(ctx); savedName = null; savedAddr = null
                 }) { Text("Forget this bike") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val st by Updater.state.collectAsState()
+    // check once per app start
+    LaunchedEffect(Unit) { if (st is Updater.State.Idle) withContext(Dispatchers.IO) { Updater.check() } }
+    // only take space when there is something to say
+    if (st is Updater.State.Idle || st is Updater.State.Checking || st is Updater.State.UpToDate) {
+        Text("RoninLink ${BuildConfig.VERSION_NAME}" + if (st is Updater.State.UpToDate) " · up to date" else "",
+            fontSize = 12.sp, color = Color.Gray)
+        return
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (val s = st) {
+                is Updater.State.Found -> {
+                    Text("Update available: ${s.update.versionName}", fontWeight = FontWeight.Bold, color = Amber)
+                    Text("Installed: ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = Color.Gray)
+                    if (!Updater.canInstall(ctx)) {
+                        Text("Allow RoninLink to install updates (one time), then come back.", fontSize = 13.sp)
+                        OutlinedButton(onClick = { ctx.startActivity(Updater.installPermissionIntent(ctx)) }) { Text("Allow installs") }
+                    }
+                    Button(onClick = {
+                        scope.launch { withContext(Dispatchers.IO) { Updater.downloadAndInstall(ctx, s.update) } }
+                    }) { Text("Download and install") }
+                }
+                is Updater.State.Downloading -> Text("Downloading update… ${s.percent}%")
+                is Updater.State.Installing -> Text("Confirm the install on the Android screen.")
+                is Updater.State.Failed -> {
+                    Text(s.reason, fontSize = 13.sp, color = Color(0xFFFF6B6B))
+                    OutlinedButton(onClick = { scope.launch { withContext(Dispatchers.IO) { Updater.check() } } }) { Text("Try again") }
+                }
+                else -> {}
             }
         }
     }

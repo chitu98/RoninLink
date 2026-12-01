@@ -91,4 +91,4 @@ object RideHub {
     }
 }
 
-object BuildInfo { const val VERSION = "0.5.0" }
+object BuildInfo { val VERSION: String get() = BuildConfig.VERSION_NAME }

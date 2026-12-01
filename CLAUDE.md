@@ -7,7 +7,12 @@ Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everyt
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
-* Bump `versionCode`/`versionName` in `app/build.gradle.kts` and `BuildInfo.VERSION` in `RideHub.kt` together.
+* `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.6.0" name in both `app/build.gradle.kts` and
+  the workflow's version.json line together.
+* **Signing**: CI signs with the permanent key from repo secrets `SIGNING_KEYSTORE_B64` + `SIGNING_PASSWORD`
+  (alias `roninlink`). Without them the release is not published. Never change the key: phones refuse the update.
+* **In-app updater** (`Updater.kt`): reads `version.json` from the `latest` release, downloads the APK and installs
+  through PackageInstaller. INTERNET is used for this only.
 * `protocol/` is pure Kotlin (no Android) and has JUnit tests built from real bike frames. Keep it that way.
 
 ## Confirmed on the bike (30 Nov 2026)
