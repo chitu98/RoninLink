@@ -274,6 +274,10 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   5A4E, distance 300 + 10·i marks each) looks for a hidden field (remaining distance?) or a way to reuse the PM
   spot. Next build option "Turn hint style": icons / text chevrons ("<<<< 80" / ">>>> 80", or real arrows if the
   low-symbol photos show any) / both. In 24-hour clock mode the PM disappears (blank, not usable).
+* **Low-symbol close-up video (1 Dec 23:32):** codes 0x01–0x1F do not draw clean single symbols: the line turns
+  into dot clutter, and stray ASCII (# $ % & ' ( )) shows where only spaces were sent. Control bytes seem to be
+  read as 2-byte sequences. Not usable. Arrows / ° may come from the CJK font instead: recipe `cjk-arrows`
+  (→←↑↓° in Shift-JIS 81A8 81A9 81AA 81AB 818B and GB2312 A1FA A1FB A1FC A1FD A1E3).
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
