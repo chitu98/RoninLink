@@ -260,6 +260,15 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
 * Recipe format limit: one `checksum` flag per step, so a nav frame (needs one) and a status frame (must not have
   one) cannot share a step. Next build: allow `{"hex": "...", "checksum": true}` per frame. `turn-hints` recipe
   therefore sends status frames only (icons, no arrow); its clock shows 12:00 during the test.
+* **Start-up video (1 Dec 23:35):** segment test (all LCD segments, 8888 / 999999), then the dot-matrix panel shows a
+  RONIN logo bitmap and "HAVE A SAFE RIDE!" (17 characters wide). Speed, rpm bar, odometer, gear are fixed LCD
+  segments driven by the bike: not drawable from BLE. The dot-matrix panel is pixel-capable but only reachable
+  through known frames (text lines, arrow codes, phone icons/numbers); no bitmap frame known. Recipe
+  `text-id-scan` (5B 40–5F, skipping 43 caller and 4A status) looks for more text places and widths. Not scanning
+  5A ids (commands like brightness: could change bike settings).
+* Rider wants useful speed / engine-time stats on the cluster (next build): ideas: 0–60 km/h timer, top speed,
+  ride and engine-on time, idle time, km/l, engine °C, Smooth score, rotating on the text line when not
+  navigating (and on the i-button STATUS).
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
