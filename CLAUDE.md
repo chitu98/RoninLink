@@ -115,6 +115,19 @@ All 239 writes are write-with-response and every one was acknowledged. Plain fra
 18 U-turn right (use for India) · 19 bear left (curved, alt). No roundabout in 00–19: earlier sweep saw icons at
 ~0x47–0x48 (roundabouts?) and a ferry at 0x28: short video of 0x26–0x2C and 0x44–0x4A still needed.
 
+## Ride 1 Dec 20:04–20:29 (9.0 km, nav home; upload covers 20:21–20:30 only)
+* Link healthy: no freeze, no reconnect, longest 5A10 gap 5–6 s (was 7–12 s), ~0.7 writes/s. Ride: score 85,
+  206 ml, 43.8 km/l. Link lost 20:29:27 (ignition off).
+* Distance jumps (rider: "200, 100, 0"): wireDistance() rounds to 50 m above 100 m (130 → 150, 120 → 100) though
+  Maps already gives 10 m steps below 300 m. Send Maps' distance as is; below 50 m Maps has no numbers ("Turn
+  left onto …" = now), so count down from 50 m with the bike's speed.
+* "0 m stays after the turn": Maps posts the next step 5–9 s after "now". Hold 0 m ~2 s, then show the
+  straight arrow until Maps updates (or estimate with speed).
+* Roundabout: "At the roundabout, continue straight to stay on …" showed the turning icon (parser → ROUNDABOUT
+  → 0x47). "Continue straight" at a roundabout must be STRAIGHT; exits by number until roundabout icons are mapped.
+* Street flash: shows 11 abbreviated characters once at 300 m. Rider wants the full name scrolled and kept on
+  until ~100 m (watch the write rate: ≤ 1 message write/s).
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
