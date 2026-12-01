@@ -269,6 +269,11 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
 * Rider wants useful speed / engine-time stats on the cluster (next build): ideas: 0–60 km/h timer, top speed,
   ride and engine-on time, idle time, km/l, engine °C, Smooth score, rotating on the text line when not
   navigating (and on the i-button STATUS).
+* **Rider (1 Dec): use the nav panel better.** The "PM" under the ETA is wasted space; use the text line for
+  arrows/hints instead of (or with) the signal/battery icons. Recipe `nav-fields` (22 single-byte changes of
+  5A4E, distance 300 + 10·i marks each) looks for a hidden field (remaining distance?) or a way to reuse the PM
+  spot. Next build option "Turn hint style": icons / text chevrons ("<<<< 80" / ">>>> 80", or real arrows if the
+  low-symbol photos show any) / both. In 24-hour clock mode the PM disappears (blank, not usable).
 
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
