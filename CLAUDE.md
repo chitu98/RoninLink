@@ -160,6 +160,21 @@ Use: roundabout "continue straight" → 32, "take the Nth exit" → 32–39 by t
   keep-alive). Swap on the next step, clear when nav ends. Caller has priority; a song title may take the line
   for 10 s only while > 300 m from the turn, then the street comes back.
 
+* **Coach mode (rider idea, 1 Dec, opt-in, only without navigation):** use the nav panel as an eco/riding game.
+  Icons: ↑ 07 shift up, ↓ 36 shift down (lugging), ◎ 08 sweet spot, ⊖ 28 easy on the throttle, fuel 51 + "42 KM/L"
+  on the message line, café 4E break after 2 h. Change at most every 3 s, 5A4E on change + 2 s keep-alive.
+  Ronin peak torque ~3,750 rpm, power ~7,750 rpm: start with sweet spot 2,500–4,500 rpm, shift-up hint > 5,000 rpm
+  at light throttle (gears 1–4), shift-down < 2,000 rpm with throttle opening (gear ≥ 3); tune from ride logs.
+  Points per km in the sweet spot, streaks, summary in the Play tab. Turns off when navigation starts.
+* **Maps notification fields seen (all logs):** title = "distance · instruction" (landmarks: "Turn left after X
+  (on the left)"; "Keep left to take the flyover"), text only on "Arriving" ("at Home"), sub = "Arrive h:mm",
+  icon = maneuver picture. Icon hashes: left #07, right #e1, slight right #09 (also roundabout straight: hash too
+  weak, use a full bitmap hash), slight left #c4, sharp left #ab, keep left #7d, straight #03, U-turn #6e and #a9
+  (two directions), destination #dc, head #23/#7cde3919. Also "Rerouting...". Not in the notification: remaining
+  distance, lanes, speed limit, traffic.
+  Unused today: landmark ("AFTER TRYSQUA"), "FLYOVER"/"UNDERPASS", "REROUTING", destination name on arrival,
+  roundabout exit number, U-turn direction from the icon.
+
 ## Bugs from the 1 Dec 19:52 session (0.10.1, no freezes in 10 min: keep-alive works)
 * Telemetry ride mode: 5A11[17] is 0x61 now → rainMode = null. Decode the low nibble.
 * Lab message / rider-name tests send the raw 16 characters (no scrolling): use the marquee like the caller.
