@@ -1,0 +1,17 @@
+{
+  "_help": "Test bench scenarios (Cluster tab). Step types: maps (title/text/street), caller, message, song (value), menu-open, menu-pick, brightness (value 2-6), mode, note, clear. Built-in ids can be overridden here.",
+  "scenarios": [
+    {
+      "id": "flyover-right",
+      "title": "Flyover (keep right)",
+      "help": "Same as the flyover test, on the right fork.",
+      "steps": [
+        {"type": "maps", "label": "800 m", "title": "800 m · Keep right to take the flyover", "street": "towards Sample Nagar"},
+        {"type": "maps", "label": "300 m", "title": "300 m · Keep right to take the flyover", "street": "towards Sample Nagar", "expect": "FLYOVER > held on the text line"},
+        {"type": "maps", "label": "90 m", "title": "90 m · Keep right to take the flyover", "street": "towards Sample Nagar", "expect": "FLYOVER > held, distance 09"},
+        {"type": "maps", "label": "now", "title": "Keep right to take the flyover", "street": "towards Sample Nagar", "expect": "FLYOVER > held"},
+        {"type": "clear", "label": "end"}
+      ]
+    }
+  ]
+}
