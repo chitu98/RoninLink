@@ -65,6 +65,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
+          { echo "Debug build of ${GITHUB_SHA}. Install on your phone: download RoninLink-debug.apk and allow installs from your browser."
+            echo
+            awk '/^## /{n++} n==1' CHANGELOG.md
+            echo
+            echo "Full history: [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md)"; } > notes.md
           gh release create latest RoninLink-debug.apk version.json --prerelease \
             --title "Latest build (${GITHUB_SHA::7})" \
-            --notes "Debug build of ${GITHUB_SHA}. Install on your phone: download RoninLink-debug.apk and allow installs from your browser."
+            --notes-file notes.md

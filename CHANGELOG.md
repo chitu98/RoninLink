@@ -1,0 +1,67 @@
+# Changelog
+Newest first. The app shows the same notes once after each update (Log tab → What's new).
+
+## 0.15.1
+* New look: dark theme with amber accent, outlined cards and one corner style for cards and buttons.
+* Follows the phone's light mode too.
+* Live numbers (km/l, distances, scores) no longer jump sideways as digits change.
+* Status colours are the same everywhere: green good, amber caution, red problem, grey stopped.
+* Log tab → Backup and export: save a backup file (settings, bike, places, chain, fuel, rides, fill-ups) and restore it on a new phone.
+* Back up to your private GitHub log repo (same token as live share), by hand or after every ride, and restore the latest from there.
+* Export rides as a CSV spreadsheet (km, time, speed, km/l, cost, score, …).
+
+## 0.15.0
+* Cluster tab redrawn as a replica of your cluster: bike speed, rpm, gear, odometer/DTE, fuel bars, plus exactly what RoninLink sent (arrow, distance as the cluster draws it, ETA with AM/PM, text line, phone icons).
+* Preview a route: plays a sample route through the same logic as a real ride, on the phone only.
+* Link health under the cluster: last bike frame, frames, writes per second.
+
+## 0.14.1
+* Voice assistant (and Ride to) from the i-button now work with the phone locked in your pocket: allow "Display over other apps" under Ride tab → i-button.
+* If it is not allowed, the helmet says so instead of failing silently.
+* Stopped for 5 s (or engine killed with the key on): the cluster shows this ride's km/l, km and range.
+* Phone notification when a ride ends: km, time, km/l, cost and score.
+* Range is now the app's own (fuel left from fill-ups and gauge bars × your recent km/l), shown next to the bike's DTE.
+* It learns by itself: every full-to-full fill corrects the fuel counter, and the card shows how honest the bike's DTE is.
+
+## 0.14.0
+* Ride tab: hold a card and drag it to rearrange. The order is kept.
+* Rides (Play tab): red / amber / green strip per ride with your speed on it. Tap it for speed, gear, rpm and sweet spot.
+* Lab: Done moves a test to a collapsed Done list; Delete hides it (Restore brings it back).
+* Fuel efficiency card on the Ride tab: this ride, since refuel, tank to tank and per fuel type.
+* Refuel button: filled to full or litres added, fuel type (Petrol, Power, E20 or your own), ₹ per litre.
+* Text line near a turn: arrows shrink as you get closer (<<<<< 100M … < 10M) and flash with the street name.
+* What's new: shown once after each update and here on the Log tab.
+
+## 0.13.0
+* Below 100 m the cluster counts down in tens: 09 = 90 m … 01 = 10 m, 00 = turn now.
+* Text-line turn arrows from 100 m, together with the side icons.
+* Calls you make no longer show as a caller on the cluster (no false missed-call mark).
+* i-button menu starts after the bike's listening screen and picks the item you were holding on.
+
+## 0.12.0 (2 Dec 2026)
+* i-button menu: 4 s per item, CALL submenu with up to 5 favourites, NAV with up to 5 saved places ("Ride to" buttons).
+* Play/pause starts music when nothing is playing.
+* Brightness as 20/30/40/50 %/Max (only those levels dim on the Ronin).
+* Lab: NEW / "✓ ran" marks per downloaded test.
+
+## 0.11.0 (1 Dec 2026)
+* Full arrow table from the sweep videos, roundabout exits, U-turn for India.
+* Street names and remaining distance from Maps' own fields; text line = current road then next road.
+* Side-icon turn hints, i-button long press answered like TVS Connect, brightness, DTE, ride mode, real phone signal.
+* Coach mode; remote settings and Lab tests downloaded from the `remote` branch.
+
+## 0.10.0
+* Navigation sends only the arrow frame (on change + every 2 s): fixes the bike dropping speed frames.
+* Ride breakdown (gear, rpm, Urban/Rain, climb), song title flash, spoken health alerts, auto-reply SMS (opt-in),
+  scrolling welcome message.
+
+## 0.9.1
+* Keep-alive write every 3 s (fixes the cluster's Bluetooth freeze ~10 s after the last write), watchdog on
+  identical repeats, hide phone icons, ride mode shown.
+
+## 0.9.0
+* Swipe between tabs, chain reminder, fuel and mileage per ride, starred bike with connection status, auto-connect.
+
+## 0.1 – 0.8
+* First builds: reading bike data, clock, caller, message line and turn arrow confirmed on the bike (30 Nov 2026),
+  Lab tab for parked tests, diagnostics export, live log sharing, in-app updater.
