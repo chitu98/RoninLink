@@ -90,11 +90,17 @@ data class NavState(
     /**
      * Distance as the cluster gets it. Maps already rounds (0.1 km above 1 km, 50 m to 300 m, 10 m below).
      * Below 100 m the Ronin shows only the last digit ("0Xm"), so by default 1–99 m is sent as 100 m
-     * ([shortMode] "clamp100"); "exact" sends it as is. "Now" (no number) is 0.
+     * ([shortMode] "clamp100"); "tens" sends the tens digit (90 m -> "09m", 10 m -> "01m": a 9-to-1 countdown,
+     * rider's choice 2 Dec 2026); "exact" sends it as is. "Now" (no number) is 0.
      */
     fun wireDistance(shortMode: String = "clamp100"): Int {
         val d = distanceM ?: return 0
-        return if (shortMode == "clamp100" && d in 1..99) 100 else d
+        if (d !in 1..99) return d
+        return when (shortMode) {
+            "clamp100" -> 100
+            "tens" -> maxOf(1, d / 10)
+            else -> d
+        }
     }
 }
 

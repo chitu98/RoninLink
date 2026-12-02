@@ -45,6 +45,23 @@ class GuidanceTest {
         TurnCodes.overrides = emptyMap()
     }
 
+    @Test fun textArrows() {
+        assertEquals("<<<< 100M", turnArrows(p("100 m · Turn left onto Magrath Rd"), 100))
+        assertEquals(">>>> 50M", turnArrows(p("50 m · Turn right onto Magrath Rd"), 100))
+        assertEquals("<<<< NOW", turnArrows(p("Turn left onto Magrath Rd"), 100))
+        assertNull(turnArrows(p("150 m · Turn left onto Magrath Rd"), 100))
+        assertNull(turnArrows(p("80 m · Turn left onto Magrath Rd"), 0))
+    }
+
+    @Test fun tensCountdownBelow100() {
+        assertEquals(9, p("90 m · Turn left onto Magrath Rd").wireDistance("tens"))
+        assertEquals(5, p("50 m · Turn left onto Magrath Rd").wireDistance("tens"))
+        assertEquals(1, p("10 m · Turn left onto Magrath Rd").wireDistance("tens"))
+        assertEquals(1, p("5 m · Turn left onto Magrath Rd").wireDistance("tens"))
+        assertEquals(100, p("100 m · Turn left onto Magrath Rd").wireDistance("tens"))
+        assertEquals(0, p("Turn left onto Magrath Rd").wireDistance("tens"))
+    }
+
     @Test fun shortDistances() {
         assertEquals(100, p("60 m · Turn left onto Magrath Rd").wireDistance())
         assertEquals(60, p("60 m · Turn left onto Magrath Rd").wireDistance("exact"))
@@ -69,7 +86,9 @@ class GuidanceTest {
         val fast = p("600 m · Turn right onto Murugeshpalya Airport Wall Rd", far)
         assertEquals(true, Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, fast, 80)!!.scroll)
         // under 100 m: held still
-        assertEquals(Guidance.Line("MURUGESHPAL", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, p("80 m · Turn right onto Murugeshpalya Airport Wall Rd", far), 20))
+        val noArrows = RemoteConfig(textArrowBelowM = 0)
+        assertEquals(Guidance.Line("MURUGESHPAL", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, p("80 m · Turn right onto Murugeshpalya Airport Wall Rd", far), 20, noArrows))
+        assertEquals(Guidance.Line(">>>> 80M", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, p("80 m · Turn right onto Murugeshpalya Airport Wall Rd", far), 20))
         assertEquals(Guidance.Line("U-TURN", false), Guidance.line(Guidance.Mode.NEXT_ONLY, null, p("200 m · Make a U-turn"), 20))
     }
 

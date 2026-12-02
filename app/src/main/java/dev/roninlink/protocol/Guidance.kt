@@ -18,6 +18,8 @@ data class RemoteConfig(
     val textRefreshMs: Long = 3000,
     /** "clamp100": 1–99 m is sent as 100 m (the Ronin shows only the last digit below 100). "exact": as is. */
     val shortDistanceMode: String = "clamp100",
+    /** Text-line turn arrows ("<<<< 80M" / ">>>> 80M") replace the road name from this distance; 0 = off. */
+    val textArrowBelowM: Int = 100,
     /** Side-icon hints start this far before a turn. */
     val hintWindowM: Int = 400,
     /** Maps icon fingerprint -> Maneuver name; wins over the text when it matches. */
@@ -46,6 +48,7 @@ object Guidance {
      * [RemoteConfig.holdBelowM]. Long names scroll. Null = nothing to show.
      */
     fun line(mode: Mode, current: String?, n: NavState, speedKmh: Int?, cfg: RemoteConfig = RemoteConfig()): Line? {
+        turnArrows(n, cfg.textArrowBelowM)?.let { return Line(it, false) }
         val next = nextName(n)
         val d = n.distanceM
         val secondsAway = if (d != null && speedKmh != null && speedKmh > 5) d / (speedKmh / 3.6) else Double.MAX_VALUE
@@ -57,6 +60,20 @@ object Guidance {
         val hold = showNext && (d == null || d <= cfg.holdBelowM)
         return if (hold || text.length <= StreetText.WIDTH) Line(StreetText.short(text), false) else Line(text, true)
     }
+}
+
+/**
+ * Turn arrows for the text line, shown with the side icons (rider 2 Dec 2026: try both, keep the better one).
+ * Left "<<<< 80M", right ">>>> 80M", "<<<< NOW" once Maps drops the number. Null when off, far away or no side.
+ */
+fun turnArrows(n: NavState, belowM: Int): String? {
+    if (belowM <= 0 || n.maneuver == Maneuver.ARRIVE) return null
+    val side = n.maneuver.side
+    if (side == Side.NONE) return null
+    val d = n.distanceM
+    if (d != null && d > belowM) return null
+    val c = if (side == Side.LEFT) "<<<<" else ">>>>"
+    return if (d == null) "$c NOW" else "$c ${d}M"
 }
 
 /**
