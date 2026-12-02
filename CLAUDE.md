@@ -50,6 +50,14 @@ Text bytes 01–1F are garbage; 80–FF draw CJK-like glyphs. Number displays: b
 still unresolved (low priority).
 
 
+## 0.15.1 (2 Dec 2026, branch `ccr-7db8dfe8-xdqvnz`, not merged/built yet: merge to main when the rider says go)
+Material 3 theme (`ui/theme/`: dark-first #0D0F12 / cards #161A20 + outlineVariant border / amber #E8A33D, light
+scheme, `RoninTheme.ext` good/ok/bad/stopped, `LiveValue` tnum, `Corner` 12 dp on cards and buttons; cluster face
+colours kept). `Backup.kt`: backup JSON (prefs "ronin" minus shareToken/shareRepo + rides.jsonl + refuels.jsonl),
+save/restore via SAF, push/pull `backups/backup-<time>.json` in the log repo (opt-in after each ride from
+`Rides.save`), restore merges rides/fill-ups by start/t; rides CSV. README rewritten, CHANGELOG.md added; CI release
+notes = top CHANGELOG section. Never compiled here: check the first CI run.
+
 ## Done in 0.13.0 / 0.14.0 (2 Dec 2026)
 0.13.0: shortDistanceMode "tens" (remote config set to tens: 90 m -> "09"), text-line arrows within 100 m
 (`turnArrows`, `textArrowBelowM`), no caller frame for outgoing calls (callType / Actions.lastCallAt), i-button
