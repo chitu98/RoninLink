@@ -5,6 +5,12 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.15.1", listOf(
+            "New look: dark theme with amber accent, outlined cards and one corner style for cards and buttons.",
+            "Follows the phone's light mode too.",
+            "Live numbers (km/l, distances, scores) no longer jump sideways as digits change.",
+            "Status colours are the same everywhere: green good, amber caution, red problem, grey stopped.",
+        )),
         Notes("0.15.0", listOf(
             "Cluster tab redrawn as a replica of your cluster: bike speed, rpm, gear, odometer/DTE, fuel bars, plus exactly what RoninLink sent (arrow, distance as the cluster draws it, ETA with AM/PM, text line, phone icons).",
             "Preview a route: plays a sample route through the same logic as a real ride, on the phone only.",

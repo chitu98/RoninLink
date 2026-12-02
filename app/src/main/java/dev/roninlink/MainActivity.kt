@@ -1,5 +1,11 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.RoninTheme
+import dev.roninlink.ui.theme.accent
+import dev.roninlink.ui.theme.muted
+import dev.roninlink.ui.theme.cardColors
+import dev.roninlink.ui.theme.cardBorder
+import dev.roninlink.ui.theme.LiveValue
 import dev.roninlink.protocol.Fuel
 import android.Manifest
 import android.content.Context
@@ -41,7 +47,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -73,7 +78,6 @@ import dev.roninlink.protocol.RoninTx
 import dev.roninlink.protocol.Telemetry
 import dev.roninlink.protocol.TurnCodes
 
-private val Amber = Color(0xFFE8A33D)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,7 +90,7 @@ class MainActivity : ComponentActivity() {
             RideService.start(this, RideService.ACTION_CONNECT, addr)
         }
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Amber, secondary = Amber)) {
+            RoninTheme {
                 Surface(Modifier.fillMaxSize()) { RoninApp() }
             }
         }
@@ -193,7 +197,7 @@ private fun RideTab() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!perms || !notifAccess) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Setup", fontWeight = FontWeight.Bold)
                     if (!perms) Button(onClick = { launcher.launch(neededPermissions()) }) { Text("Allow Bluetooth and notifications") }
@@ -208,25 +212,25 @@ private fun RideTab() {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // which bike, and is it really connected (data arriving)?
                 val receiving = link == Link.READY && System.currentTimeMillis() - t.lastFrameAt < 5_000
                 val (statusText, statusColor) = when {
-                    savedAddr == null -> "No bike chosen yet: tap Scan" to Color.Gray
-                    receiving -> "Connected · receiving data (${t.framesOk} frames)" to Color(0xFF4CAF50)
-                    link == Link.READY -> "Connected · waiting for data" to Amber
-                    link == Link.CONNECTING || link == Link.CONNECTED -> "Connecting… (switch ignition on)" to Amber
-                    link == Link.SCANNING -> "Scanning…" to Amber
-                    else -> "Not connected" to Color(0xFFFF6B6B)
+                    savedAddr == null -> "No bike chosen yet: tap Scan" to RoninTheme.ext.stopped
+                    receiving -> "Connected · receiving data (${t.framesOk} frames)" to RoninTheme.ext.good
+                    link == Link.READY -> "Connected · waiting for data" to RoninTheme.ext.ok
+                    link == Link.CONNECTING || link == Link.CONNECTED -> "Connecting… (switch ignition on)" to RoninTheme.ext.ok
+                    link == Link.SCANNING -> "Scanning…" to RoninTheme.ext.ok
+                    else -> "Not connected" to RoninTheme.ext.bad
                 }
                 if (savedAddr != null) {
-                    Text("★ ${savedName ?: "My bike"}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Amber)
+                    Text("★ ${savedName ?: "My bike"}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = accent, style = LiveValue)
                     Text(
                         "$savedAddr" + Prefs.lastConnectedAt(ctx).takeIf { it > 0 }?.let {
                             " · last connected " + java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it))
                         }.orEmpty(),
-                        fontSize = 12.sp, color = Color.Gray, fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp, color = muted, fontFamily = FontFamily.Monospace,
                     )
                 }
                 Text("● $statusText", color = statusColor, fontWeight = FontWeight.Bold)
@@ -244,7 +248,7 @@ private fun RideTab() {
                         Text(
                             (if (mine) "★ " else "   ") + "${b.name}   ${b.address}   ${b.rssi} dBm" + if (mine) "  (your bike)" else "",
                             fontFamily = FontFamily.Monospace, fontSize = 13.sp,
-                            color = if (mine) Amber else Color.Gray,
+                            color = if (mine) accent else muted,
                             fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.fillMaxWidth().clickable {
                                 Prefs.saveBike(ctx, b.name, b.address)
@@ -258,7 +262,7 @@ private fun RideTab() {
         }
 
         val places = Prefs.places(ctx)
-        if (places.isEmpty()) Text("Save places (Home, Office …) below to get \"Ride to\" buttons.", fontSize = 13.sp, color = Color.Gray)
+        if (places.isEmpty()) Text("Save places (Home, Office …) below to get \"Ride to\" buttons.", fontSize = 13.sp, color = muted)
         places.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { pl -> Button(modifier = Modifier.weight(1f), onClick = { Actions.navigateTo(ctx, pl) }) { Text("Ride to ${pl.name}") } }
@@ -266,13 +270,13 @@ private fun RideTab() {
         }
 
         nav?.let { n ->
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Navigation", fontWeight = FontWeight.Bold)
-                    Text("${n.maneuver.label}  ${n.distanceM?.let { "in $it m" } ?: "now"}", fontSize = 22.sp, color = Amber)
+                    Text("${n.maneuver.label}  ${n.distanceM?.let { "in $it m" } ?: "now"}", fontSize = 22.sp, color = accent, style = LiveValue)
                     Text("code 0x%02X · stage %d · ETA %s min".format(TurnCodes.of(n.maneuver), n.stage(), n.etaMin ?: "-"), fontSize = 13.sp)
                     if (n.street.isNotBlank()) Text(n.street, fontSize = 13.sp)
-                    n.remainingM?.let { Text("%.1f km to go".format(it / 1000.0), fontSize = 13.sp, color = Color.Gray) }
+                    n.remainingM?.let { Text("%.1f km to go".format(it / 1000.0), fontSize = 13.sp, color = muted) }
                 }
             }
         }
@@ -288,14 +292,14 @@ private fun RideTab() {
                 "bike" -> TelemetryCard(t)
                 "chain" -> ChainCard(t.odometerKm)
                 "settings" -> {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Settings", fontWeight = FontWeight.Bold)
                         OutlinedTextField(
                             value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
                             label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                         )
-                        Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = Color.Gray)
+                        Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = muted)
                         OutlinedTextField(
                             value = petrol, onValueChange = { v -> petrol = v.filter { it.isDigit() || it == '.' }.take(6); petrol.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it) } },
                             label = { Text("Petrol price ₹/litre (for ride cost)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -319,7 +323,7 @@ private fun RideTab() {
                 "ibutton" -> IButtonSettings()
             }
         }
-        Text("Tip: hold a card and drag it to move it.", fontSize = 12.sp, color = Color.Gray)
+        Text("Tip: hold a card and drag it to move it.", fontSize = 12.sp, color = muted)
     }
 }
 
@@ -340,7 +344,7 @@ private fun FeatureSwitches() {
             Spacer(Modifier.padding(4.dp))
             Column {
                 Text(label)
-                Text(sub, fontSize = 12.sp, color = Color.Gray)
+                Text(sub, fontSize = 12.sp, color = muted)
             }
         }
     }
@@ -363,22 +367,22 @@ private fun ThisRideCard() {
     val fuel by RideHub.fuelLive.collectAsState()
     val f = fuel ?: return
     val price = Prefs.petrolPrice(ctx)
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp)) {
             Text("This ride", fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Mileage", fontSize = 12.sp, color = Color.Gray)
-                    Text(f.rideKmPerL?.let { "%.1f km/l".format(it) } ?: "measuring…", fontSize = 20.sp, color = Amber)
+                    Text("Mileage", fontSize = 12.sp, color = muted)
+                    Text(f.rideKmPerL?.let { "%.1f km/l".format(it) } ?: "measuring…", fontSize = 20.sp, color = accent, style = LiveValue)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Right now", fontSize = 12.sp, color = Color.Gray)
+                    Text("Right now", fontSize = 12.sp, color = muted)
                     Text(f.instantKmPerL?.let { "%.0f km/l".format(it) } ?: "–", fontSize = 20.sp)
                 }
             }
             Text(
                 "Fuel %.0f ml (₹%.1f) · idling %.0f ml".format(f.usedMl, f.usedMl / 1000 * price, f.idleMl),
-                fontSize = 13.sp, color = Color.Gray,
+                fontSize = 13.sp, color = muted,
             )
         }
     }
@@ -402,20 +406,20 @@ private fun FuelCard(bikeOdo: Double?) {
     val avg = measured.sumOf { it.fuelMl }.takeIf { it > 20 }?.let { ml -> measured.sumOf { it.distanceKm } / (ml / 1000) }
     val since = Fuel.since(refuels, rides, odo, avg)
     val lastRide = saved.lastOrNull { it.kmPerL != null }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Fuel efficiency", fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (live != null) "This ride" else "Last ride", fontSize = 12.sp, color = Color.Gray)
-                    Text((if (live != null) live?.rideKmPerL else lastRide?.kmPerL)?.let { "%.1f km/l".format(it) } ?: "–", fontSize = 20.sp, color = Amber)
+                    Text(if (live != null) "This ride" else "Last ride", fontSize = 12.sp, color = muted)
+                    Text((if (live != null) live?.rideKmPerL else lastRide?.kmPerL)?.let { "%.1f km/l".format(it) } ?: "–", fontSize = 20.sp, color = accent, style = LiveValue)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Since refuel", fontSize = 12.sp, color = Color.Gray)
+                    Text("Since refuel", fontSize = 12.sp, color = muted)
                     Text(since?.kmPerL?.let { "%.1f km/l".format(it) } ?: "–", fontSize = 20.sp)
                 }
             }
-            if (since == null) Text("Tap Refuel at your next fill-up to start tracking the tank.", fontSize = 13.sp, color = Color.Gray)
+            if (since == null) Text("Tap Refuel at your next fill-up to start tracking the tank.", fontSize = 13.sp, color = muted)
             else {
                 val r = since.refuel
                 val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(r.timeMs))
@@ -426,7 +430,7 @@ private fun FuelCard(bikeOdo: Double?) {
                 )
                 if (since.leftL != null) Text(
                     "About %.1f L left%s".format(since.leftL, since.rangeKm?.let { " · range %.0f km".format(it) } ?: ""),
-                    fontSize = 13.sp, color = if (since.leftL < 3) Color(0xFFFF6B6B) else Color.Unspecified,
+                    fontSize = 13.sp, color = if (since.leftL < 3) RoninTheme.ext.bad else Color.Unspecified,
                 )
             }
             // the app's own range vs the bike's DTE (rider 2 Dec 2026: to see how accurate the bike is)
@@ -439,7 +443,7 @@ private fun FuelCard(bikeOdo: Double?) {
             range?.let { r ->
                 Text(
                     "%.1f L left (%s) × %.1f km/l recent".format(r.leftL, if (r.fromTracking) "from fill-ups" else "from gauge bars", r.kmPerL),
-                    fontSize = 12.sp, color = Color.Gray,
+                    fontSize = 12.sp, color = muted,
                 )
             }
             FuelModel.dteRatio()?.let { k ->
@@ -448,23 +452,23 @@ private fun FuelCard(bikeOdo: Double?) {
                         k > 1.1 -> "pessimistic: shows less than you can ride"
                         k < 0.9 -> "optimistic: shows more than you can ride"
                         else -> "about right"
-                    }), fontSize = 12.sp, color = Color.Gray,
+                    }), fontSize = 12.sp, color = muted,
                 )
             }
             val cal = FuelModel.calibration(ctx)
-            if (cal.fills > 0) Text("Fuel counter correction %.1f %% (learnt from %d full fills)".format((cal.counterScale - 1) * 100, cal.fills), fontSize = 12.sp, color = Color.Gray)
+            if (cal.fills > 0) Text("Fuel counter correction %.1f %% (learnt from %d full fills)".format((cal.counterScale - 1) * 100, cal.fills), fontSize = 12.sp, color = muted)
             val types = Fuel.byType(refuels, rides)
             if (types.size > 1 || (types.isNotEmpty() && refuels.size > 1)) Text(
                 "By fuel: " + types.entries.sortedByDescending { it.value }.joinToString(" · ") { "%s %.1f".format(it.key, it.value) } + " km/l",
-                fontSize = 12.sp, color = Color.Gray,
+                fontSize = 12.sp, color = muted,
             )
-            Fuel.periods(refuels).lastOrNull()?.let { Text("Last tank to tank: %.1f km/l (%.0f km)".format(it.kmPerL, it.km), fontSize = 12.sp, color = Color.Gray) }
+            Fuel.periods(refuels).lastOrNull()?.let { Text("Last tank to tank: %.1f km/l (%.0f km)".format(it.kmPerL, it.km), fontSize = 12.sp, color = muted) }
             if (!editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = odo != null, onClick = { editing = true }) { Text("Refuel") }
                 if (refuels.isNotEmpty()) OutlinedButton(onClick = { Refuels.undoLast(ctx); version++ }) { Text("Undo last") }
             } else RefuelForm(odo, onDone = { editing = false; version++ })
-            if (odo == null) Text("Connect the bike once to record a fill-up (it needs the odometer).", fontSize = 12.sp, color = Color.Gray)
-            else if (bikeOdo == null) Text("Bike not connected: uses the last odometer reading, %.0f km.".format(odo), fontSize = 12.sp, color = Color.Gray)
+            if (odo == null) Text("Connect the bike once to record a fill-up (it needs the odometer).", fontSize = 12.sp, color = muted)
+            else if (bikeOdo == null) Text("Bike not connected: uses the last odometer reading, %.0f km.".format(odo), fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -515,17 +519,17 @@ private fun ChainCard(odo: Double?) {
     val ctx = LocalContext.current
     var done by remember { mutableStateOf(Prefs.chainDoneAt(ctx)) }
     var interval by remember { mutableStateOf(Prefs.chainInterval(ctx).toString()) }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Chain cleaning", fontWeight = FontWeight.Bold)
             if (odo == null || done < 0) {
-                Text("Starts counting when the bike first connects.", fontSize = 13.sp, color = Color.Gray)
+                Text("Starts counting when the bike first connects.", fontSize = 13.sp, color = muted)
             } else {
                 val st = Maintenance.chain(odo, done, Prefs.chainInterval(ctx))
                 Text(
                     if (st.due) "Due now: %.0f km since last clean".format(st.sinceKm)
                     else "%.0f / %d km · next in %.0f km".format(st.sinceKm, Prefs.chainInterval(ctx), st.remainingKm),
-                    color = if (st.due) Color(0xFFFF6B6B) else if (st.soon) Amber else Color.Unspecified,
+                    color = if (st.due) RoninTheme.ext.bad else if (st.soon) RoninTheme.ext.ok else Color.Unspecified,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -539,7 +543,7 @@ private fun ChainCard(odo: Double?) {
                 )
             }
             val history = Prefs.chainHistory(ctx)
-            if (history.isNotEmpty()) Text("Last cleaned: " + history.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
+            if (history.isNotEmpty()) Text("Last cleaned: " + history.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -558,17 +562,17 @@ private fun UpdateCard() {
                 is Updater.State.Checking -> " · checking…"
                 else -> ""
             },
-            fontSize = 12.sp, color = Color.Gray,
+            fontSize = 12.sp, color = muted,
             modifier = Modifier.clickable { scope.launch { withContext(Dispatchers.IO) { Updater.check() } } }.padding(vertical = 6.dp),
         )
         return
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (val s = st) {
                 is Updater.State.Found -> {
-                    Text("Update available: ${s.update.versionName}", fontWeight = FontWeight.Bold, color = Amber)
-                    Text("Installed: ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = Color.Gray)
+                    Text("Update available: ${s.update.versionName}", fontWeight = FontWeight.Bold, color = accent)
+                    Text("Installed: ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = muted)
                     if (!Updater.canInstall(ctx)) {
                         Text("Allow RoninLink to install updates (one time), then come back.", fontSize = 13.sp)
                         OutlinedButton(onClick = { ctx.startActivity(Updater.installPermissionIntent(ctx)) }) { Text("Allow installs") }
@@ -580,7 +584,7 @@ private fun UpdateCard() {
                 is Updater.State.Downloading -> Text("Downloading update… ${s.percent}%")
                 is Updater.State.Installing -> Text("Confirm the install on the Android screen.")
                 is Updater.State.Failed -> {
-                    Text(s.reason, fontSize = 13.sp, color = Color(0xFFFF6B6B))
+                    Text(s.reason, fontSize = 13.sp, color = RoninTheme.ext.bad)
                     OutlinedButton(onClick = { scope.launch { withContext(Dispatchers.IO) { Updater.check() } } }) { Text("Try again") }
                 }
                 else -> {}
@@ -603,20 +607,20 @@ private fun TelemetryCard(t: Telemetry) {
         "Range (DTE)" to v(t.dteKm, " km"),
         "Fuel counter" to v(t.fuelCounter),
     )
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp)) {
             Text("Bike data", fontWeight = FontWeight.Bold)
             rows.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     pair.forEach { (k, value) ->
                         Column(Modifier.weight(1f)) {
-                            Text(k, fontSize = 12.sp, color = Color.Gray)
+                            Text(k, fontSize = 12.sp, color = muted)
                             Text(value, fontSize = 18.sp)
                         }
                     }
                 }
             }
-            Text("frames ok ${t.framesOk} · bad ${t.framesBad}", fontSize = 12.sp, color = Color.Gray)
+            Text("frames ok ${t.framesOk} · bad ${t.framesBad}", fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -641,7 +645,7 @@ private fun PlayTab() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Rev Match", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
@@ -651,20 +655,20 @@ private fun PlayTab() {
                     fontSize = 13.sp,
                 )
                 rev?.let { r ->
-                    Text(r.message, fontSize = 30.sp, color = Amber, fontWeight = FontWeight.Bold)
+                    Text(r.message, fontSize = 30.sp, color = accent, style = LiveValue, fontWeight = FontWeight.Bold)
                     Text("Round ${r.round}/5 · now ${t.rpm ?: 0} rpm · total ${r.total}", fontSize = 14.sp)
-                    if (r.hint.isNotBlank()) Text(r.hint, fontSize = 13.sp, color = Color.Gray)
+                    if (r.hint.isNotBlank()) Text(r.hint, fontSize = 13.sp, color = muted)
                 }
                 Text("Best: $best", fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = ready && !running, onClick = { svc?.startRevMatch() }) { Text(if (rev == null) "Start" else "Play again") }
                     OutlinedButton(enabled = running, onClick = { svc?.stopRevMatch() }) { Text("Stop") }
                 }
-                if (!ready) Text("Connect to the bike first.", fontSize = 12.sp, color = Color.Gray)
+                if (!ready) Text("Connect to the bike first.", fontSize = 12.sp, color = muted)
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Smooth Rider", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
@@ -673,7 +677,7 @@ private fun PlayTab() {
                         "A ride ends after 3 minutes stopped or ignition off; the score shows on the cluster if it is still on.",
                     fontSize = 13.sp,
                 )
-                Text(live?.let { "Riding now: $it" } ?: "Not riding", fontSize = 22.sp, color = if (live != null) Amber else Color.Gray)
+                Text(live?.let { "Riding now: $it" } ?: "Not riding", fontSize = 22.sp, color = if (live != null) accent else muted)
                 val pb = rides.maxByOrNull { it.score }
                 if (pb != null) Text("Personal best: ${pb.score} (${fmt.format(java.util.Date(pb.startMs))}, ${pb.distanceKm} km)", fontSize = 13.sp)
             }
@@ -682,11 +686,11 @@ private fun PlayTab() {
         if (rides.isNotEmpty()) {
             Text("Rides", fontWeight = FontWeight.Bold)
             rides.asReversed().take(30).forEach { r ->
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                     Column(Modifier.padding(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(fmt.format(java.util.Date(r.startMs)), fontWeight = FontWeight.Bold)
-                            Text("${r.score}", color = Amber, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("${r.score}", color = accent, fontWeight = FontWeight.Bold, fontSize = 18.sp, style = LiveValue)
                         }
                         Text("${r.distanceKm} km · ${r.minutes} min · avg ${r.avgMovingKmh} · top ${r.topSpeedKmh} km/h · max ${r.maxRpm} rpm", fontSize = 12.sp)
                         RideTimelineView(r.timeline, r.startMs)
@@ -694,13 +698,13 @@ private fun PlayTab() {
                         r.kmPerL?.let { kmpl ->
                             Text(
                                 "%.1f km/l · %.0f ml fuel (₹%.0f) · %.0f ml idling".format(kmpl, r.fuelMl, r.fuelMl / 1000 * Prefs.petrolPrice(ctx), r.idleMl),
-                                fontSize = 12.sp, color = Amber,
+                                fontSize = 12.sp, color = accent,
                             )
                         }
                         Text(
                             "harsh brakes ${r.harshBrakes} · harsh accel ${r.harshAccels} · throttle jerks ${r.throttleJerks} · " +
                                 "over-rev ${r.overRevSec}s · lugging ${r.luggingSec}s",
-                            fontSize = 12.sp, color = Color.Gray,
+                            fontSize = 12.sp, color = muted,
                         )
                     }
                 }
@@ -719,19 +723,19 @@ private fun RideBreakdownView(b: dev.roninlink.protocol.Breakdown) {
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             labels.zip(secs).forEach { (l, v) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${v * 100 / total}%", fontSize = 10.sp, color = Color.Gray)
+                    Text("${v * 100 / total}%", fontSize = 10.sp, color = muted)
                     androidx.compose.foundation.layout.Box(
                         Modifier.fillMaxWidth().height((4 + 36 * v / total).dp)
-                            .background(Amber.copy(alpha = 0.3f + 0.7f * v / total)),
+                            .background(accent.copy(alpha = 0.3f + 0.7f * v / total)),
                     )
                     Text(l, fontSize = 10.sp)
                 }
             }
         }
     }
-    Text("Gear use", fontSize = 11.sp, color = Color.Gray)
+    Text("Gear use", fontSize = 11.sp, color = muted)
     Bars(listOf("N", "1", "2", "3", "4", "5"), b.gearSec.take(6))
-    Text("RPM", fontSize = 11.sp, color = Color.Gray)
+    Text("RPM", fontSize = 11.sp, color = muted)
     Bars(dev.roninlink.protocol.RideBreakdown.RPM_LABELS, b.rpmBandSec)
     val modeTotal = (b.rainSec + b.urbanSec).coerceAtLeast(1)
     Text(
@@ -782,13 +786,13 @@ private fun LabTab() {
     ) {
         Text(
             if (ready) "Connected. Watch the cluster after each test." else "Connect to the bike on the Ride tab first.",
-            color = if (ready) Amber else Color.Gray,
+            color = if (ready) accent else muted,
         )
         showing?.let {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Sending now", fontSize = 12.sp, color = Color.Gray)
-                    Text(it, fontSize = 22.sp, color = Amber, fontWeight = FontWeight.Bold)
+                    Text("Sending now", fontSize = 12.sp, color = muted)
+                    Text(it, fontSize = 22.sp, color = accent, style = LiveValue, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -799,7 +803,7 @@ private fun LabTab() {
             )
             Button(enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
         }
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Button finder", fontWeight = FontWeight.Bold)
                 Text(
@@ -830,7 +834,7 @@ private fun LabTab() {
         }
         LabExtras(ready, busy)
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Clock and text", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -846,7 +850,7 @@ private fun LabTab() {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Signal and battery icons", fontWeight = FontWeight.Bold)
                 Text("Normal range is 0–4 bars. Try 0 and 15 to see if the cluster hides an icon.", fontSize = 13.sp)
@@ -861,11 +865,11 @@ private fun LabTab() {
                     }) { Text("Send icons") }
                     OutlinedButton(enabled = ready, onClick = { svc?.setIcons(null, null) }) { Text("Phone values") }
                 }
-                Text("Now: ${icons?.let { "signal ${it.first}, battery ${it.second}" } ?: "phone values"}", fontSize = 12.sp, color = Color.Gray)
+                Text("Now: ${icons?.let { "signal ${it.first}, battery ${it.second}" } ?: "phone values"}", fontSize = 12.sp, color = muted)
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Turn arrow test", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -881,11 +885,11 @@ private fun LabTab() {
                     }) { Text("Hold 10 s") }
                     OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
                 }
-                Text("Stage: 1 turn ahead · 3 left close · 4 right close · 5 straight · 8 arrived", fontSize = 12.sp, color = Color.Gray)
+                Text("Stage: 1 turn ahead · 3 left close · 4 right close · 5 straight · 8 arrived", fontSize = 12.sp, color = muted)
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Short distance test", fontWeight = FontWeight.Bold)
                 Text(
@@ -905,7 +909,7 @@ private fun LabTab() {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Arrow code sweep", fontWeight = FontWeight.Bold)
                 Text("Film the cluster. The text line shows the code being tried.", fontSize = 13.sp)
@@ -933,10 +937,10 @@ private fun LabTab() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = advanced, onCheckedChange = { advanced = it })
             Spacer(Modifier.padding(4.dp))
-            Text("Advanced (frame options, raw frames: developer use)", fontSize = 13.sp, color = Color.Gray)
+            Text("Advanced (frame options, raw frames: developer use)", fontSize = 13.sp, color = muted)
         }
         if (advanced) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Frame options", fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -953,7 +957,7 @@ private fun LabTab() {
                     }
                 }
             }
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Raw frame", fontWeight = FontWeight.Bold)
                     OutlinedTextField(raw, { raw = it }, label = { Text("20 bytes hex, plain") }, modifier = Modifier.fillMaxWidth(),
@@ -971,7 +975,7 @@ private fun LabTab() {
                 }
             }
         }
-        if (note.isNotEmpty()) Text(note, color = Color(0xFFFF6B6B))
+        if (note.isNotEmpty()) Text(note, color = RoninTheme.ext.bad)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -990,14 +994,14 @@ private fun Field(value: String, onChange: (String) -> Unit, label: String, modi
 private fun WhatsNewCard() {
     var open by remember { mutableStateOf(false) }
     val notes = ReleaseNotes.all
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("What's new · ${notes.first().version}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 OutlinedButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show") }
             }
             if (open) notes.take(3).forEach { n ->
-                Text(n.version, fontSize = 13.sp, color = Amber)
+                Text(n.version, fontSize = 13.sp, color = accent)
                 n.items.forEach { Text("• $it", fontSize = 13.sp) }
             }
         }
@@ -1029,7 +1033,7 @@ private fun LogTab() {
             OutlinedButton(onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
             OutlinedButton(onClick = { RideHub.clearLogs() }) { Text("Clear") }
         }
-        Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = Color.Gray)
+        Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
         WhatsNewCard()
         LiveShareCard()
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1067,7 +1071,7 @@ private fun LiveShareCard() {
     var repo by remember { mutableStateOf(Prefs.shareRepo(ctx)) }
     var token by remember { mutableStateOf(Prefs.shareToken(ctx)) }
     var testResult by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(
@@ -1083,7 +1087,7 @@ private fun LiveShareCard() {
                             st.on -> "On · session ${st.session} · ${st.chunks} chunks sent"
                             else -> "Off"
                         },
-                        fontSize = 12.sp, color = Color.Gray,
+                        fontSize = 12.sp, color = muted,
                     )
                 }
                 OutlinedButton(onClick = { open = !open }) { Text(if (open) "Done" else "Setup") }
@@ -1092,17 +1096,17 @@ private fun LiveShareCard() {
             if (st.lastAttempt != null) {
                 Text(
                     (if (st.lastOk == true) "✓ " else "✗ ") + "Last: ${st.lastWhat ?: "upload"} at ${st.lastAttempt}",
-                    fontSize = 12.sp, color = if (st.lastOk == true) Amber else Color(0xFFFF6B6B),
+                    fontSize = 12.sp, color = if (st.lastOk == true) RoninTheme.ext.good else RoninTheme.ext.bad,
                 )
             }
-            if (st.error != null && st.lastOk == false) Text(st.error!!, fontSize = 12.sp, color = Color(0xFFFF6B6B))
+            if (st.error != null && st.lastOk == false) Text(st.error!!, fontSize = 12.sp, color = RoninTheme.ext.bad)
             if (st.on) {
                 var now by remember { mutableStateOf(System.currentTimeMillis()) }
                 LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
                 val secs = ((st.nextAtMs - now) / 1000).coerceAtLeast(0)
                 Text(
                     "Next upload in ${secs}s" + (st.idleNote?.let { " · $it" } ?: ""),
-                    fontSize = 12.sp, color = Color.Gray,
+                    fontSize = 12.sp, color = muted,
                 )
             }
             OutlinedButton(enabled = token.isNotBlank(), onClick = { LiveShare.uploadNow(ctx) }) {

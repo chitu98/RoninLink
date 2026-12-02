@@ -1,5 +1,9 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.accent
+import dev.roninlink.ui.theme.muted
+import dev.roninlink.ui.theme.cardColors
+import dev.roninlink.ui.theme.cardBorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +53,6 @@ import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val Amber = Color(0xFFE8A33D)
 private val Face = Color(0xFFF2F2F0)
 private val Ink = Color(0xFF2B2530)
 private val Purple = Color(0xFF7A4FA0)
@@ -83,8 +86,8 @@ fun ClusterTab() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!playing) Button(onClick = { playing = true }) { Text("Preview a route") } else OutlinedButton(onClick = { playing = false }) { Text("Stop preview") }
         }
-        preview?.let { Text(it.caption, fontSize = 13.sp, color = Amber) }
-        Card(Modifier.fillMaxWidth()) {
+        preview?.let { Text(it.caption, fontSize = 13.sp, color = accent) }
+        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Link", fontWeight = FontWeight.Bold)
                 val age = if (t.lastFrameAt > 0) (now - t.lastFrameAt) / 1000.0 else null
@@ -96,14 +99,14 @@ fun ClusterTab() {
                 Text(
                     "Sent: arrow %s · text \"%s\" · signal %d / battery %d bars · missed %d · messages %d".format(
                         sent.navCode?.let { "%02X".format(it) } ?: "–", sent.text, sent.signal, sent.battery, sent.missed, sent.sms,
-                    ), fontSize = 12.sp, color = Color.Gray,
+                    ), fontSize = 12.sp, color = muted,
                 )
             }
         }
         Text(
             "Speed, rpm, gear, odometer and fuel bars come from the bike. The panel under them shows what RoninLink sent. " +
                 "The cluster itself rotates its ride time / AVG SPEED there when nothing is sent.",
-            fontSize = 12.sp, color = Color.Gray,
+            fontSize = 12.sp, color = muted,
         )
     }
 }

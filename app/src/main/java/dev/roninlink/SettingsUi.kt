@@ -1,5 +1,11 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.RoninTheme
+import dev.roninlink.ui.theme.accent
+import dev.roninlink.ui.theme.muted
+import dev.roninlink.ui.theme.cardColors
+import dev.roninlink.ui.theme.cardBorder
+import dev.roninlink.ui.theme.LiveValue
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -41,14 +47,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Amber = Color(0xFFE8A33D)
 
 @Composable
 private fun SwitchRow(label: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(checked = checked, onCheckedChange = onChange)
         Spacer(Modifier.padding(4.dp))
-        Column { Text(label); Text(sub, fontSize = 12.sp, color = Color.Gray) }
+        Column { Text(label); Text(sub, fontSize = 12.sp, color = muted) }
     }
 }
 
@@ -70,7 +75,7 @@ fun NavigationSettings() {
     var coach by remember { mutableStateOf(Prefs.coach(ctx)) }
     var bright by remember { mutableIntStateOf(Prefs.brightness(ctx)) }
     val link by RideHub.link.collectAsState()
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Navigation on the cluster", fontWeight = FontWeight.Bold)
             SwitchRow("Street names on the text line", "Long names scroll; still under 100 m", text) { text = it; Prefs.setStreetText(ctx, it) }
@@ -96,7 +101,7 @@ fun NavigationSettings() {
                     else OutlinedButton(enabled = link == Link.READY, onClick = { bright = lv; RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
                 }
             }
-            Text("Applied again at every connection once set.", fontSize = 12.sp, color = Color.Gray)
+            Text("Applied again at every connection once set.", fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -131,13 +136,13 @@ fun IButtonSettings() {
             if (!Actions.canCall(ctx)) askCall.launch(Manifest.permission.CALL_PHONE)
         }
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("i-button (long press)", fontWeight = FontWeight.Bold)
             Text(
                 "The bike only reports a long press (about 1 s). A second long press within 5 s opens the menu: items show " +
                     "on the text line one by one, every 2 s; long-press again to pick the one showing.",
-                fontSize = 12.sp, color = Color.Gray,
+                fontSize = 12.sp, color = muted,
             )
             IAction.entries.filter { it != IAction.OFF }.forEach { a ->
                 Choice(a.label, action == a) { action = a; Prefs.setIAction(ctx, a) }
@@ -169,7 +174,7 @@ fun IButtonSettings() {
             if (!bg) {
                 Text(
                     "Voice assistant and Ride to need \"Display over other apps\" to open while the phone is in your pocket.",
-                    fontSize = 13.sp, color = Amber,
+                    fontSize = 13.sp, color = accent,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
@@ -185,8 +190,8 @@ fun IButtonSettings() {
                 Button(onClick = { RideService.instance?.onIButtonLong(simulated = true) }) { Text("Try it (as a long press)") }
             }
             val marks = Prefs.marks(ctx)
-            if (marks.isNotEmpty()) Text("Marked: " + marks.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
-            Text("Intercom button: not in this build (it would take over your music's play/pause).", fontSize = 12.sp, color = Color.Gray)
+            if (marks.isNotEmpty()) Text("Marked: " + marks.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = muted)
+            Text("Intercom button: not in this build (it would take over your music's play/pause).", fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -198,15 +203,15 @@ fun PlacesCard() {
     var places by remember { mutableStateOf(Prefs.places(ctx)) }
     var name by remember { mutableStateOf("") }
     var addr by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Saved places", fontWeight = FontWeight.Bold)
-            Text("Up to 5. The first one is \"Ride home\" (and the home-screen shortcut). On the bike: NAV in the i-button menu.", fontSize = 12.sp, color = Color.Gray)
+            Text("Up to 5. The first one is \"Ride home\" (and the home-screen shortcut). On the bike: NAV in the i-button menu.", fontSize = 12.sp, color = muted)
             places.forEachIndexed { i, pl ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${i + 1}. ${pl.name}", fontSize = 14.sp)
-                        Text(pl.value, fontSize = 12.sp, color = Color.Gray)
+                        Text(pl.value, fontSize = 12.sp, color = muted)
                     }
                     if (i > 0) OutlinedButton(onClick = {
                         places = listOf(pl) + (places - pl); Prefs.setPlaces(ctx, places)
@@ -232,11 +237,11 @@ fun CoachLive() {
     val kind by RideHub.coachKind.collectAsState()
     val score by RideHub.coachScore.collectAsState()
     val k = kind ?: return
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp)) {
             Text("Coach", fontWeight = FontWeight.Bold)
-            Text(k.label, fontSize = 22.sp, color = Amber)
-            score?.let { Text("Sweet spot $it % of this ride", fontSize = 13.sp, color = Color.Gray) }
+            Text(k.label, fontSize = 22.sp, color = accent, style = LiveValue)
+            score?.let { Text("Sweet spot $it % of this ride", fontSize = 13.sp, color = muted) }
         }
     }
 }
@@ -253,12 +258,12 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
     var note by remember { mutableStateOf("") }
     val svc = RideService.instance
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Downloaded tests", fontWeight = FontWeight.Bold)
             Text("New tests arrive here without an app update. They run only when the bike is stopped.", fontSize = 13.sp)
             OutlinedButton(onClick = { scope.launch { result = withContext(Dispatchers.IO) { Remote.refresh(ctx) } } }) { Text("Check for tests") }
-            Text("Last check: $result", fontSize = 12.sp, color = Color.Gray)
+            Text("Last check: $result", fontSize = 12.sp, color = muted)
             val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
             @Suppress("UNUSED_EXPRESSION") runs   // re-read the marks after a test finishes
             var done by remember { mutableStateOf(Prefs.testsDone(ctx)) }
@@ -274,7 +279,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             if (ran == 0L) "NEW" else "✓ ran ${fmt.format(java.util.Date(ran))}",
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (ran == 0L) Amber else Color(0xFF4CAF50),
+                            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (ran == 0L) accent else RoninTheme.ext.good,
                         )
                         Spacer(Modifier.padding(4.dp))
                         Text(r.title.replace(Regex("^(NEW · |✓ done · )"), ""), fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -294,7 +299,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             }
 
             open.sortedBy { if (Prefs.recipeRan(ctx, it.id) == 0L) 0 else 1 }.forEach { TestRow(it, false) }
-            if (open.isEmpty()) Text("No open tests.", fontSize = 13.sp, color = Color.Gray)
+            if (open.isEmpty()) Text("No open tests.", fontSize = 13.sp, color = muted)
             if (finished.isNotEmpty()) {
                 OutlinedButton(onClick = { showDone = !showDone }) { Text((if (showDone) "▾ " else "▸ ") + "Done (${finished.size})") }
                 if (showDone) finished.forEach { TestRow(it, true) }
@@ -302,11 +307,11 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             if (deleted.isNotEmpty()) OutlinedButton(onClick = { deleted = emptySet(); Prefs.setTestsDeleted(ctx, deleted) }) {
                 Text("Restore ${deleted.size} deleted")
             }
-            if (note.isNotEmpty()) Text(note, color = Color(0xFFFF6B6B))
+            if (note.isNotEmpty()) Text(note, color = RoninTheme.ext.bad)
         }
     }
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Music and i-button test", fontWeight = FontWeight.Bold)
             Text("Play something in your music app first. Listen in the helmet.", fontSize = 13.sp)
@@ -316,7 +321,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                 OutlinedButton(onClick = { Actions.nextTrack(ctx) }) { Text("⏭") }
                 OutlinedButton(enabled = ready, onClick = { svc?.labShowSong() }) { Text("Show song") }
             }
-            Text("Now playing: ${track ?: "–"}", fontSize = 12.sp, color = Color.Gray)
+            Text("Now playing: ${track ?: "–"}", fontSize = 12.sp, color = muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { svc?.onIButtonLong(simulated = true) }) { Text("Simulate long press") }
                 OutlinedButton(onClick = { svc?.runAction(IAction.STATUS) }) { Text("Speak status") }
@@ -324,7 +329,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
         }
     }
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Character test", fontWeight = FontWeight.Bold)
             Text(

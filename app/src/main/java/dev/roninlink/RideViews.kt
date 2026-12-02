@@ -1,5 +1,8 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.ExtendedColors
+import dev.roninlink.ui.theme.RoninTheme
+import dev.roninlink.ui.theme.muted
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,13 +34,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import dev.roninlink.protocol.Slice
 
-private val Good = Color(0xFF3DBE6B)
-private val Ok = Color(0xFFE6A23C)
-private val Bad = Color(0xFFE5534B)
-private val Stopped = Color(0xFF8A8F98)
 
-private fun Slice.Grade.color() = when (this) {
-    Slice.Grade.GOOD -> Good; Slice.Grade.OK -> Ok; Slice.Grade.BAD -> Bad; Slice.Grade.STOPPED -> Stopped
+private fun Slice.Grade.color(e: ExtendedColors) = when (this) {
+    Slice.Grade.GOOD -> e.good; Slice.Grade.OK -> e.ok; Slice.Grade.BAD -> e.bad; Slice.Grade.STOPPED -> e.stopped
 }
 
 /**
@@ -48,6 +47,7 @@ private fun Slice.Grade.color() = when (this) {
 fun RideTimelineView(slices: List<Slice>, startMs: Long) {
     if (slices.size < 2) return
     var picked by remember(slices) { mutableStateOf<Int?>(null) }
+    val ext = RoninTheme.ext
     val maxSpeed = (slices.maxOf { it.speed }).coerceAtLeast(20).toFloat()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Canvas(
@@ -57,7 +57,7 @@ fun RideTimelineView(slices: List<Slice>, startMs: Long) {
         ) {
             val w = size.width / slices.size
             slices.forEachIndexed { i, s ->
-                drawRect(s.grade.color(), Offset(i * w, 0f), Size(w + 0.5f, size.height))
+                drawRect(s.grade.color(ext), Offset(i * w, 0f), Size(w + 0.5f, size.height))
             }
             val path = Path()
             slices.forEachIndexed { i, s ->
@@ -72,7 +72,7 @@ fun RideTimelineView(slices: List<Slice>, startMs: Long) {
         Text(
             "Smooth %d%% · off the sweet spot %d%% · rough %d%% (white line = speed)".format(
                 (counts[Slice.Grade.GOOD] ?: 0) * 100 / moving, (counts[Slice.Grade.OK] ?: 0) * 100 / moving, (counts[Slice.Grade.BAD] ?: 0) * 100 / moving,
-            ), fontSize = 11.sp, color = Color.Gray,
+            ), fontSize = 11.sp, color = muted,
         )
         picked?.let { i ->
             val s = slices[i]
@@ -80,7 +80,7 @@ fun RideTimelineView(slices: List<Slice>, startMs: Long) {
             Text(
                 "$t · %d km/h · gear %d · %,d rpm · sweet spot %d%%%s".format(
                     s.speed, s.gear, s.rpm, s.sweetPct, if (s.points >= 0.1) " · lost %.1f pts".format(s.points) else "",
-                ), fontSize = 12.sp, color = s.grade.color(),
+                ), fontSize = 12.sp, color = s.grade.color(ext),
             )
         }
     }
