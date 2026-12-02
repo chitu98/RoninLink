@@ -678,11 +678,21 @@ class RideService : Service() {
     /** The bike reports a long press as 5A10[11] = 4 and holds it until the phone answers (status [16] 0x20, 0x50). */
     private suspend fun iButtonWatch() {
         var last = 0
+        var lastRain: Boolean? = null
         RideHub.telemetry.collect { t ->
             if (t.switchCode == 4 && last != 4) onIButtonLong(simulated = false)
-            if (t.switchCode == 3 && last != 3) RideHub.log("MODE button pressed")
+            if (t.switchCode == 3 && last != 3) RideHub.log("MODE button pressed (speed ${t.speedKmh ?: 0})")
+            if (t.switchCode != 3 && last == 3) RideHub.log("MODE button released")
+            if (t.rainMode != null && lastRain != null && t.rainMode != lastRain) RideHub.log("RIDE MODE now ${if (t.rainMode == true) "Rain" else "Urban"}")
+            if (t.rainMode != null) lastRain = t.rainMode
             last = t.switchCode
         }
+    }
+
+    /** Test bench: open the i-button menu as after two long presses. */
+    fun benchOpenMenu() {
+        RideHub.log("TEST menu opened from the bench")
+        openMenu(topMenu(), "MENU", waitRelease = false)
     }
 
     /** Long press (or the Lab button): answer the bike like TVS Connect, then do the chosen action or menu pick. */

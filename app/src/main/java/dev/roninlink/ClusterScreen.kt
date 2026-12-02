@@ -42,6 +42,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.OutlinedTextField
+import dev.roninlink.ui.theme.RoninTheme
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.sp
 import dev.roninlink.protocol.Guidance
 import dev.roninlink.protocol.MapsParser
@@ -72,22 +75,16 @@ fun ClusterTab() {
     val link by RideHub.link.collectAsState()
     val sent by RideHub.mirror.collectAsState()
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    var preview by remember { mutableStateOf<Preview.Frame?>(null) }
-    var playing by remember { mutableStateOf(false) }
+    var view by remember { mutableStateOf<BenchView?>(null) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(250) } }
-    LaunchedEffect(playing) {
-        if (!playing) { preview = null; return@LaunchedEffect }
-        for (f in Preview.frames()) { preview = f; delay(Preview.STEP_MS) }
-        playing = false
-    }
     val tm = rememberTextMeasurer()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val shown = preview?.let { it.mirror to it.telemetry } ?: (sent to t)
-        Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) { drawCluster(tm, shown.second, shown.first, if (preview != null) preview!!.now else now) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!playing) Button(shape = Corner, onClick = { playing = true }) { Text("Preview a route") } else OutlinedButton(shape = Corner, onClick = { playing = false }) { Text("Stop preview") }
-        }
-        preview?.let { Text(it.caption, fontSize = 13.sp, color = accent) }
+        // during a test: what the app expects for this step (recomputed every 250 ms, so flashing shows); else live
+        val expected = view?.nav?.let { Preview.frame(it, view?.road, now, view!!.caption) }
+        val shown = expected?.let { it.mirror to it.telemetry } ?: (sent to t)
+        Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) { drawCluster(tm, shown.second, shown.first, now) }
+        view?.let { Text((if (expected != null) "Expected · " else "") + it.caption, fontSize = 13.sp, color = accent) }
+        TestBenchCard(now) { view = it }
         Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Link", fontWeight = FontWeight.Bold)
@@ -105,10 +102,216 @@ fun ClusterTab() {
             }
         }
         Text(
-            "Speed, rpm, gear, odometer and fuel bars come from the bike. The panel under them shows what RoninLink sent. " +
-                "The cluster itself rotates its ride time / AVG SPEED there when nothing is sent.",
+            "Outside a test the replica shows the bike's data and what RoninLink sent. During a test it shows what the app " +
+                "expects for the step, so you can compare it with the real cluster and mark ✓ or ✗.",
             fontSize = 12.sp, color = muted,
         )
+    }
+}
+
+/** What the bench is showing: a simulated Maps step (or none) and a caption. */
+class BenchView(val nav: NavState?, val road: String?, val caption: String)
+
+private fun expectLine(n: NavState, road: String?, now: Long): String {
+    val cfg = RideHub.config.value
+    val line = dev.roninlink.protocol.structureLine(n, maxOf(cfg.switchDistanceM, cfg.textArrowBelowM))
+        ?: Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, road, n, 0, cfg, now)?.text
+    val icons = TurnHints.icons(n, now, cfg.hintWindowM)
+    return "Arrow: %s (code %02X) · distance: %s · text: \"%s\" · icons: %s".format(
+        n.maneuver.label, TurnCodes.of(n.maneuver), n.distanceM?.let { "$it m" } ?: "none (now)", line ?: "–",
+        icons?.let { "signal ${it.first}, battery ${it.second}" } ?: "normal",
+    )
+}
+
+/** Parse simulated steps up to [idx] (a few before it for context), as the ride would have seen them. */
+private fun navAt(steps: List<dev.roninlink.protocol.SimStep>, idx: Int): Pair<NavState?, String?> {
+    val cal = java.util.Calendar.getInstance()
+    var prev: NavState? = null
+    val roads = dev.roninlink.protocol.RoadTracker()
+    for (i in maxOf(0, idx - 8)..idx) {
+        val s = steps.getOrNull(i) ?: continue
+        MapsParser.parse(s.title, s.text, "Arrive 9:00 pm", cal, prev, s.street, s.remainingM)?.let { prev = it; roads.update(it) }
+    }
+    return prev to roads.current
+}
+
+@Composable
+private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val send by Bench.sendToBike.collectAsState()
+    val tally by Bench.tally.collectAsState()
+    val remoteSc by Bench.remote.collectAsState()
+    val t by RideHub.telemetry.collectAsState()
+    var tab by remember { mutableStateOf(0) }
+    var scenario by remember { mutableStateOf<Bench.Scenario?>(null) }
+    var idx by remember { mutableStateOf(0) }
+    var sim by remember { mutableStateOf<List<dev.roninlink.protocol.SimStep>?>(null) }
+    var simName by remember { mutableStateOf("") }
+    var playing by remember { mutableStateOf(false) }
+    var trips by remember { mutableStateOf<List<Pair<String, dev.roninlink.protocol.LogReplay.Trip>>?>(null) }
+    var from by remember { mutableStateOf(Prefs.places(ctx).firstOrNull()?.value.orEmpty()) }
+    var to by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val blocked = remember(now / 1000) { Bench.blocked() }
+
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Bench.release(); onView(null) } }
+    LaunchedEffect(t.speedKmh) { if ((t.speedKmh ?: 0) > 0) { Bench.release(); playing = false } }
+
+    // the step being shown, whichever mode
+    val sc = scenario
+    val step: Bench.Step? = if (tab == 0 && sc != null) sc.steps.getOrNull(idx) else null
+    val simList = sim
+    val stepKey = if (tab == 0) "sc:${sc?.id}:$idx" else "sim:$simName:$idx:${simList?.size}"
+    val current: Pair<NavState?, String?> = remember(stepKey) {
+        when {
+            tab == 0 && sc != null && step?.type == "maps" -> {
+                val maps = sc.steps.take(idx + 1).filter { it.type == "maps" }.map { dev.roninlink.protocol.SimStep(it.title ?: "", it.text, it.street) }
+                navAt(maps, maps.lastIndex)
+            }
+            tab != 0 && simList != null -> navAt(simList, idx)
+            else -> null to null
+        }
+    }
+    val caption = when {
+        tab == 0 && sc != null && step != null -> "${sc.title} · ${idx + 1}/${sc.steps.size} · ${step.label}"
+        tab != 0 && simList != null -> simList.getOrNull(idx)?.let { s ->
+            "${idx + 1}/${simList.size}" + (s.remainingM?.let { " · %.1f km left".format(it / 1000.0) } ?: "") + (s.clock?.let { " · $it" } ?: "") +
+                " · " + s.title + (s.text?.let { " · $it" } ?: "")
+        } ?: ""
+        else -> ""
+    }
+    val active = (tab == 0 && sc != null) || (tab != 0 && simList != null)
+    LaunchedEffect(stepKey, active, send) {
+        if (!active) { Bench.release(); onView(null); return@LaunchedEffect }
+        onView(BenchView(current.first, current.second, caption))
+        if (step != null && step.type != "maps") { if (step.type == "clear") Bench.release() else Bench.run(step) }
+        else if (current.first != null) Bench.showNav(current.first) else Bench.release()
+        if (!send) Bench.release()
+    }
+    LaunchedEffect(playing, idx) {
+        if (!playing) return@LaunchedEffect
+        delay(1500)
+        val last = (simList?.size ?: 1) - 1
+        if (idx < last) idx++ else playing = false
+    }
+    // MODE steps: count presses and mode changes while the step shows
+    var modePresses by remember(stepKey) { mutableStateOf(0) }
+    var modeChanges by remember(stepKey) { mutableStateOf(0) }
+    if (step?.type == "mode") LaunchedEffect(stepKey) {
+        var last = RideHub.telemetry.value.switchCode; var mode = RideHub.telemetry.value.rainMode
+        RideHub.telemetry.collect { x ->
+            if (x.switchCode == 3 && last != 3) modePresses++
+            if (x.rainMode != null && mode != null && x.rainMode != mode) modeChanges++
+            last = x.switchCode; if (x.rainMode != null) mode = x.rainMode
+        }
+    }
+
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Test bench", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Scenarios", "Replay ride", "Any place").forEachIndexed { i, label ->
+                    if (tab == i) Button(shape = Corner, onClick = {}) { Text(label, fontSize = 12.sp) }
+                    else OutlinedButton(shape = Corner, onClick = { tab = i; idx = 0; playing = false; error = null }) { Text(label, fontSize = 12.sp) }
+                }
+            }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.material3.Switch(checked = send, onCheckedChange = { Bench.sendToBike.value = it; if (!it) Bench.release() })
+                Text("  Send to the bike", fontSize = 13.sp)
+            }
+            if (send && blocked != null) Text(blocked, fontSize = 12.sp, color = RoninTheme.ext.ok)
+            if (!send) Text("Phone only: the replica shows what would be sent.", fontSize = 12.sp, color = muted)
+            Text("Steps move only when you tap the buttons below on the phone. Your bike buttons are not needed (except in the menu and MODE tests).", fontSize = 11.sp, color = muted)
+
+            when (tab) {
+                0 -> if (sc == null) {
+                    Bench.all().forEach { s ->
+                        OutlinedButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = { scenario = s; idx = 0; RideHub.log("TEST start ${s.id}") }) {
+                            Text(s.title + if (s.remote) "  · remote" else "", fontSize = 13.sp)
+                        }
+                    }
+                    if (remoteSc.isEmpty()) Text("Remote scenarios appear here when added to the remote branch.", fontSize = 11.sp, color = muted)
+                } else {
+                    Text(sc.help, fontSize = 12.sp, color = muted)
+                }
+                1 -> if (simList == null) {
+                    if (trips == null) Button(shape = Corner, enabled = busy == null, onClick = {
+                        busy = "Reading logs…"
+                        scope.launch { trips = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Bench.trips() }.getOrDefault(emptyList()) }; busy = null }
+                    }) { Text("Find rides with navigation (last 7 days)") }
+                    trips?.let { list ->
+                        if (list.isEmpty()) Text("No navigation found in the logs.", fontSize = 12.sp, color = muted)
+                        list.take(15).forEach { (day, trip) ->
+                            OutlinedButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = {
+                                sim = trip.steps; simName = "$day ${trip.label}"; idx = 0; RideHub.log("TEST replay $day ${trip.start}–${trip.end}")
+                            }) { Text("$day · ${trip.label}", fontSize = 12.sp) }
+                        }
+                    }
+                }
+                2 -> if (simList == null) {
+                    OutlinedTextField(from, { from = it }, label = { Text("From (place, address or lat,lng)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(to, { to = it }, label = { Text("To") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Button(shape = Corner, enabled = busy == null && from.isNotBlank() && to.isNotBlank(), onClick = {
+                        busy = "Finding the route…"; error = null
+                        scope.launch {
+                            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Bench.route(ctx, from, to) } }
+                            r.onSuccess { sim = it; simName = to; idx = 0 }.onFailure { error = it.message ?: "Route failed" }
+                            busy = null
+                        }
+                    }) { Text("Get route") }
+                    Text("Route from OpenStreetMap's free route server (only the two points are sent). Wording is close to Google's, not identical; Replay ride uses Google's exact words.", fontSize = 11.sp, color = muted)
+                }
+            }
+            busy?.let { Text(it, fontSize = 12.sp, color = muted) }
+            error?.let { Text(it, fontSize = 12.sp, color = RoninTheme.ext.bad) }
+
+            // ---- the step player (all modes)
+            if (active) {
+                val count = if (tab == 0) sc!!.steps.size else simList!!.size
+                Text(caption, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                current.first?.let { Text("Expect: " + expectLine(it, current.second, now), fontSize = 12.sp) }
+                if (step != null && step.expect.isNotBlank()) Text("Look for: ${step.expect}", fontSize = 12.sp, color = accent)
+                if (step?.type == "mode") Text("MODE presses seen: $modePresses · mode changes: $modeChanges · mode now: ${when (t.rainMode) { true -> "Rain"; false -> "Urban"; null -> "?" }}", fontSize = 12.sp, style = dev.roninlink.ui.theme.LiveValue)
+                if (tab != 0 && count > 1) androidx.compose.material3.Slider(
+                    value = idx.toFloat(), onValueChange = { idx = kotlin.math.round(it).toInt().coerceIn(0, count - 1) },
+                    valueRange = 0f..(count - 1).toFloat(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(shape = Corner, enabled = idx > 0, onClick = { idx--; playing = false }) { Text("◀") }
+                    if (step?.type == "menu-pick" || step?.type == "menu-open") OutlinedButton(shape = Corner, onClick = { Bench.run(Bench.Step("menu-pick", "pick")) }) { Text("Pick now") }
+                    if (tab != 0) OutlinedButton(shape = Corner, onClick = { playing = !playing }) { Text(if (playing) "Pause" else "Play") }
+                    OutlinedButton(shape = Corner, enabled = idx < count - 1, onClick = { idx++; playing = false }) { Text("▶") }
+                }
+                MarkRow(stepKey) { ok, note ->
+                    val where = if (tab == 0) sc!!.id else "route $simName"
+                    val label = if (tab == 0) step?.label ?: "" else (simList?.getOrNull(idx)?.title ?: "")
+                    val extra = buildString {
+                        current.first?.let { append(expectLine(it, current.second, System.currentTimeMillis())) }
+                        if (step?.type == "mode") append("presses=$modePresses modeChanges=$modeChanges")
+                    }
+                    Bench.mark(where, label, ok, note, extra)
+                    if (idx < count - 1) idx++
+                }
+                androidx.compose.material3.TextButton(onClick = {
+                    RideHub.log("TEST end ${if (tab == 0) sc?.id else simName}")
+                    Bench.release(); scenario = null; sim = null; playing = false; idx = 0
+                }) { Text("Finish (clears the cluster)") }
+            }
+            if (tally.first + tally.second > 0) Text("This session: ${tally.first} ✓ · ${tally.second} ✗ (in the log as TEST lines)", fontSize = 12.sp, color = muted)
+        }
+    }
+}
+
+/** ✓ / ✗ with an optional note; [onMark] gets (ok, note). Resets for every step. */
+@Composable
+private fun MarkRow(key: String, onMark: (Boolean, String) -> Unit) {
+    var note by remember(key) { mutableStateOf("") }
+    OutlinedTextField(note, { note = it }, label = { Text("Note (what the cluster showed)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(shape = Corner, onClick = { onMark(true, note); note = "" }) { Text("✓ Matches") }
+        OutlinedButton(shape = Corner, onClick = { onMark(false, note); note = "" }) { Text("✗ Different") }
     }
 }
 
@@ -297,41 +500,23 @@ private fun head(d: DrawScope, tip: Offset, deg: Float, s: Float, color: Color) 
     }
 }
 
-// ------------------------------------------------------------------ preview
+// ------------------------------------------------------------------ expected frames
 
-/** A sample route played through the ride's own logic (distance mode, arrows, text line, side icons). */
+/** What the app would send for a Maps step, built with the ride's own logic (distance mode, arrows, text, icons). */
 private object Preview {
-    const val STEP_MS = 700L
-
     class Frame(val mirror: Mirror, val telemetry: Telemetry, val now: Long, val caption: String)
 
-    fun frames(): List<Frame> {
+    fun frame(n: NavState, road: String?, now: Long, caption: String): Frame {
         val cfg = RideHub.config.value
         val cal = java.util.Calendar.getInstance()
-        val steps = buildList {
-            listOf(500, 450, 400, 350, 300, 250, 200, 150, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10).forEach { add("$it m · Turn right onto Brigade Rd") }
-            add("Turn right onto Brigade Rd")
-            listOf(300, 250, 200, 150, 100, 80, 60, 40, 20).forEach { add("$it m · Turn left onto Residency Rd") }
-            add("Turn left onto Residency Rd")
-            listOf(200, 150, 100, 50).forEach { add("$it m · Make a U-turn") }
-            add("Arriving · at Work")
-        }
-        var prev: NavState? = null
-        var t0 = System.currentTimeMillis()
-        val out = mutableListOf<Frame>()
-        for ((i, title) in steps.withIndex()) {
-            val parts = title.split(" · ")
-            val n = MapsParser.parse(parts[0], parts.getOrNull(1), "Arrive 11:27 am", cal, prev) ?: continue
-            prev = n
-            val now = t0 + i * STEP_MS
-            val h = TurnHints.icons(n, now, cfg.hintWindowM) ?: (4 to 4)
-            val line = Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, "MG Rd", n, 25, cfg, now)
-            var m = Mirror()
-                .onSent(dev.roninlink.protocol.RoninTx.status(cal, false, signalBars = h.first, batteryRaw = h.second), now)
-                .onSent(dev.roninlink.protocol.RoninTx.nav(n.wireDistance(cfg.shortDistanceMode), 12, TurnCodes.of(n.maneuver), n.stage()), now)
-            line?.let { m = m.onSent(dev.roninlink.protocol.RoninTx.message(it.text), now) }
-            out += Frame(m, Telemetry(speedKmh = 25, rpm = 3200, gear = 3, odometerKm = 14012.0, fuelRaw = 5, infoPage = 3, dteKm = 155), now, "Maps: $title")
-        }
-        return out
+        val h = TurnHints.icons(n, now, cfg.hintWindowM) ?: (4 to 4)
+        val line = dev.roninlink.protocol.structureLine(n, maxOf(cfg.switchDistanceM, cfg.textArrowBelowM))
+            ?: Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, road, n, 0, cfg, now)?.text
+        var m = Mirror()
+            .onSent(dev.roninlink.protocol.RoninTx.status(cal, false, signalBars = h.first, batteryRaw = h.second), now)
+            .onSent(dev.roninlink.protocol.RoninTx.nav(n.wireDistance(cfg.shortDistanceMode), n.etaMin ?: 0, TurnCodes.of(n.maneuver), n.stage(), n.remainingM ?: 0), now)
+        line?.let { m = m.onSent(dev.roninlink.protocol.RoninTx.message(it.take(11)), now) }
+        val t = RideHub.telemetry.value
+        return Frame(m, t.copy(speedKmh = t.speedKmh ?: 0), now, caption)
     }
 }

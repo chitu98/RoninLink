@@ -5,6 +5,14 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.16.0", listOf(
+            "Cluster tab → Test bench (parked): step through scenarios on the phone with ◀ ▶ while the real frames go to the bike; the replica shows what the app expects. Mark each step ✓ Matches or ✗ Different with a note (logged as TEST lines).",
+            "Scenarios: right/left turn, roundabout straight and 3rd exit, flyover, U-turn, back-to-back turns, arrival, incoming call, text line/song, i-button menu (with your timing), brightness levels, MODE button test.",
+            "Replay ride: plays any navigation from the last 7 days of logs with Google's exact words; drag the slider to any point (e.g. 400 m before the flyover), or Play.",
+            "Any place: type From and To; the route comes from OpenStreetMap and plays the same way.",
+            "New scenarios can be added remotely (no new build needed).",
+            "Log: MODE press/release with speed, and Urban/Rain changes.",
+        )),
         Notes("0.15.1", listOf(
             "New look: dark theme with amber accent, outlined cards and one corner style for cards and buttons.",
             "Follows the phone's light mode too.",

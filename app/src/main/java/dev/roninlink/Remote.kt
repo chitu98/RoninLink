@@ -34,6 +34,7 @@ object Remote {
         RideHub.config.value = Local.withLocal(base)
         p.getString("config", null)?.let { runCatching { apply(parseConfig(it)) } }
         p.getString("recipes", null)?.let { runCatching { RideHub.recipes.value = parseRecipes(it) } }
+        p.getString("scenarios", null)?.let { runCatching { Bench.remote.value = Bench.parseScenarios(it) } }
     }
 
     /** Download both files (call off the main thread). Returns a one-line result for the UI and log. */
@@ -50,6 +51,12 @@ object Remote {
                 out += "${r.size} test(s)"
             }.onFailure { out += "tests unreadable (${it.message})" }
         } ?: out.add("tests not reachable")
+        fetch("scenarios.json")?.let { txt ->
+            runCatching {
+                val sc = Bench.parseScenarios(txt); Bench.remote.value = sc; p.edit().putString("scenarios", txt).apply()
+                out += "${sc.size} bench scenario(s)"
+            }.onFailure { out += "scenarios unreadable (${it.message})" }
+        }
         lastResult = out.joinToString(", ")
         RideHub.log("REMOTE $lastResult")
         return lastResult

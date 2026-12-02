@@ -5,7 +5,7 @@ caller name, i-button menu, ride stats, fuel tracking and live bike data. No acc
 Internet is used only for app updates, remote Lab tests/settings from this repo, and (opt-in) uploads to your own
 private GitHub repo (live logs, backups).
 
-**Status: 0.15.1, in daily use on one Ronin.** Reading and writing are confirmed on the bike. See
+**Status: 0.16.0, in daily use on one Ronin.** Reading and writing are confirmed on the bike. See
 [CHANGELOG.md](CHANGELOG.md) for what changed per version and [PROTOCOL.md](PROTOCOL.md) for the cluster protocol.
 
 ## Install
@@ -25,6 +25,8 @@ browser. Every push to `main` builds and republishes it; the app offers the upda
 * Clock sync, caller name (scrolls past 10 characters), rider name and welcome message, song title on track change.
 * i-button long press opens a menu on the text line: CALL (favourites), NAV (saved places), music, assistant, mark.
 * Brightness (20/30/40/50 %/Max), ride mode (Urban/Rain) shown, cluster replica tab with link health.
+* **Test bench** (Cluster tab, parked): scenarios, replays of logged rides and routes to any place are stepped on
+  the phone and sent to the real cluster; the replica shows what the app expects; mark each step ✓/✗ with a note.
 
 **Ride and bike**
 * Live speed, rpm, gear, odometer, DTE, ride mode; ride score with a red/amber/green strip per ride.
@@ -86,6 +88,7 @@ app/src/main/java/dev/roninlink/
   NotificationReader.kt  Google Maps turn-by-turn, calls, media
   MainActivity.kt, SettingsUi.kt, RideViews.kt, ClusterScreen.kt   Compose UI (ui/theme: Material 3 theme)
   Backup.kt        backup/restore (file + GitHub), rides CSV
+  TestBench.kt     Cluster-tab test bench (scenarios, log replay, OSM routes); protocol/SimRoute.kt
   LiveShare.kt, Diagnostics.kt, Remote.kt, Updater.kt
 tools/ronin_decode.py  decode logs to CSV
 ```
