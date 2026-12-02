@@ -84,3 +84,16 @@ class TimelineTest {
         assertEquals(Slice(0, 900, 1, 0.0, 0).grade, Slice.Grade.STOPPED)
     }
 }
+
+class MirrorTest {
+    @Test fun decodesWhatWeSend() {
+        var m = Mirror()
+        m = m.onSent(RoninTx.nav(9, 31, 0x03, 4), 1000)
+        assertEquals(0x03, m.navCode); assertEquals(9, m.navDist); assertEquals(31, m.navEta); assertEquals(4, m.navStage)
+        m = m.onSent(RoninTx.message("BRIGADE RD"), 1500)
+        assertEquals("BRIGADE RD", m.text)
+        assertEquals("09m", Mirror.distanceText(9)); assertEquals("300m", Mirror.distanceText(300)); assertEquals("1.5km", Mirror.distanceText(1500))
+        assertEquals("12:26" to false, Mirror.eta(2, 26, true, 600))
+        assertEquals("11:29" to false, Mirror.eta(10, 58, false, 31))
+    }
+}

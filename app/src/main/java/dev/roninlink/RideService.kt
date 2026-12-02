@@ -484,7 +484,9 @@ class RideService : Service() {
 
     /** Send a PLAIN frame; checksum and scrambling follow the current Lab options. */
     fun send(plain: ByteArray, needsChecksum: Boolean = false): Boolean =
-        ble.send(RideHub.tx.value.encode(plain, needsChecksum))
+        ble.send(RideHub.tx.value.encode(plain, needsChecksum)).also { ok ->
+            if (ok) RideHub.mirror.value = RideHub.mirror.value.onSent(plain, System.currentTimeMillis())
+        }
 
     /** Send bytes exactly as given (Lab raw mode). */
     fun sendRaw(wire: ByteArray): Boolean = ble.send(wire)

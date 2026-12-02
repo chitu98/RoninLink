@@ -5,6 +5,11 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.15.0", listOf(
+            "Cluster tab redrawn as a replica of your cluster: bike speed, rpm, gear, odometer/DTE, fuel bars, plus exactly what RoninLink sent (arrow, distance as the cluster draws it, ETA with AM/PM, text line, phone icons).",
+            "Preview a route: plays a sample route through the same logic as a real ride, on the phone only.",
+            "Link health under the cluster: last bike frame, frames, writes per second.",
+        )),
         Notes("0.14.1", listOf(
             "Voice assistant (and Ride to) from the i-button now work with the phone locked in your pocket: allow \"Display over other apps\" under Ride tab → i-button.",
             "If it is not allowed, the helmet says so instead of failing silently.",

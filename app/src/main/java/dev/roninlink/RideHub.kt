@@ -25,6 +25,8 @@ object RideHub {
 
     val link = MutableStateFlow(Link.IDLE)
     val telemetry = MutableStateFlow(Telemetry())
+    /** What the cluster shows because of what we sent (Cluster tab replica). */
+    val mirror = MutableStateFlow(dev.roninlink.protocol.Mirror())
     /** True while the app's screen is open (activity started). */
     @Volatile var appVisible = false
     val nav = MutableStateFlow<NavState?>(null)
