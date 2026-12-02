@@ -107,6 +107,20 @@ fun NavigationSettings() {
     }
 }
 
+/** Move item [i] one place up (d = -1) or down (d = 1). */
+private fun <T> List<T>.moved(i: Int, d: Int): List<T> {
+    val j = i + d
+    if (i !in indices || j !in indices) return this
+    return toMutableList().also { val t = it[i]; it[i] = it[j]; it[j] = t }
+}
+
+/** ▲ ▼ buttons for reordering a list row. */
+@Composable
+private fun UpDown(i: Int, size: Int, onMove: (Int) -> Unit) {
+    androidx.compose.material3.TextButton(enabled = i > 0, onClick = { onMove(-1) }) { Text("▲") }
+    androidx.compose.material3.TextButton(enabled = i < size - 1, onClick = { onMove(1) }) { Text("▼") }
+}
+
 /** Ride tab: what a long press of the i-button does. */
 @Composable
 fun IButtonSettings() {
@@ -142,26 +156,34 @@ fun IButtonSettings() {
             Text("i-button (long press)", fontWeight = FontWeight.Bold)
             Text(
                 "The bike only reports a long press (about 1 s). A second long press within 5 s opens the menu: items show " +
-                    "on the text line one by one, every 2 s; long-press again to pick the one showing.",
+                    "on the text line one by one, every few seconds; long-press again to pick the one showing.",
                 fontSize = 12.sp, color = muted,
             )
             IAction.entries.filter { it != IAction.OFF }.forEach { a ->
                 Choice(a.label, action == a) { action = a; Prefs.setIAction(ctx, a) }
             }
             Text("Menu items", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-            IAction.entries.filter { it.inMenu }.forEach { a ->
+            Text("Shown on the cluster in this order. Tick to include, ▲ ▼ to move.", fontSize = 12.sp, color = muted)
+            val others = IAction.entries.filter { it.inMenu && it !in items }
+            (items + others).forEach { a ->
+                val i = items.indexOf(a)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = a in items, onCheckedChange = { on ->
-                        items = if (on) IAction.entries.filter { it in items || it == a } else items - a
+                    Checkbox(checked = i >= 0, onCheckedChange = { on ->
+                        items = if (on) items + a else items - a
                         Prefs.setMenuItems(ctx, items)
                     })
-                    Text("${a.menu} · ${a.label}", fontSize = 14.sp)
+                    Text(
+                        (if (i >= 0) "${i + 1}. " else "") + "${a.menu} · ${a.label}", fontSize = 14.sp,
+                        color = if (i >= 0) androidx.compose.ui.graphics.Color.Unspecified else muted, modifier = Modifier.weight(1f),
+                    )
+                    if (i >= 0) UpDown(i, items.size) { d -> items = items.moved(i, d); Prefs.setMenuItems(ctx, items) }
                 }
             }
             Text("Favourite contacts (CALL; up to 5, chosen in a submenu when more than one)", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             favs.forEachIndexed { i, f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}. ${f.name}", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    UpDown(i, favs.size) { d -> favs = favs.moved(i, d); Prefs.setFavourites(ctx, favs) }
                     OutlinedButton(shape = Corner, onClick = { favs = favs - f; Prefs.setFavourites(ctx, favs) }) { Text("Remove") }
                 }
             }
@@ -214,10 +236,7 @@ fun PlacesCard() {
                         Text("${i + 1}. ${pl.name}", fontSize = 14.sp)
                         Text(pl.value, fontSize = 12.sp, color = muted)
                     }
-                    if (i > 0) OutlinedButton(shape = Corner, onClick = {
-                        places = listOf(pl) + (places - pl); Prefs.setPlaces(ctx, places)
-                    }) { Text("First") }
-                    Spacer(Modifier.padding(2.dp))
+                    UpDown(i, places.size) { d -> places = places.moved(i, d); Prefs.setPlaces(ctx, places) }
                     OutlinedButton(shape = Corner, onClick = { places = places - pl; Prefs.setPlaces(ctx, places) }) { Text("Remove") }
                 }
             }

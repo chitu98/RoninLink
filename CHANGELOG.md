@@ -9,6 +9,7 @@ Newest first. The app shows the same notes once after each update (Log tab → W
 * Log tab → Backup and export: save a backup file (settings, bike, places, chain, fuel, rides, fill-ups) and restore it on a new phone.
 * Back up to your private GitHub log repo (same token as live share), by hand or after every ride, and restore the latest from there.
 * Export rides as a CSV spreadsheet (km, time, speed, km/l, cost, score, …).
+* i-button menu order is yours: ▲ ▼ next to each menu item (CALL, NAV, STATUS, MUSIC …), favourite contacts and saved places. The first place is still "Ride home".
 
 ## 0.15.0
 * Cluster tab redrawn as a replica of your cluster: bike speed, rpm, gear, odometer/DTE, fuel bars, plus exactly what RoninLink sent (arrow, distance as the cluster draws it, ETA with AM/PM, text line, phone icons).
