@@ -26,6 +26,72 @@ object Fuel {
         val rangeKm: Double?,
     )
 
+    /**
+     * Litres left from the gauge bars (0–9), from the owner's manual: 9 bars above 10.3 L, 4 bars at 6.1 L, 1 bar at
+     * 3.2 L, no bar (low fuel blinking) 2.6–2.0 L. Bars in between are interpolated. Coarse, but always available.
+     */
+    fun litresFromBars(bars: Int): Double {
+        val pts = listOf(0 to 2.3, 1 to 3.2, 4 to 6.1, 9 to 11.5)
+        val b = bars.coerceIn(0, 9)
+        val (a, z) = pts.zipWithNext().first { b <= it.second.first }
+        return a.second + (z.second - a.second) * (b - a.first) / (z.first - a.first)
+    }
+
+    /**
+     * What the app learns from fill-ups, no update needed (rider 2 Dec 2026): [counterScale] = litres actually put
+     * in / litres the bike's fuel counter said were used, averaged over full-to-full fills.
+     */
+    data class Calibration(val counterScale: Double = 1.0, val fills: Int = 0) {
+        /** Fold in one full-to-full fill: [filledL] put in, [measuredUsedL] counted since the last full fill. */
+        fun learn(filledL: Double, measuredUsedL: Double): Calibration {
+            if (measuredUsedL < 1.0 || filledL < 1.0) return this
+            val r = (filledL / measuredUsedL).coerceIn(0.5, 2.0)
+            val n = minOf(fills, 4)                       // recent fills count most
+            return Calibration((counterScale * n + r) / (n + 1), fills + 1)
+        }
+    }
+
+    /** km/l of the most recent riding (up to [km] of measured rides), so range follows how you ride now. */
+    fun recentKmPerL(rides: List<RideFuel>, km: Double = 300.0): Double? {
+        var k = 0.0; var ml = 0.0
+        for (r in rides.sortedByDescending { it.startMs }) {
+            if (r.fuelMl <= 0) continue
+            k += r.km; ml += r.fuelMl
+            if (k >= km) break
+        }
+        return kmpl(k, ml / 1000)
+    }
+
+    data class Range(val km: Double, val leftL: Double, val kmPerL: Double, val fromTracking: Boolean)
+
+    /**
+     * The app's range: litres left (from fill-up tracking after a full fill, kept within 1.5 L of what the gauge
+     * bars say; else from the bars) × recent km/l, both corrected by [cal]. Null without km/l or fuel level.
+     */
+    fun range(since: Since?, bars: Int?, rides: List<RideFuel>, cal: Calibration = Calibration()): Range? {
+        val kmpl = recentKmPerL(rides)?.let { it / cal.counterScale } ?: return null
+        val byBars = bars?.let { litresFromBars(it) }
+        val tracked = since?.leftL?.let { 14.0 - (14.0 - it) * cal.counterScale }
+        val left = when {
+            tracked != null && byBars != null -> tracked.coerceIn(byBars - 1.5, byBars + 1.5)
+            tracked != null -> tracked
+            byBars != null -> byBars
+            else -> return null
+        }.coerceAtLeast(0.0)
+        return Range(left * kmpl, left, kmpl, tracked != null)
+    }
+
+    /**
+     * How honest the bike's DTE is: km it dropped per km actually ridden, over rides with both readings
+     * (1.00 = exact, 1.20 = drops 20 % too fast / pessimistic, 0.80 = optimistic). Null with under 10 km.
+     */
+    fun dteRatio(rides: List<Triple<Double, Int, Int>>): Double? {   // (km, DTE at start, DTE at end)
+        val use = rides.filter { (km, a, b) -> km > 0.5 && a > 0 && b > 0 && a >= b }
+        val km = use.sumOf { it.first }
+        if (km < 10) return null
+        return use.sumOf { (it.second - it.third).toDouble() } / km
+    }
+
     /** Tank-to-tank mileage: km between two fill-ups / litres put in at the second (needs litres). */
     data class Period(val from: Refuel, val to: Refuel, val km: Double, val kmPerL: Double)
 

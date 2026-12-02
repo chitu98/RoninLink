@@ -217,7 +217,7 @@ class RideService : Service() {
             lastAt = t.lastSpeedFrameAt
             val sample = Sample(
                 t.lastSpeedFrameAt, t.speedKmh ?: 0, t.rpm ?: 0, t.throttleRaw ?: 0, t.gear, t.odometerKm, t.fuelCounter,
-                t.rainMode, t.baroHpa,
+                t.rainMode, t.baroHpa, t.dteKm,
             )
             if ((t.speedKmh ?: 0) > 0) RideHub.lastMovingAt = t.lastSpeedFrameAt
             for (k in health.check(t, t.lastSpeedFrameAt)) alert(k.spoken, k.cluster, "HEALTH ${k.name}")
@@ -258,7 +258,7 @@ class RideService : Service() {
         if (callerJob?.isActive == true || menuJob?.isActive == true) return
         stopShown = true
         val f = RideHub.fuelLive.value
-        val range = rangeKm() ?: t.dteKm?.toDouble()
+        val range = rangeKm()
         val lines = listOfNotNull(
             f?.rideKmPerL?.let { "RIDE %.0fKM/L".format(it) },
             f?.km?.takeIf { it >= 0.1 }?.let { "RIDE %.1fKM".format(it) },
@@ -269,14 +269,8 @@ class RideService : Service() {
         scope.launch { for (l in lines) { flashText(l, 3); delay(3_000) } }
     }
 
-    /** Range from the fuel card (after a "full" fill-up), else null. */
-    private fun rangeKm(): Double? = runCatching {
-        val saved = RideHub.rides.value
-        val live = RideHub.fuelLive.value
-        val rides = saved.map { dev.roninlink.protocol.Fuel.RideFuel(it.startMs, it.distanceKm, it.fuelMl) } +
-            listOfNotNull(live?.let { dev.roninlink.protocol.Fuel.RideFuel(System.currentTimeMillis(), it.km, it.usedMl) })
-        dev.roninlink.protocol.Fuel.since(Refuels.load(this), rides, RideHub.telemetry.value.odometerKm)?.rangeKm
-    }.getOrNull()
+    /** The app's own range (fill-ups + gauge bars + recent km/l, self-calibrating), not the bike's DTE. */
+    private fun rangeKm(): Double? = runCatching { FuelModel.range(this)?.km }.getOrNull()
 
     private fun notifyRide(r: RideSummary) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager

@@ -17,6 +17,7 @@ object Rides {
             .put("brakes", r.harshBrakes).put("accels", r.harshAccels).put("jerks", r.throttleJerks)
             .put("overRev", r.overRevSec).put("lugging", r.luggingSec).put("score", r.score)
             .put("fuelMl", r.fuelMl).put("idleMl", r.idleMl)
+            .put("dteA", r.dteStart ?: JSONObject.NULL).put("dteB", r.dteEnd ?: JSONObject.NULL)
             .put("tl", org.json.JSONArray(r.timeline.map { s ->
                 org.json.JSONArray(listOf(s.speed, s.rpm, s.gear, Math.round(s.points * 10).toInt(), s.sweetPct))
             }))
@@ -54,6 +55,8 @@ object Rides {
                             dev.roninlink.protocol.Slice(s.optInt(0), s.optInt(1), s.optInt(2), s.optInt(3) / 10.0, s.optInt(4))
                         }
                     } ?: emptyList(),
+                    if (j.isNull("dteA") || !j.has("dteA")) null else j.optInt("dteA"),
+                    if (j.isNull("dteB") || !j.has("dteB")) null else j.optInt("dteB"),
                 )
             }.getOrNull()
         }

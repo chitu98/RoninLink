@@ -10,6 +10,8 @@ object ReleaseNotes {
             "If it is not allowed, the helmet says so instead of failing silently.",
             "Stopped for 5 s (or engine killed with the key on): the cluster shows this ride's km/l, km and range.",
             "Phone notification when a ride ends: km, time, km/l, cost and score.",
+            "Range is now the app's own (fuel left from fill-ups and gauge bars × your recent km/l), shown next to the bike's DTE.",
+            "It learns by itself: every full-to-full fill corrects the fuel counter, and the card shows how honest the bike's DTE is.",
         )),
         Notes("0.14.0", listOf(
             "Ride tab: hold a card and drag it to rearrange. The order is kept.",

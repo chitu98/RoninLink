@@ -429,6 +429,30 @@ private fun FuelCard(bikeOdo: Double?) {
                     fontSize = 13.sp, color = if (since.leftL < 3) Color(0xFFFF6B6B) else Color.Unspecified,
                 )
             }
+            // the app's own range vs the bike's DTE (rider 2 Dec 2026: to see how accurate the bike is)
+            val range = remember(version, live?.km?.toInt(), odo?.toInt()) { FuelModel.range(ctx) }
+            val dte = RideHub.telemetry.value.dteKm
+            Text(
+                "Range: app %s · bike DTE %s".format(range?.let { "%.0f km".format(it.km) } ?: "–", dte?.let { "$it km" } ?: "–"),
+                fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            )
+            range?.let { r ->
+                Text(
+                    "%.1f L left (%s) × %.1f km/l recent".format(r.leftL, if (r.fromTracking) "from fill-ups" else "from gauge bars", r.kmPerL),
+                    fontSize = 12.sp, color = Color.Gray,
+                )
+            }
+            FuelModel.dteRatio()?.let { k ->
+                Text(
+                    "Bike DTE drops %.2f km per km ridden (%s)".format(k, when {
+                        k > 1.1 -> "pessimistic: shows less than you can ride"
+                        k < 0.9 -> "optimistic: shows more than you can ride"
+                        else -> "about right"
+                    }), fontSize = 12.sp, color = Color.Gray,
+                )
+            }
+            val cal = FuelModel.calibration(ctx)
+            if (cal.fills > 0) Text("Fuel counter correction %.1f %% (learnt from %d full fills)".format((cal.counterScale - 1) * 100, cal.fills), fontSize = 12.sp, color = Color.Gray)
             val types = Fuel.byType(refuels, rides)
             if (types.size > 1 || (types.isNotEmpty() && refuels.size > 1)) Text(
                 "By fuel: " + types.entries.sortedByDescending { it.value }.joinToString(" · ") { "%s %.1f".format(it.key, it.value) } + " km/l",

@@ -37,6 +37,34 @@ class FuelTest {
         assertEquals(44.0, t["POWER"]!!, 1e-6)
     }
 
+    @Test fun barsFromTheManual() {
+        assertEquals(3.2, Fuel.litresFromBars(1), 1e-6)
+        assertEquals(6.1, Fuel.litresFromBars(4), 1e-6)
+        assertEquals(11.5, Fuel.litresFromBars(9), 1e-6)
+        assertEquals(4.1, Fuel.litresFromBars(2), 0.05)
+    }
+
+    @Test fun calibrationLearnsFromFills() {
+        val c = Fuel.Calibration().learn(10.0, 9.0)
+        assertEquals(10.0 / 9.0, c.counterScale, 1e-6)
+        assertEquals(1, c.fills)
+        assertEquals(c, c.learn(0.5, 9.0))           // ignored: too little
+    }
+
+    @Test fun rangeFromBarsAndTracking() {
+        val rides = listOf(Fuel.RideFuel(1 * h, 40.0, 1000.0))     // 40 km/l
+        assertEquals(6.1 * 40, Fuel.range(null, 4, rides)!!.km, 1e-6)
+        // tracking says 12.75 L left but 4 bars (~6.1 L): kept within 1.5 L of the gauge
+        val s = Fuel.since(listOf(fill(0, 14000.0)), rides, 14050.0)!!
+        assertEquals(7.6, Fuel.range(s, 4, rides)!!.leftL, 1e-6)
+        assertNull(Fuel.range(null, 4, emptyList()))
+    }
+
+    @Test fun dteHonesty() {
+        assertEquals(1.2, Fuel.dteRatio(listOf(Triple(10.0, 200, 188)))!!, 1e-6)
+        assertNull(Fuel.dteRatio(listOf(Triple(5.0, 200, 194))))
+    }
+
     @Test fun noRefuelNoStatus() = assertNull(Fuel.since(emptyList(), emptyList(), 100.0))
 }
 

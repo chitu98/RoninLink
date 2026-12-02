@@ -12,6 +12,8 @@ data class Sample(
     /** Latest ride mode (5A11[17]) and air pressure (5A18[9..10]). */
     val rainMode: Boolean? = null,
     val baroHpa: Int? = null,
+    /** The bike's distance-to-empty, km. */
+    val dteKm: Int? = null,
 )
 
 /**
@@ -128,6 +130,9 @@ data class RideSummary(
     val breakdown: Breakdown? = null,
     /** 15 s slices of the ride for the red/green strip (empty for rides saved before 0.14). */
     val timeline: List<Slice> = emptyList(),
+    /** The bike's DTE at the start and end of the ride (for its accuracy), null if not read. */
+    val dteStart: Int? = null,
+    val dteEnd: Int? = null,
 ) {
     val minutes get() = ((endMs - startMs) / 60_000).toInt()
     /** Ride mileage, km per litre; null when too little fuel was measured. */
@@ -286,6 +291,7 @@ class SmoothScore {
     var active = false; private set
     private var breakdown = RideBreakdown()
     private var timeline = TimelineTracker()
+    private var dteStart: Int? = null; private var dteEnd: Int? = null
 
     /** Feed a reading. Returns a finished ride when the bike has been stopped for 3 minutes. */
     fun feed(s: Sample): RideSummary? {
@@ -299,6 +305,7 @@ class SmoothScore {
             return null
         }
         lastOdo = s.odometerKm ?: lastOdo
+        s.dteKm?.takeIf { it > 0 }?.let { if (dteStart == null) dteStart = it; dteEnd = it }
         breakdown.feed(s)
         top = max(top, s.speedKmh); maxRpm = max(maxRpm, s.rpm)
         if (s.speedKmh > 0) lastMovingMs = s.atMs
@@ -353,7 +360,7 @@ class SmoothScore {
         val avg = if (movingMs > 0) (movingDistKmFromSpeed / (movingMs / 3_600_000.0)).roundToInt() else 0
         val r = RideSummary(startMs, endMs, (km * 10).roundToInt() / 10.0, top, avg, maxRpm, brakes, accels, jerks,
             (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km), fuelUl / 1000.0, idleUl / 1000.0, breakdown.result(),
-            timeline.result(points()))
+            timeline.result(points()), dteStart, dteEnd)
         reset()
         return r
     }
@@ -380,6 +387,6 @@ class SmoothScore {
         lastBrakeAt = Long.MIN_VALUE / 2; lastAccelAt = Long.MIN_VALUE / 2; lastJerkAt = Long.MIN_VALUE / 2
         lastCounter = null; fuelUl = 0.0; idleUl = 0.0; fuelWindow.clear()
         breakdown = RideBreakdown()
-        timeline = TimelineTracker()
+        timeline = TimelineTracker(); dteStart = null; dteEnd = null
     }
 }
