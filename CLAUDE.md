@@ -21,7 +21,7 @@ Reading: all of `5A 10/11/18/19` as in PROTOCOL.md. Writing (XOR 0xEB on bytes 2
 names), message line `5B 4C`.
 
 ## HANDOVER (2 Dec 2026): start here in a new session
-Released: **0.12.0 (build 26)**. Branches: `main` (code, every push builds + releases), `plan/next-build` (this
+Released: **0.14.0** (2 Dec; 0.13.0 before it). Branches: `main` (code, every push builds + releases), `plan/next-build` (this
 file with all findings below; push notes here, no build), `remote` (`config.json`, `recipes.json`: Lab tests and
 settings the app downloads; push there, no build). Rider works parked with Lab tests, writes notes in the app, uploads
 logs (see Live logs). Builds only when the rider says so. Keep replies short; avoid re-reading big files.
@@ -49,6 +49,19 @@ answer). Brightness dims only at levels 2–5. Caller screen has no clear frame 
 Text bytes 01–1F are garbage; 80–FF draw CJK-like glyphs. Number displays: both probe answers pointed at byte 10:
 still unresolved (low priority).
 
+
+## Done in 0.13.0 / 0.14.0 (2 Dec 2026)
+0.13.0: shortDistanceMode "tens" (remote config set to tens: 90 m -> "09"), text-line arrows within 100 m
+(`turnArrows`, `textArrowBelowM`), no caller frame for outgoing calls (callType / Actions.lastCallAt), i-button
+menu waits for the bike's release (listening screen) and picks the previous item if the press came <2 s after a
+change (`menuPickGraceMs`, `menuReleaseWaitMs`). 0.14.0: arrows shrink 5→1 (one per 20 m) and flash with the street
+every 1.5 s (`arrowFlashMs`), fuel card + Refuel form (`Fuel.kt`, refuels.jsonl, per fuel type, tank to tank),
+release notes popup + Log tab card (`ReleaseNotes.kt`: add notes every build), drag-to-rearrange Ride cards
+(`ReorderColumn`), ride colour strip (`Slice`/`TimelineTracker`, 15 s), Lab Done/Delete.
+Settled 2 Dec: cluster rotates AVG SPEED / ride time itself (TVS too); ETA spot = arrival time computed by the
+cluster (can't draw); Japanese / CJK arrows don't work; empty caller frame doesn't clear the missed-call mark.
+Open: AM/PM under ETA wrong in the morning (test idea: clock 10:00 + AM flag with ETA 10 / 150 min, other [9]
+values); `clock-24h`, `turn-hints` not run; missed-call mark clear (try ignition off/on); cluster tab A/B; stats.
 
 ## Key facts (details and evidence in HISTORY.md: grep it, don't read it whole)
 * Link: bike's BLE freezes ~10 s after the phone's last write → keep-alive status 5B4A every ≤3 s; watchdog = same
