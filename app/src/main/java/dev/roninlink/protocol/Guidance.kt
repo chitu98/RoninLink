@@ -14,6 +14,11 @@ data class RemoteConfig(
     val scrollPauseMs: Long = 2000,
     /** How long each i-button menu item stays on the text line (2 s was too fast to react, rider 1 Dec). */
     val menuItemMs: Long = 4000,
+    /** A long press that arrives this soon after the item changed picks the item before it (the bike reports the
+     *  press ~1-2 s after the rider starts holding; rider got DAD while holding on MAA, 2 Dec 2026). */
+    val menuPickGraceMs: Long = 2000,
+    /** Wait up to this long for the bike to release the press (its "listening" screen) before the menu starts. */
+    val menuReleaseWaitMs: Long = 8000,
     /** Resend a still text this often (the cluster clears it otherwise; also serves as the keep-alive). */
     val textRefreshMs: Long = 3000,
     /** "clamp100": 1–99 m is sent as 100 m (the Ronin shows only the last digit below 100). "exact": as is. */

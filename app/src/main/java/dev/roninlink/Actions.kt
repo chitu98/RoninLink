@@ -76,10 +76,14 @@ object Actions {
 
     fun canCall(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 
+    /** When the app last placed a call: its notification must not show as a caller on the cluster. */
+    @Volatile var lastCallAt = 0L
+
     /** Call a favourite contact (set on the Ride tab). Needs the "Phone calls" permission. */
     fun call(c: Context, who: Prefs.Entry): Boolean {
         if (!canCall(c)) { RideHub.log("CALL permission missing"); return false }
         return runCatching {
+            lastCallAt = System.currentTimeMillis()
             (c.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).placeCall(Uri.fromParts("tel", who.value, null), null)
             RideHub.log("CALL favourite ${who.name.ifBlank { "contact" }}")   // never log the number
             true

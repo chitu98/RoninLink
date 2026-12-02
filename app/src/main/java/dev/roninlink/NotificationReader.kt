@@ -125,7 +125,18 @@ class NotificationReader : NotificationListenerService() {
         }
 
         if (n.category == Notification.CATEGORY_CALL && title != null && sbn.key !in announcedCalls) {
-            val incoming = n.fullScreenIntent != null || (text ?: "").contains("incoming", ignoreCase = true)
+            // Only incoming calls: the cluster treats every caller frame as an incoming call and marks it missed when
+            // nobody answers on the bike (rider's own calls to Dad and Maa left a missed-call mark, 2 Dec 2026).
+            val callType = n.extras.getInt("android.callType", 0)            // CallStyle: 1 incoming, 2 ongoing, 3 screening
+            val outgoingText = Regex("dialling|dialing|calling|outgoing|ongoing", RegexOption.IGNORE_CASE).containsMatchIn(text ?: "")
+            val incoming = when {
+                System.currentTimeMillis() - Actions.lastCallAt < 60_000 -> false
+                callType == 1 -> true
+                callType != 0 -> false
+                outgoingText -> false
+                else -> n.fullScreenIntent != null || (text ?: "").contains("incoming", ignoreCase = true)
+            }
+            if (!incoming) { announcedCalls += sbn.key; RideHub.log("CALL outgoing or ongoing: not shown (type $callType)") }
             if (incoming) {
                 announcedCalls += sbn.key
                 RideHub.log("CALL $title")

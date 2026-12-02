@@ -79,6 +79,8 @@ object Remote {
             scrollPauseMs = j.optLong("scrollPauseMs", d.scrollPauseMs),
             textRefreshMs = j.optLong("textRefreshMs", d.textRefreshMs).coerceIn(1000, 8000),
             menuItemMs = j.optLong("menuItemMs", d.menuItemMs).coerceIn(1500, 10_000),
+            menuPickGraceMs = j.optLong("menuPickGraceMs", d.menuPickGraceMs).coerceIn(0, 5_000),
+            menuReleaseWaitMs = j.optLong("menuReleaseWaitMs", d.menuReleaseWaitMs).coerceIn(0, 15_000),
             shortDistanceMode = j.optString("shortDistanceMode", d.shortDistanceMode),
             hintWindowM = j.optInt("hintWindowM", d.hintWindowM),
             textArrowBelowM = j.optInt("textArrowBelowM", d.textArrowBelowM),

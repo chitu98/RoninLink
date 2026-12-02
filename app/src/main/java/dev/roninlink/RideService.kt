@@ -42,6 +42,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -613,6 +614,8 @@ class RideService : Service() {
 
     private var menuJob: Job? = null
     private var menuIndex = 0
+    private var menuPrev = -1                // item shown before the current one (-1: none yet)
+    private var menuIndexAt = 0L
     private var menuNow: List<MenuItem> = emptyList()
     private var lastLongAt = 0L
 
@@ -636,14 +639,16 @@ class RideService : Service() {
         if (!simulated) { RideHub.iFlag.value = 0x20; sendStatus() }
         when {
             menuJob?.isActive == true -> {
-                val pick = menuNow.getOrNull(menuIndex)
+                val late = now - menuIndexAt < RideHub.config.value.menuPickGraceMs && menuPrev >= 0
+                val pick = menuNow.getOrNull(if (late) menuPrev else menuIndex)
+                if (late) RideHub.log("MENU press came ${now - menuIndexAt} ms after the change: picking the item before")
                 menuJob?.cancel(); RideHub.menuShowing.value = null
                 if (pick != null) {
                     RideHub.log("MENU picked ${pick.label}")
-                    if (pick.sub != null) openMenu(pick.sub, pick.label) else pick.run?.invoke()
+                    if (pick.sub != null) openMenu(pick.sub, pick.label, waitRelease = !simulated) else pick.run?.invoke()
                 }
             }
-            action == null && (Prefs.iAction(this) == IAction.MENU || now - lastLongAt < 5_000) -> openMenu(topMenu(), "MENU")
+            action == null && (Prefs.iAction(this) == IAction.MENU || now - lastLongAt < 5_000) -> openMenu(topMenu(), "MENU", waitRelease = !simulated)
             else -> runAction(action ?: Prefs.iAction(this))
         }
         lastLongAt = now
@@ -679,18 +684,31 @@ class RideService : Service() {
      * One-button menu on the text line: each item shows for [RemoteConfig.menuItemMs] (4 s; 2 s was too fast,
      * rider 1 Dec), two rounds, and a long press picks the one showing. Submenus work the same way.
      */
-    private fun openMenu(items: List<MenuItem>, title: String) {
+    private fun openMenu(items: List<MenuItem>, title: String, waitRelease: Boolean = false) {
         if (items.isEmpty()) { speaker.say("Nothing to choose. Add it in the app."); return }
         stopLine(); flashJob?.cancel()
         RideHub.log("MENU $title: ${items.joinToString(",") { it.label }}")
         menuJob?.cancel()
         menuNow = items
+        menuIndex = 0; menuPrev = -1; menuIndexAt = System.currentTimeMillis()
         val stepMs = RideHub.config.value.menuItemMs
         menuJob = scope.launch {
             try {
+                // The bike shows its own "listening" screen while it holds the press (5A10[11] = 4, 5-6 s); start the
+                // list after it lets go, so the first item is not hidden under it.
+                if (waitRelease) {
+                    val t0 = System.currentTimeMillis()
+                    kotlinx.coroutines.withTimeoutOrNull(RideHub.config.value.menuReleaseWaitMs) {
+                        RideHub.telemetry.first { it.switchCode != 4 }
+                    }
+                    RideHub.log("MENU starts after release (${System.currentTimeMillis() - t0} ms)")
+                    delay(500)
+                }
+                var shown = -1
                 repeat(2) {
                     for ((i, item) in items.withIndex()) {
-                        menuIndex = i
+                        menuPrev = shown; shown = i
+                        menuIndex = i; menuIndexAt = System.currentTimeMillis()
                         RideHub.menuShowing.value = item.label
                         val text = "> " + item.label + if (item.sub != null) " >" else ""
                         val end = System.currentTimeMillis() + stepMs
