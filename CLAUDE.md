@@ -58,6 +58,11 @@ save/restore via SAF, push/pull `backups/backup-<time>.json` in the log repo (op
 `Rides.save`), restore merges rides/fill-ups by start/t; rides CSV. README rewritten, CHANGELOG.md added; CI release
 notes = top CHANGELOG section. Never compiled here: check the first CI run.
 
+**Before sharing the repo widely (rider 2 Dec, not now):** `GuidanceTest.kt` (~lines 78–94) uses a real road name
+from the rider's rides; replace with made-up names. Never put log addresses/destinations in new code or tests.
+In-app Timing (0.15.1): `Remote.Local` overrides menuItemMs / textArrowBelowM / arrowFlashMs (prefs `local_*`).
+Rider asked: flyover cue sticky on the text line (proposal sent 2 Dec, awaiting answer; need a log with a flyover).
+
 ## Done in 0.13.0 / 0.14.0 (2 Dec 2026)
 0.13.0: shortDistanceMode "tens" (remote config set to tens: 90 m -> "09"), text-line arrows within 100 m
 (`turnArrows`, `textArrowBelowM`), no caller frame for outgoing calls (callType / Actions.lastCallAt), i-button
