@@ -318,10 +318,10 @@ class SmoothScore {
         val a = fuelWindow.firstOrNull(); val b = fuelWindow.lastOrNull()
         val instant = if (a != null && b != null && b.third - a.third > 300 && b.second - a.second > 0.05)
             (b.second - a.second) / ((b.third - a.third) / 1e6) else null
-        return LiveFuel(fuelUl / 1000.0, idleUl / 1000.0, rideKmL, instant?.coerceAtMost(99.9))
+        return LiveFuel(fuelUl / 1000.0, idleUl / 1000.0, rideKmL, instant?.coerceAtMost(99.9), km())
     }
 
-    data class LiveFuel(val usedMl: Double, val idleMl: Double, val rideKmPerL: Double?, val instantKmPerL: Double?)
+    data class LiveFuel(val usedMl: Double, val idleMl: Double, val rideKmPerL: Double?, val instantKmPerL: Double?, val km: Double = 0.0)
 
     /** Live score so far (for the phone screen). */
     fun liveScore(): Int? = if (!active) null else score(points(), km())

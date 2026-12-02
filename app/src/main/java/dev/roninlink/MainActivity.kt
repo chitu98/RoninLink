@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.protocol.Fuel
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -262,6 +263,8 @@ private fun RideTab() {
 
         ThisRideCard()
 
+        FuelCard(t.odometerKm)
+
         CoachLive()
 
         TelemetryCard(t)
@@ -360,6 +363,108 @@ private fun ThisRideCard() {
                 fontSize = 13.sp, color = Color.Gray,
             )
         }
+    }
+}
+
+/** Mileage per ride, since the last fill-up and per fuel type; the Refuel form records fill-ups (rider 2 Dec 2026). */
+@Composable
+private fun FuelCard(bikeOdo: Double?) {
+    val ctx = LocalContext.current
+    // the last odometer reading counts when the bike is not connected (filling up with the app closed)
+    bikeOdo?.takeIf { it > 0 }?.let { o -> androidx.compose.runtime.SideEffect { Prefs.setLastOdo(ctx, o) } }
+    val odo = bikeOdo ?: Prefs.lastOdo(ctx)
+    val live by RideHub.fuelLive.collectAsState()
+    var version by remember { mutableStateOf(0) }
+    var editing by remember { mutableStateOf(false) }
+    val refuels = remember(version) { Refuels.load(ctx) }
+    val saved = remember(version, live == null) { Rides.load(ctx) }
+    val rides = saved.map { Fuel.RideFuel(it.startMs, it.distanceKm, it.fuelMl) } +
+        listOfNotNull(live?.takeIf { it.km > 0 }?.let { Fuel.RideFuel(System.currentTimeMillis(), it.km, it.usedMl) })
+    val measured = saved.filter { it.fuelMl > 0 }.takeLast(10)
+    val avg = measured.sumOf { it.fuelMl }.takeIf { it > 20 }?.let { ml -> measured.sumOf { it.distanceKm } / (ml / 1000) }
+    val since = Fuel.since(refuels, rides, odo, avg)
+    val lastRide = saved.lastOrNull { it.kmPerL != null }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Fuel efficiency", fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (live != null) "This ride" else "Last ride", fontSize = 12.sp, color = Color.Gray)
+                    Text((if (live != null) live?.rideKmPerL else lastRide?.kmPerL)?.let { "%.1f km/l".format(it) } ?: "–", fontSize = 20.sp, color = Amber)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Since refuel", fontSize = 12.sp, color = Color.Gray)
+                    Text(since?.kmPerL?.let { "%.1f km/l".format(it) } ?: "–", fontSize = 20.sp)
+                }
+            }
+            if (since == null) Text("Tap Refuel at your next fill-up to start tracking the tank.", fontSize = 13.sp, color = Color.Gray)
+            else {
+                val r = since.refuel
+                val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(r.timeMs))
+                Text(
+                    "%s on %s · %.0f km · %.2f L used%s".format(
+                        r.type, day, since.km, since.usedL, if (since.estimatedL > 0.01) " (%.2f L estimated)".format(since.estimatedL) else "",
+                    ), fontSize = 13.sp,
+                )
+                if (since.leftL != null) Text(
+                    "About %.1f L left%s".format(since.leftL, since.rangeKm?.let { " · range %.0f km".format(it) } ?: ""),
+                    fontSize = 13.sp, color = if (since.leftL < 3) Color(0xFFFF6B6B) else Color.Unspecified,
+                )
+            }
+            val types = Fuel.byType(refuels, rides)
+            if (types.size > 1 || (types.isNotEmpty() && refuels.size > 1)) Text(
+                "By fuel: " + types.entries.sortedByDescending { it.value }.joinToString(" · ") { "%s %.1f".format(it.key, it.value) } + " km/l",
+                fontSize = 12.sp, color = Color.Gray,
+            )
+            Fuel.periods(refuels).lastOrNull()?.let { Text("Last tank to tank: %.1f km/l (%.0f km)".format(it.kmPerL, it.km), fontSize = 12.sp, color = Color.Gray) }
+            if (!editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = odo != null, onClick = { editing = true }) { Text("Refuel") }
+                if (refuels.isNotEmpty()) OutlinedButton(onClick = { Refuels.undoLast(ctx); version++ }) { Text("Undo last") }
+            } else RefuelForm(odo, onDone = { editing = false; version++ })
+            if (odo == null) Text("Connect the bike once to record a fill-up (it needs the odometer).", fontSize = 12.sp, color = Color.Gray)
+            else if (bikeOdo == null) Text("Bike not connected: uses the last odometer reading, %.0f km.".format(odo), fontSize = 12.sp, color = Color.Gray)
+        }
+    }
+}
+
+@Composable
+private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    var full by remember { mutableStateOf(true) }
+    var litres by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf(Prefs.fuelType(ctx)) }
+    var price by remember { mutableStateOf(Prefs.petrolPrice(ctx).toString()) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (full) Button(onClick = {}) { Text("Filled to full") } else OutlinedButton(onClick = { full = true }) { Text("Filled to full") }
+        if (!full) Button(onClick = {}) { Text("Added some") } else OutlinedButton(onClick = { full = false }) { Text("Added some") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Petrol", "Power", "E20").forEach { t ->
+            if (type.equals(t, true)) Button(onClick = {}) { Text(t) } else OutlinedButton(onClick = { type = t }) { Text(t) }
+        }
+    }
+    OutlinedTextField(type, { type = it.take(16) }, label = { Text("Fuel type") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            litres, { v -> litres = v.filter { it.isDigit() || it == '.' }.take(5) },
+            label = { Text(if (full) "Litres (optional)" else "Litres added") }, singleLine = true, modifier = Modifier.weight(1f),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        OutlinedTextField(
+            price, { v -> price = v.filter { it.isDigit() || it == '.' }.take(6) },
+            label = { Text("₹ per litre") }, singleLine = true, modifier = Modifier.weight(1f),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+    }
+    val l = litres.toDoubleOrNull()?.takeIf { it in 0.1..20.0 }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = odo != null && type.isNotBlank() && (full || l != null), onClick = {
+            val p = price.toDoubleOrNull()?.takeIf { it > 0 }
+            Refuels.add(ctx, Fuel.Refuel(System.currentTimeMillis(), odo!!, full, l, type.trim(), p))
+            Prefs.setFuelType(ctx, type.trim()); p?.let { Prefs.setPetrolPrice(ctx, it) }
+            onDone()
+        }) { Text("Save") }
+        OutlinedButton(onClick = onDone) { Text("Cancel") }
     }
 }
 

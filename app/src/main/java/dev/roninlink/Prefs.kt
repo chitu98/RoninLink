@@ -49,6 +49,14 @@ object Prefs {
     fun petrolPrice(c: Context): Double = p(c).getString("petrol", "103.0")?.toDoubleOrNull() ?: 103.0
     fun setPetrolPrice(c: Context, v: Double) = p(c).edit().putString("petrol", v.toString()).apply()
 
+    /** Last odometer reading seen from the bike, km (null before the first connection). */
+    fun lastOdo(c: Context): Double? = p(c).getString("lastOdo", null)?.toDoubleOrNull()
+    fun setLastOdo(c: Context, v: Double) = p(c).edit().putString("lastOdo", v.toString()).apply()
+
+    /** Fuel type typed at the last fill-up (Petrol, Power, E20…), offered again next time. */
+    fun fuelType(c: Context): String = p(c).getString("fuelType", "Petrol") ?: "Petrol"
+    fun setFuelType(c: Context, v: String) = p(c).edit().putString("fuelType", v).apply()
+
     // Chain cleaning reminder: odometer at the last clean (-1 = start counting at the next connection)
     fun chainInterval(c: Context): Int = p(c).getInt("chainInterval", 250)
     fun setChainInterval(c: Context, v: Int) = p(c).edit().putInt("chainInterval", v).apply()
