@@ -1184,6 +1184,9 @@ private fun LiveShareCard() {
             OutlinedButton(shape = Corner, enabled = token.isNotBlank(), onClick = { LiveShare.uploadNow(ctx) }) {
                 Text(if (st.on) "Upload now" else "Upload today's log now")
             }
+            OutlinedButton(shape = Corner, enabled = token.isNotBlank(), onClick = { LiveShare.uploadBundle(ctx) }) {
+                Text("Upload diagnostics zip")
+            }
             if (open) {
                 Text("New log lines go to a private repo every 20 s while this is on.", fontSize = 12.sp)
                 OutlinedTextField(

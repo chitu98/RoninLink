@@ -15,6 +15,7 @@ Newest first. The app shows the same notes once after each update (Log tab → W
 * Verbose logging switches on by itself while navigating (every Maps field in the log) and back off 2 min after navigation ends.
 * Flyover, underpass and service road: from 400 m the text line holds "< FLYOVER" (or "FLYOVER >") until the fork, with no arrows or street names in between, so the flyover is not missed.
 * Street names in Kannada or other scripts are dropped cleanly (no more "/ /" on the line).
+* Log tab → Upload diagnostics zip: the same zip as Export diagnostics (all logs, crash reports, system log, report) goes straight to your private GitHub repo.
 
 
 ## 0.15.0

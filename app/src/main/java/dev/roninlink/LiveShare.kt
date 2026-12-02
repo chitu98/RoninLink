@@ -154,7 +154,24 @@ object LiveShare {
     }
 
     /** PUT one new file through the GitHub contents API. Never logs the token. */
-    private fun upload(c: Context, path: String, text: String, what: String): Boolean {
+    private fun upload(c: Context, path: String, text: String, what: String): Boolean = upload(c, path, text.toByteArray(), what)
+
+    /**
+     * The same zip as Log → Export diagnostics (all days' logs, crashes, logcat, report), uploaded to
+     * live/diag-<time>/RoninLink-diag.zip (rider 2 Dec 2026: live logs lacked what the zip has).
+     */
+    fun uploadBundle(c: Context) {
+        val app = c.applicationContext
+        scope.launch {
+            val folder = "live/diag-$stamp"
+            RideHub.log("SHARE diagnostics bundle $folder")
+            val zip = runCatching { Diagnostics.exportBundle(app) }.getOrNull()
+            if (zip == null) { status.value = status.value.copy(error = "Could not collect diagnostics", lastOk = false); return@launch }
+            upload(app, "$folder/RoninLink-diag.zip", zip.readBytes(), "diagnostics zip · ${kb(zip.length().toInt())}")
+        }
+    }
+
+    private fun upload(c: Context, path: String, bytes: ByteArray, what: String): Boolean {
         val repo = Prefs.shareRepo(c).trim()
         val token = Prefs.shareToken(c).trim()
         if (repo.isBlank() || token.isBlank() || !repo.contains('/')) {
@@ -162,7 +179,7 @@ object LiveShare {
         }
         return runCatching {
             val conn = (URL("https://api.github.com/repos/$repo/contents/$path").openConnection() as HttpURLConnection).apply {
-                requestMethod = "PUT"; doOutput = true; connectTimeout = 15_000; readTimeout = 30_000
+                requestMethod = "PUT"; doOutput = true; connectTimeout = 15_000; readTimeout = 120_000
                 setRequestProperty("Authorization", "Bearer $token")
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
@@ -171,7 +188,7 @@ object LiveShare {
             }
             val body = JSONObject()
                 .put("message", "RoninLink $what")
-                .put("content", Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP))
+                .put("content", Base64.encodeToString(bytes, Base64.NO_WRAP))
             conn.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = conn.responseCode
             if (code == 201 || code == 200) {
