@@ -160,6 +160,8 @@ private fun RoninApp() {
 
 // ---------------------------------------------------------------- Ride
 
+private val RIDE_CARDS = listOf("update", "ride", "fuel", "coach", "bike", "chain", "settings", "places", "nav", "ibutton")
+
 @Composable
 private fun RideTab() {
     val ctx = LocalContext.current
@@ -269,49 +271,49 @@ private fun RideTab() {
             }
         }
 
-        UpdateCard()
-
-        ThisRideCard()
-
-        FuelCard(t.odometerKm)
-
-        CoachLive()
-
-        TelemetryCard(t)
-
-        ChainCard(t.odometerKm)
-
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Settings", fontWeight = FontWeight.Bold)
-                OutlinedTextField(
-                    value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
-                    label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-                Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = Color.Gray)
-                OutlinedTextField(
-                    value = petrol, onValueChange = { v -> petrol = v.filter { it.isDigit() || it == '.' }.take(6); petrol.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it) } },
-                    label = { Text("Petrol price ₹/litre (for ride cost)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = use24, onCheckedChange = { use24 = it; Prefs.setUse24h(ctx, it) })
-                    Spacer(Modifier.padding(4.dp))
-                    Text("24-hour clock on cluster")
+        // hold a card and drag it to rearrange (rider 2 Dec 2026)
+        val cardKeys = remember { Prefs.cardOrder(ctx, RIDE_CARDS) }
+        ReorderColumn(cardKeys, onOrder = { Prefs.setCardOrder(ctx, it) }) { k ->
+            when (k) {
+                "update" -> UpdateCard()
+                "ride" -> ThisRideCard()
+                "fuel" -> FuelCard(t.odometerKm)
+                "coach" -> CoachLive()
+                "bike" -> TelemetryCard(t)
+                "chain" -> ChainCard(t.odometerKm)
+                "settings" -> {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Settings", fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
+                            label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = Color.Gray)
+                        OutlinedTextField(
+                            value = petrol, onValueChange = { v -> petrol = v.filter { it.isDigit() || it == '.' }.take(6); petrol.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it) } },
+                            label = { Text("Petrol price ₹/litre (for ride cost)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(checked = use24, onCheckedChange = { use24 = it; Prefs.setUse24h(ctx, it) })
+                            Spacer(Modifier.padding(4.dp))
+                            Text("24-hour clock on cluster")
+                        }
+                        FeatureSwitches()
+                        if (savedAddr != null) OutlinedButton(onClick = {
+                            RideService.start(ctx, RideService.ACTION_DISCONNECT)
+                            Prefs.forgetBike(ctx); savedName = null; savedAddr = null
+                        }) { Text("Forget this bike") }
+                    }
                 }
-                FeatureSwitches()
-                if (savedAddr != null) OutlinedButton(onClick = {
-                    RideService.start(ctx, RideService.ACTION_DISCONNECT)
-                    Prefs.forgetBike(ctx); savedName = null; savedAddr = null
-                }) { Text("Forget this bike") }
+                }
+                "places" -> PlacesCard()
+                "nav" -> NavigationSettings()
+                "ibutton" -> IButtonSettings()
             }
         }
-
-        PlacesCard()
-
-        NavigationSettings()
-
-        IButtonSettings()
+        Text("Tip: hold a card and drag it to move it.", fontSize = 12.sp, color = Color.Gray)
     }
 }
 
@@ -657,6 +659,7 @@ private fun PlayTab() {
                             Text("${r.score}", color = Amber, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         Text("${r.distanceKm} km · ${r.minutes} min · avg ${r.avgMovingKmh} · top ${r.topSpeedKmh} km/h · max ${r.maxRpm} rpm", fontSize = 12.sp)
+                        RideTimelineView(r.timeline, r.startMs)
                         r.breakdown?.let { b -> RideBreakdownView(b) }
                         r.kmPerL?.let { kmpl ->
                             Text(

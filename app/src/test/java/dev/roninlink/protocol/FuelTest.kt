@@ -39,3 +39,20 @@ class FuelTest {
 
     @Test fun noRefuelNoStatus() = assertNull(Fuel.since(emptyList(), emptyList(), 100.0))
 }
+
+class TimelineTest {
+    @Test fun slicesAndGrades() {
+        val t = TimelineTracker(15_000)
+        var pts = 0.0
+        for (i in 0 until 30) {          // 30 s at 1 sample/s: smooth then a harsh brake in the second slice
+            if (i == 20) pts += 4.0
+            t.feed(Sample(i * 1000L, if (i < 15) 40 else 30, 3000, 20, 3, null), pts)
+        }
+        val s = t.result(pts)
+        assertEquals(2, s.size)
+        assertEquals(Slice.Grade.GOOD, s[0].grade)
+        assertEquals(Slice.Grade.BAD, s[1].grade)
+        assertEquals(3, s[0].gear)
+        assertEquals(Slice(0, 900, 1, 0.0, 0).grade, Slice.Grade.STOPPED)
+    }
+}

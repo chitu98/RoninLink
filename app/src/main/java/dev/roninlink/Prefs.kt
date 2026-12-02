@@ -49,6 +49,19 @@ object Prefs {
     fun petrolPrice(c: Context): Double = p(c).getString("petrol", "103.0")?.toDoubleOrNull() ?: 103.0
     fun setPetrolPrice(c: Context, v: Double) = p(c).edit().putString("petrol", v.toString()).apply()
 
+    /** Ride tab card order (ids); unknown ids are dropped and new cards go at the end. */
+    fun cardOrder(c: Context, all: List<String>): List<String> {
+        val saved = p(c).getString("cardOrder", "")!!.split(',').filter { it in all }
+        return saved + all.filter { it !in saved }
+    }
+    fun setCardOrder(c: Context, v: List<String>) = p(c).edit().putString("cardOrder", v.joinToString(",")).apply()
+
+    /** Lab tests the rider moved to Done or deleted (ids). */
+    fun testsDone(c: Context): Set<String> = p(c).getStringSet("testsDone", emptySet())!!.toSet()
+    fun setTestsDone(c: Context, v: Set<String>) = p(c).edit().putStringSet("testsDone", v).apply()
+    fun testsDeleted(c: Context): Set<String> = p(c).getStringSet("testsDeleted", emptySet())!!.toSet()
+    fun setTestsDeleted(c: Context, v: Set<String>) = p(c).edit().putStringSet("testsDeleted", v).apply()
+
     /** Version whose release notes were last shown. */
     fun notesSeen(c: Context): String = p(c).getString("notesSeen", "") ?: ""
     fun setNotesSeen(c: Context, v: String) = p(c).edit().putString("notesSeen", v).apply()

@@ -248,7 +248,14 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             Text("Last check: $result", fontSize = 12.sp, color = Color.Gray)
             val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
             @Suppress("UNUSED_EXPRESSION") runs   // re-read the marks after a test finishes
-            recipes.sortedBy { if (Prefs.recipeRan(ctx, it.id) == 0L) 0 else 1 }.forEach { r ->
+            var done by remember { mutableStateOf(Prefs.testsDone(ctx)) }
+            var deleted by remember { mutableStateOf(Prefs.testsDeleted(ctx)) }
+            var showDone by remember { mutableStateOf(false) }
+            val visible = recipes.filter { it.id !in deleted }
+            val (finished, open) = visible.partition { it.id in done }
+
+            @Composable
+            fun TestRow(r: Remote.Recipe, isDone: Boolean) {
                 val ran = Prefs.recipeRan(ctx, r.id)
                 Column(Modifier.padding(top = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -259,12 +266,28 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                         Spacer(Modifier.padding(4.dp))
                         Text(r.title.replace(Regex("^(NEW · |✓ done · )"), ""), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
-                    if (r.help.isNotBlank()) Text(r.help, fontSize = 12.sp)
+                    if (!isDone && r.help.isNotBlank()) Text(r.help, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run (${r.steps.size} steps)") }
-                        OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                        if (!isDone) {
+                            Button(enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run (${r.steps.size})") }
+                            OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                            OutlinedButton(onClick = { done = done + r.id; Prefs.setTestsDone(ctx, done) }) { Text("Done") }
+                        } else {
+                            OutlinedButton(onClick = { done = done - r.id; Prefs.setTestsDone(ctx, done) }) { Text("Back to list") }
+                        }
+                        OutlinedButton(onClick = { deleted = deleted + r.id; Prefs.setTestsDeleted(ctx, deleted) }) { Text("Delete") }
                     }
                 }
+            }
+
+            open.sortedBy { if (Prefs.recipeRan(ctx, it.id) == 0L) 0 else 1 }.forEach { TestRow(it, false) }
+            if (open.isEmpty()) Text("No open tests.", fontSize = 13.sp, color = Color.Gray)
+            if (finished.isNotEmpty()) {
+                OutlinedButton(onClick = { showDone = !showDone }) { Text((if (showDone) "▾ " else "▸ ") + "Done (${finished.size})") }
+                if (showDone) finished.forEach { TestRow(it, true) }
+            }
+            if (deleted.isNotEmpty()) OutlinedButton(onClick = { deleted = emptySet(); Prefs.setTestsDeleted(ctx, deleted) }) {
+                Text("Restore ${deleted.size} deleted")
             }
             if (note.isNotEmpty()) Text(note, color = Color(0xFFFF6B6B))
         }

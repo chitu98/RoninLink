@@ -17,6 +17,9 @@ object Rides {
             .put("brakes", r.harshBrakes).put("accels", r.harshAccels).put("jerks", r.throttleJerks)
             .put("overRev", r.overRevSec).put("lugging", r.luggingSec).put("score", r.score)
             .put("fuelMl", r.fuelMl).put("idleMl", r.idleMl)
+            .put("tl", org.json.JSONArray(r.timeline.map { s ->
+                org.json.JSONArray(listOf(s.speed, s.rpm, s.gear, Math.round(s.points * 10).toInt(), s.sweetPct))
+            }))
             .apply {
                 r.breakdown?.let { b ->
                     put("breakdown", JSONObject()
@@ -45,6 +48,12 @@ object Rides {
                             if (b.isNull("maxAlt")) null else b.optInt("maxAlt"),
                         )
                     },
+                    j.optJSONArray("tl")?.let { a ->
+                        List(a.length()) { i ->
+                            val s = a.getJSONArray(i)
+                            dev.roninlink.protocol.Slice(s.optInt(0), s.optInt(1), s.optInt(2), s.optInt(3) / 10.0, s.optInt(4))
+                        }
+                    } ?: emptyList(),
                 )
             }.getOrNull()
         }

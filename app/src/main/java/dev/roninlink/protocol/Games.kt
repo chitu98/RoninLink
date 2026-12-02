@@ -126,10 +126,55 @@ data class RideSummary(
     val idleMl: Double = 0.0,
     /** Gear and RPM use, ride modes and altitude; null for rides saved before 0.10. */
     val breakdown: Breakdown? = null,
+    /** 15 s slices of the ride for the red/green strip (empty for rides saved before 0.14). */
+    val timeline: List<Slice> = emptyList(),
 ) {
     val minutes get() = ((endMs - startMs) / 60_000).toInt()
     /** Ride mileage, km per litre; null when too little fuel was measured. */
     val kmPerL: Double? get() = if (fuelMl >= 20 && distanceKm > 0.5) distanceKm / (fuelMl / 1000.0) else null
+}
+
+/**
+ * One 15 s slice of a ride: average speed and rpm, the most used gear, the Smooth points lost in it (harsh brake 4,
+ * hard acceleration 3, throttle jerk 0.5, over-rev 0.5/s, lugging 0.3/s) and the share of moving time in the
+ * 2,500–4,500 rpm sweet spot.
+ */
+data class Slice(val speed: Int, val rpm: Int, val gear: Int, val points: Double, val sweetPct: Int) {
+    enum class Grade { STOPPED, GOOD, OK, BAD }
+    /** Red: points lost (harsh event, lugging, over-rev). Amber: mostly off the sweet spot. Green: smooth. */
+    val grade: Grade get() = when {
+        points >= 1.5 -> Grade.BAD
+        speed < 3 -> Grade.STOPPED
+        sweetPct < 50 -> Grade.OK
+        else -> Grade.GOOD
+    }
+}
+
+/** Builds [Slice]s while riding. */
+class TimelineTracker(private val sliceMs: Long = 15_000) {
+    private val out = mutableListOf<Slice>()
+    private var startMs = -1L; private var startPoints = 0.0
+    private var n = 0; private var speedSum = 0L; private var rpmSum = 0L
+    private var moving = 0; private var sweet = 0
+    private val gears = IntArray(8)
+
+    fun feed(s: Sample, points: Double) {
+        if (startMs < 0) { startMs = s.atMs; startPoints = points }
+        if (s.atMs - startMs >= sliceMs) cut(points, s.atMs)
+        n++; speedSum += s.speedKmh; rpmSum += s.rpm
+        if (s.speedKmh > 0) { moving++; if (s.rpm in 2500..4500) sweet++ }
+        s.gear?.takeIf { it in 0..7 }?.let { gears[it]++ }
+    }
+
+    private fun cut(points: Double, nowMs: Long) {
+        if (n > 0) out += Slice(
+            (speedSum / n).toInt(), (rpmSum / n).toInt(), gears.indices.maxByOrNull { gears[it] } ?: 0,
+            (points - startPoints).coerceAtLeast(0.0), if (moving > 0) sweet * 100 / moving else 0,
+        )
+        startMs = nowMs; startPoints = points; n = 0; speedSum = 0; rpmSum = 0; moving = 0; sweet = 0; gears.fill(0)
+    }
+
+    fun result(points: Double): List<Slice> { cut(points, startMs); return out.toList() }
 }
 
 /** Where a ride's time went: gears, RPM bands, ride modes, altitude. */
@@ -240,6 +285,7 @@ class SmoothScore {
     private val fuelWindow = ArrayDeque<Triple<Long, Double, Double>>()   // (time, km from speed, fuel µl) for instant km/l
     var active = false; private set
     private var breakdown = RideBreakdown()
+    private var timeline = TimelineTracker()
 
     /** Feed a reading. Returns a finished ride when the bike has been stopped for 3 minutes. */
     fun feed(s: Sample): RideSummary? {
@@ -287,6 +333,7 @@ class SmoothScore {
             if ((s.gear ?: 0) >= 3 && s.rpm in 1..LUG_RPM && s.throttle > 30) lugMs += dt
             if (s.speedKmh > 0) { movingMs += dt; movingDistKmFromSpeed += s.speedKmh * dt / 3_600_000.0 }
         }
+        timeline.feed(s, points())
         fuelWindow.addLast(Triple(s.atMs, movingDistKmFromSpeed, fuelUl))
         while (fuelWindow.size > 2 && s.atMs - fuelWindow.first().first > 30_000) fuelWindow.removeFirst()
         return if (s.atMs - lastMovingMs >= RIDE_END_STOP_MS) finish(lastMovingMs) else null
@@ -305,7 +352,8 @@ class SmoothScore {
         val km = km()
         val avg = if (movingMs > 0) (movingDistKmFromSpeed / (movingMs / 3_600_000.0)).roundToInt() else 0
         val r = RideSummary(startMs, endMs, (km * 10).roundToInt() / 10.0, top, avg, maxRpm, brakes, accels, jerks,
-            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km), fuelUl / 1000.0, idleUl / 1000.0, breakdown.result())
+            (overRevMs / 1000).toInt(), (lugMs / 1000).toInt(), score(points(), km), fuelUl / 1000.0, idleUl / 1000.0, breakdown.result(),
+            timeline.result(points()))
         reset()
         return r
     }
@@ -332,5 +380,6 @@ class SmoothScore {
         lastBrakeAt = Long.MIN_VALUE / 2; lastAccelAt = Long.MIN_VALUE / 2; lastJerkAt = Long.MIN_VALUE / 2
         lastCounter = null; fuelUl = 0.0; idleUl = 0.0; fuelWindow.clear()
         breakdown = RideBreakdown()
+        timeline = TimelineTracker()
     }
 }

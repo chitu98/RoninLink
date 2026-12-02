@@ -5,7 +5,10 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
-        Notes("0.13.1", listOf(
+        Notes("0.14.0", listOf(
+            "Ride tab: hold a card and drag it to rearrange. The order is kept.",
+            "Rides (Play tab): red / amber / green strip per ride with your speed on it. Tap it for speed, gear, rpm and sweet spot.",
+            "Lab: Done moves a test to a collapsed Done list; Delete hides it (Restore brings it back).",
             "Fuel efficiency card on the Ride tab: this ride, since refuel, tank to tank and per fuel type.",
             "Refuel button: filled to full or litres added, fuel type (Petrol, Power, E20 or your own), ₹ per litre.",
             "Text line near a turn: arrows shrink as you get closer (<<<<< 100M … < 10M) and flash with the street name.",
