@@ -165,6 +165,19 @@ fun IButtonSettings() {
                 }) { Text("Add favourite") }
                 if (favs.isNotEmpty() && !canCall) OutlinedButton(onClick = { askCall.launch(Manifest.permission.CALL_PHONE) }) { Text("Allow calls") }
             }
+            var bg by remember { mutableStateOf(Actions.canOpenFromBackground(ctx)) }
+            if (!bg) {
+                Text(
+                    "Voice assistant and Ride to need \"Display over other apps\" to open while the phone is in your pocket.",
+                    fontSize = 13.sp, color = Amber,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${ctx.packageName}")))
+                    }) { Text("Allow") }
+                    OutlinedButton(onClick = { bg = Actions.canOpenFromBackground(ctx) }) { Text("I have allowed it") }
+                }
+            }
             Text("Music app to start when nothing is playing", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             Choice("Last one that played (${Prefs.lastMusicApp(ctx).ifBlank { "none yet" }})", music.isBlank()) { music = ""; Prefs.setMusicApp(ctx, "") }
             apps.forEach { (pkg, label) -> Choice(label, music == pkg) { music = pkg; Prefs.setMusicApp(ctx, pkg) } }

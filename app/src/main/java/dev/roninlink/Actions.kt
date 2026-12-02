@@ -38,7 +38,7 @@ object Actions {
         val uri = Uri.parse("google.navigation:q=${Uri.encode(place.value)}&mode=l")   // l = two-wheeler
         val i = Intent(Intent.ACTION_VIEW, uri).setPackage(MapsParser.MAPS_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            c.startActivity(i); RideHub.log("NAV to ${place.name} started"); true
+            c.startActivity(i); RideHub.log("NAV to ${place.name} started (${state(c)})"); true
         } catch (e: Exception) {
             RideHub.log("HOME could not start Maps: ${e.javaClass.simpleName}"); false
         }
@@ -60,11 +60,24 @@ object Actions {
      * The phone's voice assistant. Android may block opening it from the background on newer versions; the log
      * says so and the rider hears it.
      */
+    /** "Display over other apps": without it Android silently drops activity starts from the background. */
+    fun canOpenFromBackground(c: Context) = android.provider.Settings.canDrawOverlays(c)
+
+    private fun state(c: Context): String {
+        val km = c.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        val pm = c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        return "overlay=${canOpenFromBackground(c)} locked=${km.isKeyguardLocked} screen=${pm.isInteractive} fg=${RideHub.appVisible}"
+    }
+
     fun assistant(c: Context): Boolean {
+        if (!canOpenFromBackground(c) && !RideHub.appVisible) {
+            RideHub.log("ASSIST not allowed from background (${state(c)})")
+            return false
+        }
         for (action in listOf(Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST)) {
             try {
                 c.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                RideHub.log("ASSIST opened ($action)"); return true
+                RideHub.log("ASSIST opened ($action, ${state(c)})"); return true
             } catch (e: ActivityNotFoundException) {
                 continue
             } catch (e: Exception) {

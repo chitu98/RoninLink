@@ -5,6 +5,10 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.14.1", listOf(
+            "Voice assistant (and Ride to) from the i-button now work with the phone locked in your pocket: allow \"Display over other apps\" under Ride tab → i-button.",
+            "If it is not allowed, the helmet says so instead of failing silently.",
+        )),
         Notes("0.14.0", listOf(
             "Ride tab: hold a card and drag it to rearrange. The order is kept.",
             "Rides (Play tab): red / amber / green strip per ride with your speed on it. Tap it for speed, gear, rpm and sweet spot.",

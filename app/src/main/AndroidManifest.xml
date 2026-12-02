@@ -23,6 +23,9 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- i-button "call favourite" (asked only when the rider picks a favourite) -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- lets the i-button open the voice assistant / Maps while the app is in the background (Android blocks
+         activity starts from background services otherwise; rider 2 Dec 2026) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- In-app updates only: fetch version.json and the APK from the repo's GitHub release. -->

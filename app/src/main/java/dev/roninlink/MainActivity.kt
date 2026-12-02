@@ -92,8 +92,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        RideHub.appVisible = false
+    }
+
     override fun onResume() {
         super.onResume()
+        RideHub.appVisible = true
         // the app often stays open in the background: look for an update when it comes back, at most every 30 min
         if (System.currentTimeMillis() - Updater.lastCheck > 30 * 60_000L) Thread { Updater.check() }.start()
     }

@@ -727,7 +727,9 @@ class RideService : Service() {
         val ok = when (a) {
             IAction.OFF, IAction.MENU -> true
             IAction.STATUS -> { speaker.say(statusText()); true }
-            IAction.ASSIST -> Actions.assistant(this).also { if (!it) speaker.say("The assistant could not open.") }
+            IAction.ASSIST -> Actions.assistant(this).also {
+                if (!it) speaker.say(if (Actions.canOpenFromBackground(this)) "The assistant could not open." else "Allow display over other apps in RoninLink first.")
+            }
             IAction.PLAY_PAUSE -> Actions.playPause(this)
             IAction.NEXT -> Actions.nextTrack(this)
             IAction.CALL -> {
