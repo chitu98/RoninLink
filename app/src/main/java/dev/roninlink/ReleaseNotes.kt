@@ -17,6 +17,8 @@ object ReleaseNotes {
             "Ride tab → i-button → Timing: set the menu time per item, from how far turn arrows show on the text line (e.g. 200 m) and how fast arrows and street name switch. \"Default\" goes back to the standard value.",
             "Arriving: the text line shows the place name instead of a house number.",
             "Turn arrows spread over the whole distance you set: 5 arrows at the start, 1 at the turn.",
+            "Log tab → Upload now sends the whole day (in parts), not only the last 200 KB, so earlier rides that day are included.",
+            "Verbose logging switches on by itself while navigating (every Maps field in the log) and back off 2 min after navigation ends.",
         )),
         Notes("0.15.0", listOf(
             "Cluster tab redrawn as a replica of your cluster: bike speed, rpm, gear, odometer/DTE, fuel bars, plus exactly what RoninLink sent (arrow, distance as the cluster draws it, ETA with AM/PM, text line, phone icons).",

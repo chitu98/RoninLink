@@ -29,6 +29,7 @@ object LiveShare {
     private const val INTERVAL_MS = 20_000L
     private const val HEARTBEAT_MS = 60_000L
     private const val MAX_CHUNK_BYTES = 200_000
+    private const val MAX_PARTS = 60   // ~12 MB a day at most
 
     data class Status(
         val on: Boolean = false,
@@ -116,16 +117,25 @@ object LiveShare {
         scope.launch {
             val folder = "live/manual-$stamp"
             RideHub.log("SHARE manual upload $folder")
+            // whole day, in parts of ~200 KB cut at line ends (rider 2 Dec 2026: before this only the last 200 KB went up,
+            // so an earlier ride the same day was missing)
             val f = RideHub.logDir?.let { File(it, "$day.txt") }
-            val text = if (f != null && f.exists()) {
-                RandomAccessFile(f, "r").use { r ->
-                    val n = minOf(r.length(), MAX_CHUNK_BYTES.toLong()).toInt()
-                    r.seek(r.length() - n)
-                    ByteArray(n).also { r.readFully(it) }
-                }.let { String(it) }
-            } else "(no log today)\n"
             upload(app, "$folder/report.txt", Diagnostics.report(app), "manual report")
-            upload(app, "$folder/log.txt", text, "manual log · ${kb(text.length)}")
+            if (f == null || !f.exists()) { upload(app, "$folder/log.txt", "(no log today)\n", "manual log"); return@launch }
+            val bytes = f.readBytes()
+            var start = 0; var part = 1
+            while (start < bytes.size && part <= MAX_PARTS) {
+                var end = minOf(bytes.size, start + MAX_CHUNK_BYTES)
+                if (end < bytes.size) {
+                    var nl = end - 1
+                    while (nl > start && bytes[nl] != '\n'.code.toByte()) nl--
+                    if (nl > start) end = nl + 1
+                }
+                val text = String(bytes, start, end - start)
+                val name = if (start == 0 && end == bytes.size) "log.txt" else "log-%02d.txt".format(part)
+                if (!upload(app, "$folder/$name", text, "manual log $part · ${kb(text.length)}")) break
+                start = end; part++
+            }
         }
     }
 

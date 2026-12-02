@@ -6,7 +6,12 @@ import dev.roninlink.protocol.Frame
 import dev.roninlink.protocol.NavState
 import dev.roninlink.protocol.Telemetry
 import dev.roninlink.protocol.TxOptions
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -92,7 +97,22 @@ object RideHub {
         if (logDir != null) return
         logDir = File(context.filesDir, "logs").apply { mkdirs() }
         verbose.value = Prefs.verbose(context)
+        val app = context.applicationContext
+        // Verbose while navigating (rider 2 Dec 2026): every Maps field is in the log for each ride. Back to the
+        // rider's own setting 2 min after navigation ends (a reroute can drop the notification for a moment).
+        hubScope.launch {
+            nav.map { it != null }.distinctUntilChanged().collectLatest { on ->
+                if (on && !verbose.value) { autoVerbose = true; verbose.value = true; log("VERBOSE on (navigation started)") }
+                if (!on && autoVerbose) {
+                    delay(120_000)
+                    autoVerbose = false
+                    if (!Prefs.verbose(app)) { verbose.value = false; log("VERBOSE off (navigation ended)") }
+                }
+            }
+        }
     }
+    private val hubScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    @Volatile private var autoVerbose = false
 
     /** One line in the on-screen log, in today's file and in logcat. Same format as Disha ("HH:mm:ss FROM BIKE ..."). */
     @Synchronized
