@@ -84,6 +84,7 @@ object Remote {
             shortDistanceMode = j.optString("shortDistanceMode", d.shortDistanceMode),
             hintWindowM = j.optInt("hintWindowM", d.hintWindowM),
             textArrowBelowM = j.optInt("textArrowBelowM", d.textArrowBelowM),
+            arrowFlashMs = j.optLong("arrowFlashMs", d.arrowFlashMs).coerceIn(0, 5_000),
             iconManeuvers = map("iconManeuvers").mapValues { it.value.toString() },
             codeOverrides = map("codeOverrides").mapValues { (it.value as Number).toInt() },
             coach = if (coach == null) dc else Coach.Config(

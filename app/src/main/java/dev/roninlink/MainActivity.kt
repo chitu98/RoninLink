@@ -129,6 +129,16 @@ private fun RoninApp() {
     val tabs = listOf("Ride", "Cluster", "Play", "Lab", "Log")
     val pager = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    // release notes once after each update
+    val notes = remember { ReleaseNotes.current()?.takeIf { it.version != Prefs.notesSeen(ctx) } }
+    var showNotes by remember { mutableStateOf(notes != null) }
+    if (showNotes && notes != null) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showNotes = false; Prefs.setNotesSeen(ctx, notes.version) },
+        title = { Text("What's new in ${notes.version}") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { notes.items.forEach { Text("• $it", fontSize = 14.sp) } } },
+        confirmButton = { Button(onClick = { showNotes = false; Prefs.setNotesSeen(ctx, notes.version) }) { Text("OK") } },
+    )
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabRow(selectedTabIndex = pager.currentPage) {
             tabs.forEachIndexed { i, t ->
@@ -944,6 +954,24 @@ private fun Field(value: String, onChange: (String) -> Unit, label: String, modi
 // ---------------------------------------------------------------- Log
 
 @Composable
+private fun WhatsNewCard() {
+    var open by remember { mutableStateOf(false) }
+    val notes = ReleaseNotes.all
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("What's new · ${notes.first().version}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show") }
+            }
+            if (open) notes.take(3).forEach { n ->
+                Text(n.version, fontSize = 13.sp, color = Amber)
+                n.items.forEach { Text("• $it", fontSize = 13.sp) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun LogTab() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -969,6 +997,7 @@ private fun LogTab() {
             OutlinedButton(onClick = { RideHub.clearLogs() }) { Text("Clear") }
         }
         Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = Color.Gray)
+        WhatsNewCard()
         LiveShareCard()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = verbose, onCheckedChange = { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) })

@@ -538,7 +538,7 @@ class RideService : Service() {
             if (h != hints) { hints = h; sendStatus() }
             // text line: the road you are on, then the road you turn onto
             if (Prefs.streetText(this)) {
-                showLine(Guidance.line(Prefs.textMode(this), roads.current, n, RideHub.telemetry.value.speedKmh, cfg))
+                showLine(Guidance.line(Prefs.textMode(this), roads.current, n, RideHub.telemetry.value.speedKmh, cfg, now))
             } else stopLine()
         }
     }

@@ -25,6 +25,8 @@ data class RemoteConfig(
     val shortDistanceMode: String = "clamp100",
     /** Text-line turn arrows ("<<<< 80M" / ">>>> 80M") replace the road name from this distance; 0 = off. */
     val textArrowBelowM: Int = 100,
+    /** Under [textArrowBelowM] the line alternates arrows and the street name, each for this long. */
+    val arrowFlashMs: Long = 1500,
     /** Side-icon hints start this far before a turn. */
     val hintWindowM: Int = 400,
     /** Maps icon fingerprint -> Maneuver name; wins over the text when it matches. */
@@ -52,9 +54,13 @@ object Guidance {
      * [RemoteConfig.switchDistanceM] or [RemoteConfig.switchSeconds] at [speedKmh]: the next one, held still under
      * [RemoteConfig.holdBelowM]. Long names scroll. Null = nothing to show.
      */
-    fun line(mode: Mode, current: String?, n: NavState, speedKmh: Int?, cfg: RemoteConfig = RemoteConfig()): Line? {
-        turnArrows(n, cfg.textArrowBelowM)?.let { return Line(it, false) }
+    fun line(mode: Mode, current: String?, n: NavState, speedKmh: Int?, cfg: RemoteConfig = RemoteConfig(), nowMs: Long = 0): Line? {
         val next = nextName(n)
+        turnArrows(n, cfg.textArrowBelowM)?.let { a ->
+            // near the turn: arrows, flashing with the street name so you know which street it is (rider 2 Dec 2026)
+            val streetTurn = n.street.isNotBlank() && cfg.arrowFlashMs > 0 && (nowMs / cfg.arrowFlashMs) % 2 == 1L
+            return Line(if (streetTurn) StreetText.short(next) else a, false)
+        }
         val d = n.distanceM
         val secondsAway = if (d != null && speedKmh != null && speedKmh > 5) d / (speedKmh / 3.6) else Double.MAX_VALUE
         val near = d == null || d <= cfg.switchDistanceM || secondsAway <= cfg.switchSeconds
@@ -69,7 +75,8 @@ object Guidance {
 
 /**
  * Turn arrows for the text line, shown with the side icons (rider 2 Dec 2026: try both, keep the better one).
- * Left "<<<< 80M", right ">>>> 80M", "<<<< NOW" once Maps drops the number. Null when off, far away or no side.
+ * Fewer arrows as the turn gets closer: 5 at 100 m, one per 20 m, 1 at the turn. Left "<<<<< 90M", right
+ * ">>> 50M", "< NOW" once Maps drops the number. Null when off, far away or no side.
  */
 fun turnArrows(n: NavState, belowM: Int): String? {
     if (belowM <= 0 || n.maneuver == Maneuver.ARRIVE) return null
@@ -77,7 +84,8 @@ fun turnArrows(n: NavState, belowM: Int): String? {
     if (side == Side.NONE) return null
     val d = n.distanceM
     if (d != null && d > belowM) return null
-    val c = if (side == Side.LEFT) "<<<<" else ">>>>"
+    val count = if (d == null) 1 else ((d + 19) / 20).coerceIn(1, 5)
+    val c = (if (side == Side.LEFT) "<" else ">").repeat(count)
     return if (d == null) "$c NOW" else "$c ${d}M"
 }
 

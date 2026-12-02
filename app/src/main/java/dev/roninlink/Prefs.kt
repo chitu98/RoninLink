@@ -49,6 +49,10 @@ object Prefs {
     fun petrolPrice(c: Context): Double = p(c).getString("petrol", "103.0")?.toDoubleOrNull() ?: 103.0
     fun setPetrolPrice(c: Context, v: Double) = p(c).edit().putString("petrol", v.toString()).apply()
 
+    /** Version whose release notes were last shown. */
+    fun notesSeen(c: Context): String = p(c).getString("notesSeen", "") ?: ""
+    fun setNotesSeen(c: Context, v: String) = p(c).edit().putString("notesSeen", v).apply()
+
     /** Last odometer reading seen from the bike, km (null before the first connection). */
     fun lastOdo(c: Context): Double? = p(c).getString("lastOdo", null)?.toDoubleOrNull()
     fun setLastOdo(c: Context, v: Double) = p(c).edit().putString("lastOdo", v.toString()).apply()

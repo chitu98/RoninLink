@@ -1,0 +1,26 @@
+package dev.roninlink
+
+/** What changed per version, newest first: shown once after an update and on the Log tab (rider 2 Dec 2026). */
+object ReleaseNotes {
+    data class Notes(val version: String, val items: List<String>)
+
+    val all = listOf(
+        Notes("0.13.1", listOf(
+            "Fuel efficiency card on the Ride tab: this ride, since refuel, tank to tank and per fuel type.",
+            "Refuel button: filled to full or litres added, fuel type (Petrol, Power, E20 or your own), ₹ per litre.",
+            "Text line near a turn: arrows shrink as you get closer (<<<<< 100M … < 10M) and flash with the street name.",
+            "What's new: shown once after each update and here on the Log tab.",
+        )),
+        Notes("0.13.0", listOf(
+            "Below 100 m the cluster counts down in tens: 09 = 90 m … 01 = 10 m, 00 = turn now.",
+            "Text-line turn arrows from 100 m, together with the side icons.",
+            "Calls you make no longer show as a caller on the cluster (no false missed-call mark).",
+            "i-button menu starts after the bike's listening screen and picks the item you were holding on.",
+        )),
+    )
+
+    /** "0.13.1 (build 31)" -> "0.13.1". */
+    fun base(versionName: String) = versionName.substringBefore(' ')
+
+    fun current(): Notes? = all.firstOrNull { it.version == base(BuildInfo.VERSION) } ?: all.firstOrNull()
+}

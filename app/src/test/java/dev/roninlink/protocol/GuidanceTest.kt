@@ -46,9 +46,10 @@ class GuidanceTest {
     }
 
     @Test fun textArrows() {
-        assertEquals("<<<< 100M", turnArrows(p("100 m · Turn left onto Magrath Rd"), 100))
-        assertEquals(">>>> 50M", turnArrows(p("50 m · Turn right onto Magrath Rd"), 100))
-        assertEquals("<<<< NOW", turnArrows(p("Turn left onto Magrath Rd"), 100))
+        assertEquals("<<<<< 100M", turnArrows(p("100 m · Turn left onto Magrath Rd"), 100))
+        assertEquals(">>> 50M", turnArrows(p("50 m · Turn right onto Magrath Rd"), 100))
+        assertEquals("< 10M", turnArrows(p("10 m · Turn left onto Magrath Rd"), 100))
+        assertEquals("< NOW", turnArrows(p("Turn left onto Magrath Rd"), 100))
         assertNull(turnArrows(p("150 m · Turn left onto Magrath Rd"), 100))
         assertNull(turnArrows(p("80 m · Turn left onto Magrath Rd"), 0))
     }
@@ -88,7 +89,9 @@ class GuidanceTest {
         // under 100 m: held still
         val noArrows = RemoteConfig(textArrowBelowM = 0)
         assertEquals(Guidance.Line("MURUGESHPAL", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, p("80 m · Turn right onto Murugeshpalya Airport Wall Rd", far), 20, noArrows))
-        assertEquals(Guidance.Line(">>>> 80M", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, p("80 m · Turn right onto Murugeshpalya Airport Wall Rd", far), 20))
+        val near80 = p("80 m · Turn right onto Murugeshpalya Airport Wall Rd", far)
+        assertEquals(Guidance.Line(">>>> 80M", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, near80, 20, nowMs = 0))
+        assertEquals(Guidance.Line("MURUGESHPAL", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, t.current, near80, 20, nowMs = 1500))
         assertEquals(Guidance.Line("U-TURN", false), Guidance.line(Guidance.Mode.NEXT_ONLY, null, p("200 m · Make a U-turn"), 20))
     }
 
