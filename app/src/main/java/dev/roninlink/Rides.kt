@@ -30,6 +30,7 @@ object Rides {
                 }
             }
         runCatching { file(c).appendText(j.toString() + "\n") }
+        Backup.afterRide(c)
     }
 
     fun load(c: Context): List<RideSummary> = runCatching {

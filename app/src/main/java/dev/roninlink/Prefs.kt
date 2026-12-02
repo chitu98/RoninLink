@@ -75,6 +75,12 @@ object Prefs {
     fun setFuelType(c: Context, v: String) = p(c).edit().putString("fuelType", v).apply()
 
     // Chain cleaning reminder: odometer at the last clean (-1 = start counting at the next connection)
+    // Backup (0.15.1)
+    fun autoBackup(c: Context) = p(c).getBoolean("autoBackup", false)
+    fun setAutoBackup(c: Context, v: Boolean) = p(c).edit().putBoolean("autoBackup", v).apply()
+    fun lastBackupAt(c: Context): Long = p(c).getLong("lastBackupAt", 0L)
+    fun setLastBackupAt(c: Context, v: Long) = p(c).edit().putLong("lastBackupAt", v).apply()
+
     fun chainInterval(c: Context): Int = p(c).getInt("chainInterval", 250)
     fun setChainInterval(c: Context, v: Int) = p(c).edit().putInt("chainInterval", v).apply()
     fun chainDoneAt(c: Context): Double = p(c).getString("chainDoneAt", "-1")?.toDoubleOrNull() ?: -1.0

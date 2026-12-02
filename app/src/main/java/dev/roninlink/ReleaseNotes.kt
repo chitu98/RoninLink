@@ -10,6 +10,9 @@ object ReleaseNotes {
             "Follows the phone's light mode too.",
             "Live numbers (km/l, distances, scores) no longer jump sideways as digits change.",
             "Status colours are the same everywhere: green good, amber caution, red problem, grey stopped.",
+            "Log tab → Backup and export: save a backup file (settings, bike, places, chain, fuel, rides, fill-ups) and restore it on a new phone.",
+            "Back up to your private GitHub log repo (same token as live share), by hand or after every ride, and restore the latest from there.",
+            "Export rides as a CSV spreadsheet (km, time, speed, km/l, cost, score, …).",
         )),
         Notes("0.15.0", listOf(
             "Cluster tab redrawn as a replica of your cluster: bike speed, rpm, gear, odometer/DTE, fuel bars, plus exactly what RoninLink sent (arrow, distance as the cluster draws it, ETA with AM/PM, text line, phone icons).",

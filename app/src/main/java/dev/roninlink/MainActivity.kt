@@ -1037,6 +1037,7 @@ private fun LogTab() {
         Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
         WhatsNewCard()
         LiveShareCard()
+        BackupCard()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = verbose, onCheckedChange = { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) })
             Spacer(Modifier.padding(4.dp)); Text("Verbose (every Maps field, Bluetooth callbacks)", fontSize = 13.sp)
@@ -1059,6 +1060,76 @@ private fun LogTab() {
             items(lines.asReversed()) { l ->
                 Text(l, fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.padding(vertical = 1.dp))
             }
+        }
+    }
+}
+
+/** Backup and restore of settings, rides and fill-ups; rides as CSV (rider 2 Dec 2026). */
+@Composable
+private fun BackupCard() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val st by Backup.status.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    var auto by remember { mutableStateOf(Prefs.autoBackup(ctx)) }
+    var confirmRestore by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val lastAt = remember(st) { Prefs.lastBackupAt(ctx) }
+    fun io(block: () -> Unit) { scope.launch { withContext(Dispatchers.IO) { block() } } }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) io {
+            Backup.status.value = runCatching {
+                ctx.contentResolver.openOutputStream(uri)!!.use { it.write(Backup.snapshot(ctx).toByteArray()) }
+                Prefs.setLastBackupAt(ctx, System.currentTimeMillis())
+                Backup.Status(message = "Backup saved")
+            }.getOrElse { Backup.Status(message = "Save failed: ${it.message}", ok = false) }
+        }
+    }
+    val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) confirmRestore = {
+            io {
+                Backup.status.value = runCatching {
+                    Backup.Status(message = Backup.restore(ctx, ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()))
+                }.getOrElse { Backup.Status(message = "Restore failed: ${it.message}", ok = false) }
+            }
+        }
+    }
+    confirmRestore?.let { go ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmRestore = null },
+            title = { Text("Restore backup?") },
+            text = { Text("Settings are replaced by the backup's. Rides and fill-ups are merged: nothing on this phone is deleted. The GitHub token stays as it is.") },
+            confirmButton = { Button(shape = Corner, onClick = { confirmRestore = null; go() }) { Text("Restore") } },
+            dismissButton = { OutlinedButton(shape = Corner, onClick = { confirmRestore = null }) { Text("Cancel") } },
+        )
+    }
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+                Text("Backup and export", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(if (open) "▲" else "▼", color = muted)
+            }
+            if (!open) {
+                Text(if (lastAt > 0) "Last backup: " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(lastAt)) else "No backup yet: tap to open", fontSize = 12.sp, color = muted)
+                return@Column
+            }
+            Text("Settings, saved bike, places, chain, fuel calibration, rides and fill-ups. Never the GitHub token.", fontSize = 12.sp, color = muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(shape = Corner, enabled = !st.busy, onClick = { saveLauncher.launch(Backup.fileName()) }) { Text("Save backup") }
+                OutlinedButton(shape = Corner, enabled = !st.busy, onClick = { openLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) { Text("Restore file") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(shape = Corner, enabled = !st.busy, onClick = { io { Backup.push(ctx, "manual") } }) { Text("Back up to GitHub") }
+                OutlinedButton(shape = Corner, enabled = !st.busy, onClick = { confirmRestore = { io { Backup.pullLatest(ctx) } } }) { Text("Restore latest") }
+            }
+            OutlinedButton(shape = Corner, onClick = {
+                io { val f = Backup.ridesCsv(ctx); scope.launch { shareFile(ctx, f, "text/csv", "Export RoninLink rides") } }
+            }) { Text("Export rides (CSV)") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = auto, onCheckedChange = { auto = it; Prefs.setAutoBackup(ctx, it) })
+                Spacer(Modifier.padding(4.dp)); Text("Back up to GitHub after every ride", fontSize = 13.sp)
+            }
+            if (lastAt > 0) Text("Last backup: " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(lastAt)), fontSize = 12.sp, color = muted)
+            st.message?.let { Text(it, fontSize = 12.sp, color = if (st.ok) RoninTheme.ext.good else RoninTheme.ext.bad) }
         }
     }
 }
@@ -1136,12 +1207,12 @@ private fun LiveShareCard() {
     }
 }
 
-private fun shareFile(ctx: Context, zip: java.io.File) {
+private fun shareFile(ctx: Context, zip: java.io.File, mime: String = "application/zip", title: String = "Share RoninLink diagnostics") {
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
     val send = Intent(Intent.ACTION_SEND).apply {
-        type = "application/zip"
+        type = mime
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    ctx.startActivity(Intent.createChooser(send, "Share RoninLink diagnostics"))
+    ctx.startActivity(Intent.createChooser(send, title))
 }
