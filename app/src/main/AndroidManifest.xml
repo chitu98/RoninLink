@@ -21,6 +21,8 @@
     <!-- Optional auto-reply to calls missed while riding (off unless the rider switches it on) -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- i-button "call favourite" (asked only when the rider picks a favourite) -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- In-app updates only: fetch version.json and the APK from the repo's GitHub release. -->
@@ -30,6 +32,13 @@
     <!-- lets the diagnostics report show the installed Google Maps version -->
     <queries>
         <package android:name="com.google.android.apps.maps" />
+    </queries>
+
+    <!-- music apps that accept play/pause, for the "start music" choice (package visibility, Android 11+) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MEDIA_BUTTON" />
+        </intent>
     </queries>
 
     <application

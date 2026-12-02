@@ -118,6 +118,24 @@ class ProtocolTest {
         assertEquals(0, t.fuelCounter)
     }
 
+    @Test fun distanceProbeVariants() {
+        val v = DistanceProbe.variants(45)
+        assertEquals(17, v.size)
+        fun u(f: ByteArray, i: Int) = f[i].toInt() and 0xFF
+        v.forEachIndexed { i, x ->
+            assertEquals(i + 1, u(x.frame, 5))                               // ETA marks the variant
+            assertEquals(Frame.checksum(x.frame), u(x.frame, 18))
+        }
+        assertEquals(45, u(v[0].frame, 3)); assertEquals(1, u(v[0].frame, 14))
+        assertEquals(3, u(v[2].frame, 14))
+        assertEquals(0, u(v[4].frame, 10)); assertEquals(2, u(v[7].frame, 11))
+        assertEquals(0x45, u(v[8].frame, 3))                                 // BCD
+        assertEquals(450, (u(v[9].frame, 2) shl 8) or u(v[9].frame, 3))
+        assertEquals(45, u(v[10].frame, 8))                                  // remaining
+        assertEquals(1, u(v[15].frame, 17))
+        assertEquals(145, u(v[16].frame, 3))
+    }
+
     @Test fun rideModeByte() {
         // 5A11 with byte 17 = 0x41 (Urban) and 0x43 (Rain), built from a plain frame
         fun frame(mode: Int): ByteArray {

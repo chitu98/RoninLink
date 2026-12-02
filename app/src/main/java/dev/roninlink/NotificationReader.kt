@@ -9,6 +9,10 @@ import dev.roninlink.protocol.RoninTx
 
 /** Reads Google Maps turn-by-turn and incoming-call notifications. Nothing leaves the phone. */
 class NotificationReader : NotificationListenerService() {
+    companion object {
+        /** Maps' street field in the Android 16 notification ("Trinity Church Rd", "towards Brigade Cross Rd"). */
+        const val KEY_STREET = "android.ongoingActivityNoti.secondaryInfo"
+    }
 
     private var lastMapsLine: String? = null
     private var mapsKey: String? = null
@@ -56,6 +60,7 @@ class NotificationReader : NotificationListenerService() {
             if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || n.category == Notification.CATEGORY_TRANSPORT) {
                 val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
                 val artist = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                Prefs.setLastMusicApp(this, sbn.packageName)
                 if (!title.isNullOrBlank() && title != lastTrack) {
                     lastTrack = title
                     RideService.instance?.onTrack(title, artist)
@@ -72,18 +77,44 @@ class NotificationReader : NotificationListenerService() {
         if (sbn.packageName == MapsParser.MAPS_PACKAGE) {
             val isNav = n.category == Notification.CATEGORY_NAVIGATION || sbn.isOngoing
             if (!isNav) return
+            // Android 16 "progress" notification: Maps' own street field and metres travelled / route length
+            val streetHint = x.getCharSequence(KEY_STREET)?.toString()
+            val progress = x.getInt(Notification.EXTRA_PROGRESS, -1)
+            val progressMax = x.getInt(Notification.EXTRA_PROGRESS_MAX, -1)
+            val remaining = if (progressMax > 0 && progress in 0..progressMax) progressMax - progress else null
+            val bigFp = fingerprint(n.getLargeIcon())
             val line = "MAPS title=[${title.orEmpty()}] text=[${text.orEmpty()}] sub=[${sub.orEmpty()}] big=[${big.orEmpty()}]"
             if (line != lastMapsLine) {
-                // the arrow picture's fingerprint: lets us map turns Maps only shows as an icon
-                RideHub.log("$line icon=${iconHash(n)}")
+                // the arrow picture's fingerprint: maps turns Maps only shows as an icon (config.json iconManeuvers)
+                RideHub.log("$line icon=${bigFp?.first ?: "none"} street=[${streetHint.orEmpty()}] left=${remaining ?: "-"}")
                 lastMapsLine = line
+                if (title?.startsWith("Rerouting", ignoreCase = true) == true) RideService.instance?.flashText("REROUTING", 4)
+                val step = MapsParser.clean(title.orEmpty()).replace(Regex("""^[\d.,]+\s*k?m\s*·\s*"""), "")
+                if (step != lastStep) {
+                    // once per step: full pictures (16x16) of the main, chip and second icons, to learn a "then" turn
+                    lastStep = step
+                    val chip = fingerprint(iconExtra(x, "android.ongoingActivityNoti.chipIcon"))
+                    val second = fingerprint(iconExtra(x, "android.ongoingActivityNoti.secondIcon"))
+                    RideHub.log("ICON big=${bigFp?.first} chip=${chip?.first} second=${second?.first} | ${bigFp?.second} | ${second?.second}")
+                }
                 if (RideHub.verbose.value) {
-                    val all = x.keySet().sorted().joinToString(" ") { k -> "$k=[${x.get(k)}]" }
+                    @Suppress("DEPRECATION")
+                    val all = x.keySet().sorted().joinToString(" ") { k ->
+                        val v = x.get(k)
+                        val shown = if (v is java.util.ArrayList<*>) v.joinToString(";", "[", "]") { b ->
+                            (b as? android.os.Bundle)?.let { bb -> bb.keySet().joinToString(",") { kk -> "$kk=${bb.get(kk)}" } } ?: b.toString()
+                        } else v.toString()
+                        "$k=[$shown]"
+                    }
                     RideHub.debug("MAPS extras $all category=${n.category} ongoing=${sbn.isOngoing} id=${sbn.id}")
                 }
             }
             mapsKey = sbn.key
-            val parsed = MapsParser.parse(title, text, sub ?: big, previous = RideHub.nav.value)
+            var parsed = MapsParser.parse(title, text, sub ?: big, previous = RideHub.nav.value, streetHint = streetHint, remainingM = remaining)
+            // a known Maps arrow picture wins over the text (roundabout exits, U-turn direction, …)
+            val iconTurn = bigFp?.first?.let { RideHub.config.value.iconManeuvers[it] }
+                ?.let { name -> runCatching { dev.roninlink.protocol.Maneuver.valueOf(name) }.getOrNull() }
+            if (parsed != null && iconTurn != null && iconTurn != parsed.maneuver) parsed = parsed.copy(maneuver = iconTurn)
             if (parsed != null) {
                 if (parsed != RideHub.nav.value) {
                     RideHub.log("NAV ${parsed.maneuver} dist=${parsed.distanceM} eta=${parsed.etaMin} stage=${parsed.stage()}")
@@ -113,22 +144,39 @@ class NotificationReader : NotificationListenerService() {
         }.getOrDefault(s)
     }
 
-    /** Short hash of the notification's large icon pixels (the turn arrow in Maps), or "none". */
-    private fun iconHash(n: Notification): String = runCatching {
-        val d = n.getLargeIcon()?.loadDrawable(this) ?: return "none"
-        val bmp = android.graphics.Bitmap.createBitmap(24, 24, android.graphics.Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bmp)
-        d.setBounds(0, 0, 24, 24); d.draw(canvas)
-        val px = IntArray(24 * 24); bmp.getPixels(px, 0, 24, 0, 0, 24, 24)
-        bmp.recycle()
-        "#%08x".format(px.contentHashCode())
-    }.getOrElse { "err" }
+    private var lastStep: String? = null
+
+    private fun iconExtra(x: android.os.Bundle, key: String): android.graphics.drawable.Icon? = runCatching {
+        @Suppress("DEPRECATION") (x.get(key) as? android.graphics.drawable.Icon)
+    }.getOrNull()
+
+    /**
+     * An icon as a 16x16 black/white picture: (8-hex CRC used as the key in config.json, 64-hex picture so the
+     * arrow can be drawn back from the log). Replaces the old weak hash, which gave "slight right" and
+     * "roundabout straight" the same value (1 Dec 2026).
+     */
+    private fun fingerprint(icon: android.graphics.drawable.Icon?): Pair<String, String>? = runCatching {
+        val d = icon?.loadDrawable(this) ?: return null
+        val size = 16
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, size, size); d.draw(android.graphics.Canvas(bmp))
+        val px = IntArray(size * size); bmp.getPixels(px, 0, size, 0, 0, size, size); bmp.recycle()
+        val bits = java.util.BitSet(size * size)
+        px.forEachIndexed { i, c ->
+            val a = c ushr 24
+            if (a > 127) bits.set(i)   // shape only: Maps draws the arrow tinted on transparent
+        }
+        val bytes = ByteArray(size * size / 8) { b -> (0 until 8).fold(0) { acc, k -> if (bits[b * 8 + k]) acc or (0x80 ushr k) else acc }.toByte() }
+        val crc = java.util.zip.CRC32().apply { update(bytes) }.value
+        "%08x".format(crc) to bytes.joinToString("") { "%02x".format(it) }
+    }.getOrNull()
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (sbn.packageName != MapsParser.MAPS_PACKAGE) recount()
         if (sbn.key == mapsKey) {
             mapsKey = null
             lastMapsLine = null
+            lastStep = null
             RideHub.nav.value = null
             RideHub.log("NAV ended")
         }

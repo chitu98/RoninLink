@@ -16,7 +16,7 @@ object ClusterSlots {
         SMOOTH("Smooth score"),
         ENGINE_C("Engine °C"),
         FUEL("Fuel bars"),
-        BIKE_VOLTS("Bike battery V×10"),
+        BIKE_VOLTS("Bike battery V"),
     }
 
     enum class SignalSource(val label: String) { PHONE("Phone signal"), COUNTDOWN("Turn countdown"), EMPTY("Empty (0)") }
@@ -37,7 +37,7 @@ object ClusterSlots {
         Source.SMOOTH -> smooth ?: 0
         Source.ENGINE_C -> t.engineC ?: 0
         Source.FUEL -> t.fuelRaw ?: 0
-        Source.BIKE_VOLTS -> t.batteryV?.let { (it * 10).roundToInt() } ?: 0
+        Source.BIKE_VOLTS -> t.batteryV?.roundToInt() ?: 0   // 2 digits: 12.3 V shows 12 (×10 was capped at 99)
     }.coerceIn(0, 99)
 
     /** Signal bars as a turn countdown: 4 far away, 0 at the turn; null = not navigating. */

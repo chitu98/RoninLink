@@ -238,10 +238,13 @@ private fun RideTab() {
             }
         }
 
-        Button(
-            enabled = home.isNotBlank(), modifier = Modifier.fillMaxWidth(),
-            onClick = { Actions.navigateHome(ctx) },
-        ) { Text(if (home.isBlank()) "Ride home (set home in Settings below)" else "Ride home") }
+        val places = Prefs.places(ctx)
+        if (places.isEmpty()) Text("Save places (Home, Office …) below to get \"Ride to\" buttons.", fontSize = 13.sp, color = Color.Gray)
+        places.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { pl -> Button(modifier = Modifier.weight(1f), onClick = { Actions.navigateTo(ctx, pl) }) { Text("Ride to ${pl.name}") } }
+            }
+        }
 
         nav?.let { n ->
             Card(Modifier.fillMaxWidth()) {
@@ -250,6 +253,7 @@ private fun RideTab() {
                     Text("${n.maneuver.label}  ${n.distanceM?.let { "in $it m" } ?: "now"}", fontSize = 22.sp, color = Amber)
                     Text("code 0x%02X · stage %d · ETA %s min".format(TurnCodes.of(n.maneuver), n.stage(), n.etaMin ?: "-"), fontSize = 13.sp)
                     if (n.street.isNotBlank()) Text(n.street, fontSize = 13.sp)
+                    n.remainingM?.let { Text("%.1f km to go".format(it / 1000.0), fontSize = 13.sp, color = Color.Gray) }
                 }
             }
         }
@@ -257,6 +261,8 @@ private fun RideTab() {
         UpdateCard()
 
         ThisRideCard()
+
+        CoachLive()
 
         TelemetryCard(t)
 
@@ -268,10 +274,6 @@ private fun RideTab() {
                 OutlinedTextField(
                     value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
                     label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = home, onValueChange = { home = it; Prefs.setHome(ctx, it) },
-                    label = { Text("Home: address, place or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = Color.Gray)
                 OutlinedTextField(
@@ -291,6 +293,12 @@ private fun RideTab() {
                 }) { Text("Forget this bike") }
             }
         }
+
+        PlacesCard()
+
+        NavigationSettings()
+
+        IButtonSettings()
     }
 }
 
@@ -299,7 +307,6 @@ private fun FeatureSwitches() {
     val ctx = LocalContext.current
     var song by remember { mutableStateOf(Prefs.songOnCluster(ctx)) }
     var spoken by remember { mutableStateOf(Prefs.spokenAlerts(ctx)) }
-    var street by remember { mutableStateOf(Prefs.streetFlash(ctx)) }
     var reply by remember { mutableStateOf(Prefs.autoReply(ctx)) }
     var replyText by remember { mutableStateOf(Prefs.autoReplyText(ctx)) }
     val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -319,9 +326,6 @@ private fun FeatureSwitches() {
     Toggle("Song title on cluster", "10 s when the track changes (not near a turn)", song) { song = it; Prefs.setSongOnCluster(ctx, it) }
     Toggle("Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", spoken) { spoken = it; Prefs.setSpokenAlerts(ctx, it) }
     if (spoken) OutlinedButton(onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
-    Toggle("Street name before turns (test)", "Shows the street ~300 m before a turn for 3 s; may cover the arrow briefly", street) {
-        street = it; Prefs.setStreetFlash(ctx, it)
-    }
     Toggle("Auto-reply to missed calls while riding", "Sends an SMS once per caller per 30 min", reply) { on ->
         if (on && !AutoReply.hasPermissions(ctx)) askSms.launch(AutoReply.PERMISSIONS)
         else { reply = on; Prefs.setAutoReply(ctx, on) }
@@ -449,6 +453,7 @@ private fun TelemetryCard(t: Telemetry) {
         "Trip A" to v(t.tripAKm, " km"), "Trip B" to v(t.tripBKm, " km"),
         "Avg speed" to v(t.avgSpeedKmh, " km/h"), "Top speed" to v(t.topSpeedKmh, " km/h"),
         "Ride mode" to when (t.rainMode) { true -> "Rain"; false -> "Urban"; null -> "–" },
+        "Range (DTE)" to v(t.dteKm, " km"),
         "Fuel counter" to v(t.fuelCounter),
     )
     Card(Modifier.fillMaxWidth()) {
@@ -603,7 +608,8 @@ private fun LabTab() {
     var navText by remember { mutableStateOf("Turn right") }
     var from by remember { mutableStateOf("00") }
     var to by remember { mutableStateOf("50") }
-    var secs by remember { mutableStateOf("3") }
+    var secs by remember { mutableStateOf("2") }
+    var shortDist by remember { mutableStateOf("45") }
     var raw by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     val showing by RideHub.labShowing.collectAsState()
@@ -618,7 +624,9 @@ private fun LabTab() {
     val svc = RideService.instance
     val ready = link == Link.READY && svc != null
 
-    fun hex(s: String) = s.trim().removePrefix("0x").toIntOrNull(16)
+    /** Forgiving hex: spaces, 0x/0X and stray characters are ignored ("1A", "0x1a", "1A "). */
+    fun hex(s: String) = s.trim().removePrefix("0x").removePrefix("0X").filter { it.isLetterOrDigit() }.ifEmpty { null }?.toIntOrNull(16)
+    fun seconds(s: String) = s.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 1.0 }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -672,20 +680,7 @@ private fun LabTab() {
                 watchLines.takeLast(12).asReversed().forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Turn text test", fontWeight = FontWeight.Bold)
-                Text(
-                    "Holds a right arrow and tries 8 ways (A–H) of sending the text, 6 s each. " +
-                        "Film the cluster or add a note with the letters that showed text.",
-                    fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = ready && !busy, onClick = { svc?.labTextVariants() }) { Text("Start A–H") }
-                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-                }
-            }
-        }
+        LabExtras(ready, busy)
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -698,7 +693,7 @@ private fun LabTab() {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
                     OutlinedButton(enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
-                    OutlinedButton(enabled = ready, onClick = { svc?.send(RoninTx.message(msg)) }) { Text("Message") }
+                    OutlinedButton(enabled = ready, onClick = { svc?.flashText(msg, seconds = 15) }) { Text("Message") }
                 }
             }
         }
@@ -744,6 +739,26 @@ private fun LabTab() {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Short distance test", fontWeight = FontWeight.Bold)
+                Text(
+                    "Below 100 m the cluster shows only the last digit. This sends the same distance 17 ways (A–Q), " +
+                        "5 s each, about 90 s. Film the cluster: the arrival time moves by 1 minute for each letter, " +
+                        "so A = now + 1 min, B = + 2 min … Note which letter shows the right metres.",
+                    fontSize = 13.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Field(shortDist, { shortDist = it }, "Metres", Modifier.weight(1f), number = true)
+                    Button(enabled = ready && !busy, onClick = {
+                        val d = shortDist.trim().toIntOrNull()
+                        if (d == null || d !in 1..999) note = "Metres: 1 to 999" else { note = ""; svc?.labDistanceVariants(d) }
+                    }) { Text("Start A–Q") }
+                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Arrow code sweep", fontWeight = FontWeight.Bold)
                 Text("Film the cluster. The text line shows the code being tried.", fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -753,8 +768,14 @@ private fun LabTab() {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = ready && !busy, onClick = {
-                        val a = hex(from); val b = hex(to); val s = secs.toIntOrNull()
-                        if (a == null || b == null || s == null || a > b) note = "Check the range" else { note = ""; svc?.labSweep(a, b, s) }
+                        val a = hex(from); val b = hex(to); val s = seconds(secs)
+                        note = when {
+                            a == null -> "From: type a hex code like 1A"
+                            b == null -> "To: type a hex code like 7F"
+                            s == null -> "Sec each: 1 or more (1.5 is fine)"
+                            a > b -> "From must be smaller than To"
+                            else -> { svc?.labSweep(a, b, s); "" }
+                        }
                     }) { Text("Start sweep") }
                     OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
                 }

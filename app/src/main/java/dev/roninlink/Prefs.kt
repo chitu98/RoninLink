@@ -80,4 +80,76 @@ object Prefs {
     fun use24h(c: Context, phoneDefault: Boolean): Boolean =
         if (p(c).contains("use24h")) p(c).getBoolean("use24h", true) else phoneDefault
     fun setUse24h(c: Context, v: Boolean) = p(c).edit().putBoolean("use24h", v).apply()
+
+    // 0.11: navigation text line, side-icon hints, coach, brightness, i-button
+    fun textMode(c: Context) = runCatching { dev.roninlink.protocol.Guidance.Mode.valueOf(p(c).getString("textMode", "CURRENT_THEN_NEXT")!!) }
+        .getOrDefault(dev.roninlink.protocol.Guidance.Mode.CURRENT_THEN_NEXT)
+    fun setTextMode(c: Context, v: dev.roninlink.protocol.Guidance.Mode) = p(c).edit().putString("textMode", v.name).apply()
+    fun streetText(c: Context) = p(c).getBoolean("streetText", true)
+    fun setStreetText(c: Context, v: Boolean) = p(c).edit().putBoolean("streetText", v).apply()
+    fun sideHints(c: Context) = p(c).getBoolean("sideHints", true)
+    fun setSideHints(c: Context, v: Boolean) = p(c).edit().putBoolean("sideHints", v).apply()
+    fun coach(c: Context) = p(c).getBoolean("coach", false)
+    fun setCoach(c: Context, v: Boolean) = p(c).edit().putBoolean("coach", v).apply()
+    /** Cluster brightness 1–10 (10–100 %), 0 = leave the bike's own setting. */
+    fun brightness(c: Context) = p(c).getInt("brightness", 0)
+    fun setBrightness(c: Context, v: Int) = p(c).edit().putInt("brightness", v).apply()
+
+    fun iAction(c: Context) = runCatching { IAction.valueOf(p(c).getString("iAction", "STATUS")!!) }.getOrDefault(IAction.STATUS)
+    fun setIAction(c: Context, v: IAction) = p(c).edit().putString("iAction", v.name).apply()
+    fun mediaAction(c: Context) = runCatching { IAction.valueOf(p(c).getString("mediaAction", "OFF")!!) }.getOrDefault(IAction.OFF)
+    fun setMediaAction(c: Context, v: IAction) = p(c).edit().putString("mediaAction", v.name).apply()
+    fun menuItems(c: Context): List<IAction> = p(c).getString("menuItems", "CALL,PLAY_PAUSE,NEXT,ASSIST,HOME,MARK,STATUS")!!
+        .split(",").mapNotNull { runCatching { IAction.valueOf(it) }.getOrNull() }.filter { it.inMenu }
+    fun setMenuItems(c: Context, v: List<IAction>) = p(c).edit().putString("menuItems", v.joinToString(",") { it.name }).apply()
+    /** Name + value pairs kept one per line ("name<TAB>value"). */
+    data class Entry(val name: String, val value: String)
+    private fun entries(c: Context, key: String): List<Entry> = p(c).getString(key, "")!!.split("\n").mapNotNull { l ->
+        l.split('\t').takeIf { it.size == 2 && it[1].isNotBlank() }?.let { Entry(it[0], it[1]) }
+    }
+    private fun putEntries(c: Context, key: String, v: List<Entry>) =
+        p(c).edit().putString(key, v.take(5).joinToString("\n") { "${it.name.replace('\t', ' ')}\t${it.value.replace('\t', ' ')}" }).apply()
+
+    /** Up to 5 favourite contacts for the i-button CALL menu (the first one from 0.11 is moved in). */
+    fun favourites(c: Context): List<Entry> {
+        val list = entries(c, "favourites")
+        if (list.isNotEmpty()) return list
+        val old = p(c).getString("favNumber", "") ?: ""
+        return if (old.isBlank()) emptyList() else listOf(Entry(p(c).getString("favName", "") ?: "Favourite", old))
+    }
+    fun setFavourites(c: Context, v: List<Entry>) { putEntries(c, "favourites", v); p(c).edit().remove("favNumber").remove("favName").apply() }
+
+    /** Up to 5 saved places for "Ride to" (the old single Home is moved in as "Home"). */
+    fun places(c: Context): List<Entry> {
+        val list = entries(c, "places")
+        if (list.isNotEmpty()) return list
+        val old = home(c)
+        return if (old.isBlank()) emptyList() else listOf(Entry("Home", old))
+    }
+    fun setPlaces(c: Context, v: List<Entry>) { putEntries(c, "places", v); setHome(c, v.firstOrNull()?.value ?: "") }
+
+    /** Music app to start when nothing is playing ("" = the last one seen playing). */
+    fun musicApp(c: Context): String = p(c).getString("musicApp", "") ?: ""
+    fun setMusicApp(c: Context, v: String) = p(c).edit().putString("musicApp", v).apply()
+    fun lastMusicApp(c: Context): String = p(c).getString("lastMusicApp", "") ?: ""
+    fun setLastMusicApp(c: Context, v: String) { if (v != lastMusicApp(c)) p(c).edit().putString("lastMusicApp", v).apply() }
+
+    /** When each downloaded Lab test last ran to the end (0 = never). */
+    fun recipeRan(c: Context, id: String): Long = p(c).getLong("ran_$id", 0L)
+    fun setRecipeRan(c: Context, id: String, t: Long) = p(c).edit().putLong("ran_$id", t).apply()
+    fun marks(c: Context): List<String> = p(c).getString("marks", "")!!.split("\n").filter { it.isNotBlank() }
+    fun addMark(c: Context, line: String) = p(c).edit().putString("marks", (marks(c) + line).takeLast(50).joinToString("\n")).apply()
+}
+
+/** What the i-button long press (or the intercom button) does. */
+enum class IAction(val label: String, val menu: String, val inMenu: Boolean = true) {
+    OFF("Nothing", "", inMenu = false),
+    STATUS("Speak status in helmet", "STATUS"),
+    MENU("Open the menu", "", inMenu = false),
+    ASSIST("Voice assistant", "ASSIST"),
+    PLAY_PAUSE("Play / pause music", "MUSIC"),
+    NEXT("Next song", "NEXT SONG"),
+    CALL("Call a favourite", "CALL"),
+    HOME("Navigate to a saved place", "NAV"),
+    MARK("Mark this spot", "MARK"),
 }

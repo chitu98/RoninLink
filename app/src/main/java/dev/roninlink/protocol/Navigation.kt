@@ -3,59 +3,78 @@ package dev.roninlink.protocol
 import java.util.Calendar
 import kotlin.math.roundToInt
 
-enum class Maneuver(val label: String) {
-    STRAIGHT("Straight"),
-    LEFT("Turn left"),
-    RIGHT("Turn right"),
-    SLIGHT_LEFT("Slight left"),
-    SLIGHT_RIGHT("Slight right"),
-    SHARP_LEFT("Sharp left"),
-    SHARP_RIGHT("Sharp right"),
-    KEEP_LEFT("Keep left"),
-    KEEP_RIGHT("Keep right"),
-    EXIT_LEFT("Exit left"),
-    EXIT_RIGHT("Exit right"),
-    UTURN("U-turn"),
-    ROUNDABOUT("Roundabout"),
-    ARRIVE("Arrived"),
+enum class Side { LEFT, RIGHT, NONE }
+
+enum class Maneuver(val label: String, val side: Side, val lane: Boolean = false, val noStreet: String? = null) {
+    STRAIGHT("Straight", Side.NONE),
+    LEFT("Turn left", Side.LEFT),
+    RIGHT("Turn right", Side.RIGHT),
+    SLIGHT_LEFT("Slight left", Side.LEFT),
+    SLIGHT_RIGHT("Slight right", Side.RIGHT),
+    SHARP_LEFT("Sharp left", Side.LEFT),
+    SHARP_RIGHT("Sharp right", Side.RIGHT),
+    KEEP_LEFT("Keep left", Side.LEFT, lane = true),
+    KEEP_RIGHT("Keep right", Side.RIGHT, lane = true),
+    EXIT_LEFT("Exit left", Side.LEFT, lane = true, noStreet = "EXIT"),
+    EXIT_RIGHT("Exit right", Side.RIGHT, lane = true, noStreet = "EXIT"),
+    FORK_LEFT("Fork left", Side.LEFT, lane = true),
+    FORK_RIGHT("Fork right", Side.RIGHT, lane = true),
+    MERGE("Merge", Side.NONE, noStreet = "MERGE"),
+    /** India drives on the left, so a U-turn swings right. */
+    UTURN("U-turn", Side.RIGHT, noStreet = "U-TURN"),
+    UTURN_LEFT("U-turn (left)", Side.LEFT, noStreet = "U-TURN"),
+    FERRY("Ferry", Side.NONE, noStreet = "FERRY"),
+    ROUNDABOUT("Roundabout", Side.NONE, noStreet = "ROUNDABOUT"),
+    RB_STRAIGHT("Roundabout: straight", Side.NONE, noStreet = "ROUNDABOUT"),
+    RB_SLIGHT_LEFT("Roundabout: slight left", Side.LEFT, noStreet = "ROUNDABOUT"),
+    RB_LEFT("Roundabout: left", Side.LEFT, noStreet = "ROUNDABOUT"),
+    RB_SHARP_LEFT("Roundabout: sharp left", Side.LEFT, noStreet = "ROUNDABOUT"),
+    RB_SLIGHT_RIGHT("Roundabout: slight right", Side.RIGHT, noStreet = "ROUNDABOUT"),
+    RB_RIGHT("Roundabout: right", Side.RIGHT, noStreet = "ROUNDABOUT"),
+    RB_SHARP_RIGHT("Roundabout: sharp right", Side.RIGHT, noStreet = "ROUNDABOUT"),
+    RB_UTURN("Roundabout: U-turn", Side.RIGHT, noStreet = "U-TURN"),
+    ARRIVE("Arrived", Side.NONE),
 }
 
 /**
- * Turn-arrow codes for byte [9] of the 5A 4E frame.
- *
- * Only the first group was seen on the wire (sent by Disha on 29 Nov 2026 for these exact Google Maps
- * instructions). Whether the Ronin draws them is unconfirmed. The rest fall back to the nearest known arrow
- * until the Lab "code sweep" shows which code draws what; then edit this table.
+ * Turn-arrow codes for byte [9] of the 5A 4E frame, mapped on the rider's Ronin with the Lab sweep videos
+ * (1 Dec 2026, codes 0x00–0x73; 0x59 and up repeat 0x58's picture, many codes in between are blank).
+ * Overrides from the remote config are applied on top (see [overrides]).
  */
 object TurnCodes {
-    val table: MutableMap<Maneuver, Int> = mutableMapOf(
-        // seen on the wire
-        Maneuver.LEFT to 0x00,
-        Maneuver.RIGHT to 0x03,          // confirmed on the Ronin cluster 30 Nov 2026
-        Maneuver.EXIT_RIGHT to 0x25,
-        Maneuver.ARRIVE to 0x08,
-        Maneuver.ROUNDABOUT to 0x47,
-        Maneuver.STRAIGHT to 0x07,
-        // fallbacks until the sweep fills them in
-        Maneuver.SLIGHT_LEFT to 0x00,
-        Maneuver.SHARP_LEFT to 0x00,
-        Maneuver.KEEP_LEFT to 0x00,
-        Maneuver.EXIT_LEFT to 0x00,
-        Maneuver.UTURN to 0x00,
-        Maneuver.SLIGHT_RIGHT to 0x03,
-        Maneuver.SHARP_RIGHT to 0x03,
-        Maneuver.KEEP_RIGHT to 0x03,
+    val base: Map<Maneuver, Int> = mapOf(
+        Maneuver.LEFT to 0x00, Maneuver.SHARP_LEFT to 0x01, Maneuver.SLIGHT_LEFT to 0x02,
+        Maneuver.RIGHT to 0x03, Maneuver.SHARP_RIGHT to 0x04, Maneuver.SLIGHT_RIGHT to 0x05,
+        Maneuver.UTURN_LEFT to 0x06, Maneuver.STRAIGHT to 0x07, Maneuver.ARRIVE to 0x08,
+        Maneuver.EXIT_RIGHT to 0x09, Maneuver.EXIT_LEFT to 0x0A,
+        Maneuver.FORK_LEFT to 0x0F, Maneuver.FORK_RIGHT to 0x10,
+        Maneuver.KEEP_LEFT to 0x13, Maneuver.KEEP_RIGHT to 0x14,
+        Maneuver.UTURN to 0x18,
+        Maneuver.FERRY to 0x24, Maneuver.MERGE to 0x4D,
+        // 0x25 is an arch (tunnel?), not a circle (full sweep 1 Dec): a plain roundabout uses "straight through"
+        Maneuver.ROUNDABOUT to 0x32,
+        // roundabout exits by direction (8 spokes)
+        Maneuver.RB_STRAIGHT to 0x32, Maneuver.RB_SLIGHT_RIGHT to 0x33, Maneuver.RB_RIGHT to 0x34,
+        Maneuver.RB_SHARP_RIGHT to 0x35, Maneuver.RB_UTURN to 0x36, Maneuver.RB_SHARP_LEFT to 0x37,
+        Maneuver.RB_LEFT to 0x38, Maneuver.RB_SLIGHT_LEFT to 0x39,
     )
 
-    fun of(m: Maneuver): Int = table[m] ?: 0x07
+    /** Blank picture (used by Coach mode to clear the arrow). */
+    const val BLANK = 0x1A
+
+    @Volatile var overrides: Map<Maneuver, Int> = emptyMap()
+
+    fun of(m: Maneuver): Int = overrides[m] ?: base[m] ?: 0x07
 }
 
 data class NavState(
     val maneuver: Maneuver,
     val distanceM: Int?,       // null = Maps did not show one (turn is now / imminent)
     val etaMin: Int?,          // minutes to arrival
-    val street: String,
+    val street: String,        // the road this step leads onto ("" = none)
     val raw: String,
+    /** Metres left to the destination (Android 16 progress fields), null = unknown. */
+    val remainingM: Int? = null,
 ) {
     /** Stage byte: 1 turn ahead, 3 left turn close, 4 right turn close, 5 straight, 8 arrived. */
     fun stage(closeM: Int = 60): Int {
@@ -66,14 +85,16 @@ data class NavState(
         return if (isLeft()) 3 else 4
     }
 
-    fun isLeft() = maneuver in setOf(
-        Maneuver.LEFT, Maneuver.SLIGHT_LEFT, Maneuver.SHARP_LEFT, Maneuver.KEEP_LEFT, Maneuver.EXIT_LEFT, Maneuver.UTURN,
-    )
+    fun isLeft() = maneuver.side == Side.LEFT
 
-    /** Distance as the cluster gets it: rounded to 50 m above 100 m. */
-    fun wireDistance(): Int {
-        val d = distanceM ?: 0
-        return if (d > 100) ((d + 25) / 50) * 50 else d
+    /**
+     * Distance as the cluster gets it. Maps already rounds (0.1 km above 1 km, 50 m to 300 m, 10 m below).
+     * Below 100 m the Ronin shows only the last digit ("0Xm"), so by default 1–99 m is sent as 100 m
+     * ([shortMode] "clamp100"); "exact" sends it as is. "Now" (no number) is 0.
+     */
+    fun wireDistance(shortMode: String = "clamp100"): Int {
+        val d = distanceM ?: return 0
+        return if (shortMode == "clamp100" && d in 1..99) 100 else d
     }
 }
 
@@ -85,16 +106,21 @@ object MapsParser {
     private val arriveTimeRe = Regex("""(\d{1,2}):(\d{2})\s*([ap]\.?\s?m\.?)?""", RegexOption.IGNORE_CASE)
     private val etaMinRe = Regex("""(?:(\d+)\s*hr?)?\s*(\d+)\s*min""", RegexOption.IGNORE_CASE)
 
+    /** Spaces Maps uses (no-break, narrow no-break) to plain spaces. */
+    fun clean(s: String) = s.replace('\u00A0', ' ').replace('\u202F', ' ').trim()
+
     /**
-     * [title], [text], [sub] are the notification's title, text and sub-text. Returns null when the
-     * notification is not a navigation instruction.
+     * [title], [text], [sub] are the notification's title, text and sub-text. [streetHint] is Maps' own street
+     * field (Android 16 "secondaryInfo") when present. Returns null when it is not a navigation instruction.
      */
     fun parse(
         title: String?, text: String?, sub: String?,
         now: Calendar = Calendar.getInstance(),
         previous: NavState? = null,
+        streetHint: String? = null,
+        remainingM: Int? = null,
     ): NavState? {
-        val parts = listOfNotNull(title, text).map { it.replace(' ', ' ').trim() }.filter { it.isNotEmpty() }
+        val parts = listOfNotNull(title, text).map { clean(it) }.filter { it.isNotEmpty() }
         if (parts.isEmpty()) return null
         var joined = parts.joinToString(" · ")
 
@@ -115,7 +141,9 @@ object MapsParser {
 
         val lower = joined.lowercase()
         // classify on the instruction only, so a street called "Ramp Road" does not change the arrow
+        // and without landmarks ("Turn left after Ferry Point …"), so a shop name does not change it either
         val head = lower.split(Regex("""\s(?:onto|toward|towards)\s""")).first()
+            .replace(Regex("""\s(?:after|past)\s.*$"""), "")
         var maneuver = classify(head)
         if (maneuver == null) {
             // "50 m · Hosur Road": Maps shows the arrow only as an icon. Keep the last known arrow.
@@ -126,35 +154,94 @@ object MapsParser {
             maneuver = if (previous == null || turnDone) Maneuver.STRAIGHT else previous.maneuver
         }
         if (lower.contains("onto the ramp") || Regex("""\btake (the )?exit\b""").containsMatchIn(lower)) {
-            if (maneuver == Maneuver.LEFT || maneuver == Maneuver.SLIGHT_LEFT || maneuver == Maneuver.KEEP_LEFT) maneuver = Maneuver.EXIT_LEFT
-            if (maneuver == Maneuver.RIGHT || maneuver == Maneuver.SLIGHT_RIGHT || maneuver == Maneuver.KEEP_RIGHT) maneuver = Maneuver.EXIT_RIGHT
+            if (maneuver.side == Side.LEFT && !maneuver.name.startsWith("RB_")) maneuver = Maneuver.EXIT_LEFT
+            if (maneuver.side == Side.RIGHT && !maneuver.name.startsWith("RB_") && maneuver != Maneuver.UTURN) maneuver = Maneuver.EXIT_RIGHT
         }
-        val street = Regex("""\b(?:onto|toward|towards|on|to)\s+(.+)$""", RegexOption.IGNORE_CASE)
-            .find(joined)?.groupValues?.get(1)?.trim() ?: ""
-        return NavState(maneuver, distanceM, eta(sub, now), street, parts.joinToString(" | "))
+        val street = when {
+            maneuver == Maneuver.ARRIVE -> parts.getOrNull(1)?.replace(Regex("""^at\s+""", RegexOption.IGNORE_CASE), "").orEmpty()   // "at Home"
+            else -> streetHint?.let { cleanHint(it) }?.takeIf { it.isNotBlank() } ?: street(joined)
+        }
+        return NavState(maneuver, distanceM, eta(sub, now), street, parts.joinToString(" | "), remainingM)
     }
+
+    /** "towards Brigade Cross Rd" -> "Brigade Cross Rd". */
+    private fun cleanHint(s: String) = clean(s).replace(Regex("""^(towards?|onto|on)\s+""", RegexOption.IGNORE_CASE), "")
+
+    /**
+     * The road a step leads onto, from the instruction. Landmarks in brackets go first, then the LAST "onto",
+     * else "stay on", else "toward(s)", else "Head east on X". "Take the flyover" -> "Flyover". "A/B" -> "A".
+     * The 1 Dec ride cut "to take the flyover", "(on the left) onto …" and "to stay on …" wrongly.
+     */
+    fun street(instruction: String): String {
+        val s = clean(instruction).replace(Regex("""\([^)]*\)"""), " ").replace(Regex("""\s+"""), " ").trim()
+        fun after(re: String): String? = Regex(re, RegexOption.IGNORE_CASE).findAll(s).lastOrNull()?.groupValues?.get(1)?.trim()
+        val road = after("""\bonto\s+(.+?)$""")
+            ?: after("""\bstay on\s+(.+?)$""")
+            ?: after("""\btowards?\s+(.+?)$""")
+            ?: after("""^(?:head|continue)\s+\w*\s*on\s+(.+?)$""")
+        if (road != null) return road.replace(Regex("""^the ramp (?:to|towards)\s+""", RegexOption.IGNORE_CASE), "").split('/').first().trim()
+        Regex("""\btake the (flyover|underpass|bridge|tunnel|ramp|service road)\b""", RegexOption.IGNORE_CASE).find(s)?.let {
+            return it.groupValues[1].replaceFirstChar { c -> c.uppercase() }
+        }
+        return ""
+    }
+
+    private val ordinal = Regex("""\b(1st|first|2nd|second|3rd|third|4th|fourth|5th|fifth|6th|sixth)\s+exit\b""")
 
     fun classify(s: String): Maneuver? = when {
         s.startsWith("arriv") || s.contains("you have arrived") || s.contains("destination will be") -> Maneuver.ARRIVE
+        s.contains("roundabout") || s.contains("rotary") || s.contains("traffic circle") -> roundabout(s)
         s.contains("u-turn") || s.contains("make a u") -> Maneuver.UTURN
-        s.contains("roundabout") || s.contains("rotary") || s.contains("traffic circle") -> Maneuver.ROUNDABOUT
+        s.contains("ferry") -> Maneuver.FERRY
+        s.contains("fork") -> if (s.contains("left")) Maneuver.FORK_LEFT else Maneuver.FORK_RIGHT
+        s.startsWith("merge") || s.contains(" merge") -> when {
+            s.contains("merge left") -> Maneuver.KEEP_LEFT
+            s.contains("merge right") -> Maneuver.KEEP_RIGHT
+            else -> Maneuver.MERGE
+        }
         Regex("""\bexit\b""").containsMatchIn(s) -> if (s.contains("left")) Maneuver.EXIT_LEFT else Maneuver.EXIT_RIGHT
         s.contains("slight left") -> Maneuver.SLIGHT_LEFT
         s.contains("slight right") -> Maneuver.SLIGHT_RIGHT
         s.contains("sharp left") -> Maneuver.SHARP_LEFT
         s.contains("sharp right") -> Maneuver.SHARP_RIGHT
-        s.contains("keep left") || s.contains("stay left") || s.contains("merge left") -> Maneuver.KEEP_LEFT
-        s.contains("keep right") || s.contains("stay right") || s.contains("merge right") -> Maneuver.KEEP_RIGHT
+        s.contains("keep left") || s.contains("stay left") -> Maneuver.KEEP_LEFT
+        s.contains("keep right") || s.contains("stay right") -> Maneuver.KEEP_RIGHT
         s.contains("turn left") || s.startsWith("left") -> Maneuver.LEFT
         s.contains("turn right") || s.startsWith("right") -> Maneuver.RIGHT
         s.startsWith("head") || s.startsWith("continue") || s.contains("straight") -> Maneuver.STRAIGHT
         else -> null
     }
 
+    /**
+     * Roundabout: Maps gives a direction ("continue straight", "turn right") or an exit number. India drives on
+     * the left (clockwise), so exit 1 is usually left, 2 straight, 3 right, 4 back.
+     */
+    private fun roundabout(s: String): Maneuver {
+        val tail = s.substringAfter("roundabout", s)
+        return when {
+            tail.contains("u-turn") -> Maneuver.RB_UTURN
+            tail.contains("straight") -> Maneuver.RB_STRAIGHT
+            tail.contains("slight left") -> Maneuver.RB_SLIGHT_LEFT
+            tail.contains("slight right") -> Maneuver.RB_SLIGHT_RIGHT
+            tail.contains("sharp left") -> Maneuver.RB_SHARP_LEFT
+            tail.contains("sharp right") -> Maneuver.RB_SHARP_RIGHT
+            tail.contains("left") -> Maneuver.RB_LEFT
+            tail.contains("right") -> Maneuver.RB_RIGHT
+            else -> when (ordinal.find(s)?.groupValues?.get(1)) {
+                "1st", "first" -> Maneuver.RB_LEFT
+                "2nd", "second" -> Maneuver.RB_STRAIGHT
+                "3rd", "third" -> Maneuver.RB_RIGHT
+                "4th", "fourth" -> Maneuver.RB_UTURN
+                "5th", "fifth", "6th", "sixth" -> Maneuver.RB_UTURN
+                else -> Maneuver.ROUNDABOUT
+            }
+        }
+    }
+
     /** Minutes to arrival from "Arrive 8:21 pm", "20:21 ETA" or "12 min · 4.5 km". */
     fun eta(sub: String?, now: Calendar = Calendar.getInstance()): Int? {
         if (sub.isNullOrBlank()) return null
-        val s = sub.replace(' ', ' ')
+        val s = clean(sub)
         arriveTimeRe.find(s)?.let { m ->
             var h = m.groupValues[1].toInt()
             val min = m.groupValues[2].toInt()
