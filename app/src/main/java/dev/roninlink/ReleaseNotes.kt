@@ -8,6 +8,8 @@ object ReleaseNotes {
         Notes("0.14.1", listOf(
             "Voice assistant (and Ride to) from the i-button now work with the phone locked in your pocket: allow \"Display over other apps\" under Ride tab → i-button.",
             "If it is not allowed, the helmet says so instead of failing silently.",
+            "Stopped for 5 s (or engine killed with the key on): the cluster shows this ride's km/l, km and range.",
+            "Phone notification when a ride ends: km, time, km/l, cost and score.",
         )),
         Notes("0.14.0", listOf(
             "Ride tab: hold a card and drag it to rearrange. The order is kept.",

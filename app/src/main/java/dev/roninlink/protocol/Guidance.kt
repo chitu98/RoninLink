@@ -27,6 +27,8 @@ data class RemoteConfig(
     val textArrowBelowM: Int = 100,
     /** Under [textArrowBelowM] the line alternates arrows and the street name, each for this long. */
     val arrowFlashMs: Long = 1500,
+    /** Stopped this long (engine running) before the text line shows ride km/l, km and range; 0 = off. */
+    val stopStatsAfterMs: Long = 5000,
     /** Side-icon hints start this far before a turn. */
     val hintWindowM: Int = 400,
     /** Maps icon fingerprint -> Maneuver name; wins over the text when it matches. */

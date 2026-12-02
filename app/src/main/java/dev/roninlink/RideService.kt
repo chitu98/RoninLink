@@ -60,6 +60,7 @@ class RideService : Service() {
         /** Characters the message line shows ("HELLO RONIN" fitted, 30 Nov 2026). */
         private const val MESSAGE_WIDTH = 11
         private const val CHAIN_NOTIF_ID = 2
+        private const val RIDE_NOTIF_ID = 3
         const val EXTRA_ADDRESS = "address"
         private const val CHANNEL = "ride"
         private const val NOTIF_ID = 1
@@ -223,6 +224,7 @@ class RideService : Service() {
             smooth.feed(sample)?.let { saveRide(it) }
             RideHub.smoothLive.value = smooth.liveScore()
             RideHub.fuelLive.value = smooth.liveFuel()
+            stopStats(t)
             revGame?.let { g -> RideHub.rev.value = g.feed(sample, t.engineC) }
             if (Prefs.coach(this) && RideHub.nav.value == null) {
                 RideHub.coachKind.value = coach.feed(sample)
@@ -240,11 +242,66 @@ class RideService : Service() {
         RideHub.fuelLive.value = null
     }
 
+    // ---------- stats at a stop (rider 2 Dec 2026: ride mileage + range at a signal or with the engine killed) ----------
+
+    private var stoppedSince = 0L
+    private var stopShown = false
+
+    private fun stopStats(t: dev.roninlink.protocol.Telemetry) {
+        val now = System.currentTimeMillis()
+        if ((t.speedKmh ?: 0) > 0) { stoppedSince = 0L; stopShown = false; return }
+        if (stoppedSince == 0L) stoppedSince = now
+        val wait = if ((t.rpm ?: 0) == 0) 1_000L else RideHub.config.value.stopStatsAfterMs
+        if (stopShown || wait <= 0 || now - stoppedSince < wait || !smooth.active) return
+        val n = RideHub.nav.value
+        if (n != null && n.maneuver.side != dev.roninlink.protocol.Side.NONE && (n.distanceM ?: 0) <= 300) return
+        if (callerJob?.isActive == true || menuJob?.isActive == true) return
+        stopShown = true
+        val f = RideHub.fuelLive.value
+        val range = rangeKm() ?: t.dteKm?.toDouble()
+        val lines = listOfNotNull(
+            f?.rideKmPerL?.let { "RIDE %.0fKM/L".format(it) },
+            f?.km?.takeIf { it >= 0.1 }?.let { "RIDE %.1fKM".format(it) },
+            range?.let { "RANGE %.0fKM".format(it) },
+        )
+        if (lines.isEmpty()) return
+        RideHub.log("STOP stats ${lines.joinToString(" | ")}")
+        scope.launch { for (l in lines) { flashText(l, 3); delay(3_000) } }
+    }
+
+    /** Range from the fuel card (after a "full" fill-up), else null. */
+    private fun rangeKm(): Double? = runCatching {
+        val saved = RideHub.rides.value
+        val live = RideHub.fuelLive.value
+        val rides = saved.map { dev.roninlink.protocol.Fuel.RideFuel(it.startMs, it.distanceKm, it.fuelMl) } +
+            listOfNotNull(live?.let { dev.roninlink.protocol.Fuel.RideFuel(System.currentTimeMillis(), it.km, it.usedMl) })
+        dev.roninlink.protocol.Fuel.since(Refuels.load(this), rides, RideHub.telemetry.value.odometerKm)?.rangeKm
+    }.getOrNull()
+
+    private fun notifyRide(r: RideSummary) {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("rides", "Ride summary", NotificationManager.IMPORTANCE_DEFAULT))
+        val parts = listOfNotNull(
+            "%.1f km".format(r.distanceKm), "${r.minutes} min",
+            r.kmPerL?.let { "%.1f km/l".format(it) },
+            r.kmPerL?.let { "₹%.0f".format(r.fuelMl / 1000 * Prefs.petrolPrice(this)) },
+            "score ${r.score}",
+        )
+        val n = NotificationCompat.Builder(this, "rides")
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle("Ride done")
+            .setContentText(parts.joinToString(" · "))
+            .setAutoCancel(true)
+            .build()
+        runCatching { nm.notify(RIDE_NOTIF_ID, n) }
+    }
+
     private fun saveRide(r: RideSummary) {
         if (r.distanceKm < 0.5) { RideHub.log("RIDE too short to score (${r.distanceKm} km)"); return }
         val best = RideHub.rides.value.maxOfOrNull { it.score } ?: -1
         Rides.save(this, r)
         RideHub.rides.value = RideHub.rides.value + r
+        notifyRide(r)
         RideHub.log("RIDE score=${r.score} km=${r.distanceKm} brakes=${r.harshBrakes} accels=${r.harshAccels} jerks=${r.throttleJerks} " +
             "fuel=%.0fml idle=%.0fml kmpl=%s".format(r.fuelMl, r.idleMl, r.kmPerL?.let { "%.1f".format(it) } ?: "-"))
         if (RideHub.link.value == Link.READY) {
