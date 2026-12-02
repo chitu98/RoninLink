@@ -20,17 +20,34 @@ Reading: all of `5A 10/11/18/19` as in PROTOCOL.md. Writing (XOR 0xEB on bytes 2
 (right arrow, code `03`), clock `5B 4A`, rider name `5B 52`, caller `5B 43` (10 characters wide, app scrolls longer
 names), message line `5B 4C`.
 
-## Open work (in order)
-1. **Number displays**: the phone panel has two 0–99 numbers (missed calls, messages). Cluster tab → tap one → 30 s
-   probe finds their status bytes; then the rider picks what they show (phone counts, Smooth score, engine °C, …).
-   Turn text `5B 4F`: the Ronin has no text area in the nav panel (photo, 1 Dec), so it is closed.
-2. **i-button**: 1 Dec test (stopped, idle): no switch byte changed and no 5B frame came. Next: status `[16]`
-   voice-assistant flag on (Lab switch) and repeat. Lab "Button finder" logs every change of `5A10[11-13]`, `5A11`,
-   `5A12` and any 5B frame. Then: call accept/reject
-   (TelecomManager, ANSWER_PHONE_CALLS), favourite contacts by gesture (TelecomManager.placeCall, CALL_PHONE),
-   voice assistant (may need SYSTEM_ALERT_WINDOW), Ride home on a gesture.
-3. **Arrow codes**: only `03` confirmed; arrows disappear around `0x1D`. Map 00–1C with the Lab sweep + video, then fill `TurnCodes`.
-4. **Signal/battery icons**: Lab icon test (0/0, 15/15). Rider wants the space reused (hide, or turn countdown).
+## HANDOVER (2 Dec 2026): start here in a new session
+Released: **0.12.0 (build 26)**. Branches: `main` (code, every push builds + releases), `plan/next-build` (this
+file with all findings below; push notes here, no build), `remote` (`config.json`, `recipes.json`: Lab tests and
+settings the app downloads; push there, no build). Rider works parked with Lab tests, writes notes in the app, uploads
+logs (see Live logs). Builds only when the rider says so. Keep replies short; avoid re-reading big files.
+
+**Waiting for the rider (results of parked Lab tests, all on the remote branch):** 24-hour clock (`clock-24h`), turn
+hints with arrow (`turn-hints`), hidden nav-panel fields / PM spot (`nav-fields`), Japanese names (`japanese-text`),
+arrows and ° (`cjk-arrows`), text places (`text-id-scan`). Also 0.12.0 checks: menu 4 s, CALL / NAV submenus, music
+start, brightness buttons. Then a navigation ride with live share (arrows, current→next road text, side-icon
+countdown, back-to-back turns) and **ask his feedback on the road text (400 m / 30 s switch, scroll speed)**.
+
+**Decided, not built yet (next build):**
+1. Cluster tab: rider finds it useless. Asked: A = live mirror of the cluster (bike data + exactly what we send:
+   arrow picture, distance/ETA as drawn, text line scrolling, icon countdown, link health, preview mode playing a
+   sample route) or B = remove the tab. **Awaiting his answer.**
+2. Turn hint style setting: icons / text arrows ("<<<< 80", or real → ← if `cjk-arrows` works) / both.
+3. Speed and engine stats on the text line when not navigating (0–60 timer, top speed, ride vs engine-on vs idle time,
+   km/l, engine °C, Smooth score): **ask which ones and whether they rotate or show on i-button.**
+4. Depending on test results: 24 h clock fix (or remove the switch), Japanese caller names (if an encoding works),
+   new text places / nav fields, submenus moved off the street line if a second text spot exists.
+5. Intercom media button: not done (would take over music play/pause).
+Facts that settle old questions: short distances: the cluster shows only the last digit below 100 m and no encoding
+fixed it (A–Q test), so 1–99 m is sent as 100 m. Arrow pictures exist only at 00–19, 22–25, 28–29, 32–39, 41–47,
+4D–58 (full sweep with blanks). i-button: only long press reports (5A10[11]=4, bike holds it 5–6 s whatever we
+answer). Brightness dims only at levels 2–5. Caller screen has no clear frame (cluster drops it after 5–10 s).
+Text bytes 01–1F are garbage; 80–FF draw CJK-like glyphs. Number displays: both probe answers pointed at byte 10:
+still unresolved (low priority).
 
 ## Features done in 0.9.0
 Swipe between tabs (HorizontalPager), chain reminder (odometer, 250 km default; cluster `CLEAN CHAIN` / `CHAIN 20KM`
