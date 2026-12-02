@@ -50,6 +50,28 @@ Text bytes 01–1F are garbage; 80–FF draw CJK-like glyphs. Number displays: b
 still unresolved (low priority).
 
 
+## Next build after 0.16.0 (agreed 2 Dec 2026 night; build only when the rider says go)
+0.16.0 (build 33, test bench) is on main and published. Waiting for the rider's test-bench results (diag zip).
+1. **Live "Upload now" stops at part 11** (both 22:36 uploads end at 20:33:36; no TEST lines visible). `LiveShare.uploadNow`
+   breaks on the first failed part. Fix: retry each part 3x with backoff, ~1 s pause between parts, show the failed part
+   in the UI, upload newest part first. "Upload diagnostics zip" (one file) is the workaround meanwhile.
+2. **Warm-up guide** (rider: rev test's 50 °C felt too high). Evidence (2 Dec log, 5A18[8]-40 = engine °C, [7]-40 = intake):
+   10:56 start, air 24 °C, fast idle ~1640 rpm: engine 31/43/52/60 °C at 1/2/3/4 min idling (~10 °C/min), idle
+   settles ~1500 near 60 °C. 20:21 start, air 27 °C: 30 -> 42 °C in 1 min. 14:22 ignition on, engine OFF: stuck at 35 °C
+   for 13 min (likely the rider's "stuck at 34" case). Riding: 70 °C ~5 min, 90 °C ~10 min, fully warm 100–114 °C.
+   Agreed rules (targets are engine °C, same in every season; only the time changes):
+   * Ride off when engine >= 35–40 °C **or** 60 s idle (air > 25 °C: 30–45 s; air < 15 °C: 90–120 s), idle steady.
+   * Below 70 °C: gentle, < 4000 rpm, no hard throttle. 70–80 °C: normal, no redline. >= 80 °C: fully warm.
+   * Rpm is an indicator, not a target: fast idle (~1700+ cold, higher in BLR winter mornings 14–17 °C) dropping to
+     ~1500 = ECU says warm enough. Never rev a cold engine in neutral; long idling only wastes fuel.
+   * Air temp = intake °C at key-on (no internet needed). Winter estimate: ~7–8 °C/min idle, 40 °C in ~3 min.
+   Build: start guide on cluster text line + phone (WARMING UP -> RIDE EASY <4000 -> WARM), log warm-up per start
+   (air, start °C, time to 40/70/80 °C, fast-idle rpm) to tune the table with real winter data.
+3. **Rev test** (`protocol/Games.kt` MIN_ENGINE_C = 50): require engine running (rpm > 0, else "Start the engine"),
+   allow from 40 °C once fast idle has dropped, targets > 4000 rpm only above 60 °C.
+4. Later, depending on the MODE-button test: MODE as "next item" in the menu, nav info on press, stats cycle, double press.
+5. Before sharing the repo widely: replace the real road name in `GuidanceTest.kt` (~lines 78–94).
+
 ## 0.15.1 (2 Dec 2026, branch `ccr-7db8dfe8-xdqvnz`, not merged/built yet: merge to main when the rider says go)
 Material 3 theme (`ui/theme/`: dark-first #0D0F12 / cards #161A20 + outlineVariant border / amber #E8A33D, light
 scheme, `RoninTheme.ext` good/ok/bad/stopped, `LiveValue` tnum, `Corner` 12 dp on cards and buttons; cluster face
