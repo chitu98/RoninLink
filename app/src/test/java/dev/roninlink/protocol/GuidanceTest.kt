@@ -132,4 +132,19 @@ class GuidanceTest {
         assertEquals(Coach.Kind.EASE, c.feed(s(4000, 5200, 80, 3, 100.035)))        // shows at once
         assertEquals(10, c.sweetMeters.toInt())
     }
+
+    @Test fun arrowsOver200m() {
+        assertEquals("<<<<< 200M", turnArrows(p("200 m · Turn left onto Magrath Rd"), 200))
+        assertEquals(">>> 100M", turnArrows(p("100 m · Turn right onto Magrath Rd"), 200))
+        assertEquals("< 30M", turnArrows(p("30 m · Turn left onto Magrath Rd"), 200))
+        assertNull(turnArrows(p("250 m · Turn left onto Magrath Rd"), 200))
+    }
+
+    @Test fun arrivalSkipsHouseNumber() {
+        assertEquals("Lake View Colony", arriveName("at 12/B, Lake View Colony, Sample Nagar, Townsville 500000"))
+        assertEquals("Home", arriveName("at Home"))
+        assertEquals("Phoenix Mall", arriveName("Phoenix Mall, Whitefield"))
+        assertEquals("123 Main St", arriveName("at 123 Main St, Springfield"))
+        assertEquals("Indiranagar", arriveName("#12, Indiranagar"))
+    }
 }

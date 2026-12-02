@@ -121,6 +121,34 @@ private fun UpDown(i: Int, size: Int, onMove: (Int) -> Unit) {
     androidx.compose.material3.TextButton(enabled = i < size - 1, onClick = { onMove(1) }) { Text("▼") }
 }
 
+/**
+ * In-app timing settings (rider 2 Dec 2026): override config.json. Each row: value, − / +, and "Default" to go
+ * back to the remote value.
+ */
+@Composable
+private fun TimingSettings() {
+    val ctx = LocalContext.current
+    val cfg by RideHub.config.collectAsState()
+    @Composable
+    fun row(title: String, key: String, value: Long, remote: Long, step: Long, min: Long, max: Long, show: (Long) -> String) {
+        val own = Remote.Local.get(key) != null
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 14.sp)
+                Text(show(value) + if (own) " (yours; default ${show(remote)})" else " (default)", fontSize = 12.sp, color = if (own) accent else muted, style = LiveValue)
+            }
+            OutlinedButton(shape = Corner, enabled = value > min, onClick = { Remote.Local.set(ctx, key, (value - step).coerceAtLeast(min)) }) { Text("−") }
+            Spacer(Modifier.padding(2.dp))
+            OutlinedButton(shape = Corner, enabled = value < max, onClick = { Remote.Local.set(ctx, key, (value + step).coerceAtMost(max)) }) { Text("+") }
+            if (own) androidx.compose.material3.TextButton(onClick = { Remote.Local.set(ctx, key, null) }) { Text("Default") }
+        }
+    }
+    Text("Timing", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+    row("Menu: time per item", Remote.Local.MENU_ITEM_MS, cfg.menuItemMs, Remote.base.menuItemMs, 500, 1500, 10_000) { "%.1f s".format(it / 1000.0) }
+    row("Turn arrows on the text line from", Remote.Local.TEXT_ARROW_M, cfg.textArrowBelowM.toLong(), Remote.base.textArrowBelowM.toLong(), 50, 0, 400) { if (it == 0L) "off" else "$it m" }
+    row("Arrows / street name switch every", Remote.Local.ARROW_FLASH_MS, cfg.arrowFlashMs, Remote.base.arrowFlashMs, 500, 0, 5_000) { if (it == 0L) "off (arrows only)" else "%.1f s".format(it / 1000.0) }
+}
+
 /** Ride tab: what a long press of the i-button does. */
 @Composable
 fun IButtonSettings() {
@@ -179,6 +207,7 @@ fun IButtonSettings() {
                     if (i >= 0) UpDown(i, items.size) { d -> items = items.moved(i, d); Prefs.setMenuItems(ctx, items) }
                 }
             }
+            TimingSettings()
             Text("Favourite contacts (CALL; up to 5, chosen in a submenu when more than one)", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             favs.forEachIndexed { i, f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

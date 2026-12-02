@@ -77,7 +77,7 @@ object Guidance {
 
 /**
  * Turn arrows for the text line, shown with the side icons (rider 2 Dec 2026: try both, keep the better one).
- * Fewer arrows as the turn gets closer: 5 at 100 m, one per 20 m, 1 at the turn. Left "<<<<< 90M", right
+ * Fewer arrows as the turn gets closer: 5 at the window's start, one less per fifth of it, 1 at the turn. Left "<<<<< 90M", right
  * ">>> 50M", "< NOW" once Maps drops the number. Null when off, far away or no side.
  */
 fun turnArrows(n: NavState, belowM: Int): String? {
@@ -86,7 +86,8 @@ fun turnArrows(n: NavState, belowM: Int): String? {
     if (side == Side.NONE) return null
     val d = n.distanceM
     if (d != null && d > belowM) return null
-    val count = if (d == null) 1 else ((d + 19) / 20).coerceIn(1, 5)
+    val step = (belowM / 5).coerceAtLeast(1)   // 5 arrows over the window: 20 m each at 100 m, 40 m at 200 m
+    val count = if (d == null) 1 else ((d + step - 1) / step).coerceIn(1, 5)
     val c = (if (side == Side.LEFT) "<" else ">").repeat(count)
     return if (d == null) "$c NOW" else "$c ${d}M"
 }

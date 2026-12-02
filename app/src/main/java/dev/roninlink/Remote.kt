@@ -30,6 +30,8 @@ object Remote {
     /** Load the cached copies (app start), then [refresh] from the network when possible. */
     fun loadCached(c: Context) {
         val p = c.getSharedPreferences("remote", Context.MODE_PRIVATE)
+        Local.load(c)
+        RideHub.config.value = Local.withLocal(base)
         p.getString("config", null)?.let { runCatching { apply(parseConfig(it)) } }
         p.getString("recipes", null)?.let { runCatching { RideHub.recipes.value = parseRecipes(it) } }
     }
@@ -60,8 +62,43 @@ object Remote {
         try { if (c.responseCode == 200) c.inputStream.bufferedReader().readText() else null } finally { c.disconnect() }
     }.getOrNull()
 
+    /**
+     * Settings the rider sets in the app win over config.json (rider 2 Dec 2026: "set the item change time in app").
+     * Kept in the "ronin" prefs (so they are in backups); null = use the remote value.
+     */
+    object Local {
+        const val MENU_ITEM_MS = "local_menuItemMs"
+        const val TEXT_ARROW_M = "local_textArrowBelowM"
+        const val ARROW_FLASH_MS = "local_arrowFlashMs"
+        @Volatile private var values: Map<String, Long> = emptyMap()
+
+        fun load(c: Context) {
+            val p = c.getSharedPreferences("ronin", Context.MODE_PRIVATE)
+            values = listOf(MENU_ITEM_MS, TEXT_ARROW_M, ARROW_FLASH_MS).mapNotNull { k -> if (p.contains(k)) k to p.getLong(k, 0) else null }.toMap()
+        }
+        fun get(key: String): Long? = values[key]
+        fun set(c: Context, key: String, v: Long?) {
+            val e = c.getSharedPreferences("ronin", Context.MODE_PRIVATE).edit()
+            if (v == null) e.remove(key) else e.putLong(key, v)
+            e.apply()
+            values = if (v == null) values - key else values + (key to v)
+            RideHub.config.value = withLocal(base)
+            RideHub.log("SETTING $key = ${v ?: "remote default"}")
+        }
+        fun withLocal(cfg: RemoteConfig) = cfg.copy(
+            menuItemMs = get(MENU_ITEM_MS)?.coerceIn(1500, 10_000) ?: cfg.menuItemMs,
+            textArrowBelowM = get(TEXT_ARROW_M)?.toInt()?.coerceIn(0, 400) ?: cfg.textArrowBelowM,
+            arrowFlashMs = get(ARROW_FLASH_MS)?.coerceIn(0, 5_000) ?: cfg.arrowFlashMs,
+        )
+    }
+
+    /** The last config.json values, before the rider's own settings. */
+    @Volatile var base: RemoteConfig = RemoteConfig()
+        private set
+
     private fun apply(cfg: RemoteConfig) {
-        RideHub.config.value = cfg
+        base = cfg
+        RideHub.config.value = Local.withLocal(cfg)
         TurnCodes.overrides = cfg.codeOverrides.mapNotNull { (k, v) -> runCatching { Maneuver.valueOf(k) to v }.getOrNull() }.toMap()
     }
 

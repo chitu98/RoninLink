@@ -164,7 +164,7 @@ object MapsParser {
             if (maneuver.side == Side.RIGHT && !maneuver.name.startsWith("RB_") && maneuver != Maneuver.UTURN) maneuver = Maneuver.EXIT_RIGHT
         }
         val street = when {
-            maneuver == Maneuver.ARRIVE -> parts.getOrNull(1)?.replace(Regex("""^at\s+""", RegexOption.IGNORE_CASE), "").orEmpty()   // "at Home"
+            maneuver == Maneuver.ARRIVE -> arriveName(parts.getOrNull(1).orEmpty())   // "at Home"
             else -> streetHint?.let { cleanHint(it) }?.takeIf { it.isNotBlank() } ?: street(joined)
         }
         return NavState(maneuver, distanceM, eta(sub, now), street, parts.joinToString(" | "), remainingM)
@@ -268,4 +268,17 @@ object MapsParser {
 
     /** Text line for the cluster: the short instruction. */
     fun clusterText(n: NavState): String = n.maneuver.label
+}
+
+/**
+ * Destination name for the text line on arrival. Maps gives "at Home" or a full address ("at 12/B, Some Nagar, City
+ * 500000"): skip a leading house number like "12/B" or "#12" so the line shows a place name, not "12/B, SOME".
+ * Rider 2 Dec 2026: "one gibberish word came in navigation".
+ */
+fun arriveName(text: String): String {
+    val s = text.trim().replace(Regex("""^at\s+""", RegexOption.IGNORE_CASE), "")
+    val parts = s.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    if (parts.size <= 1) return s
+    val houseNo = Regex("""^#?[\dA-Za-z/\-]{1,6}$""")
+    return parts.firstOrNull { !(it.any(Char::isDigit) && houseNo.matches(it)) } ?: parts.first()
 }
