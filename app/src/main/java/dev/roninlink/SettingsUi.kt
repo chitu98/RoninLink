@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.Corner
 import dev.roninlink.ui.theme.RoninTheme
 import dev.roninlink.ui.theme.accent
 import dev.roninlink.ui.theme.muted
@@ -97,8 +98,8 @@ fun NavigationSettings() {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(2 to "20%", 3 to "30%", 4 to "40%", 5 to "50%", 10 to "Max").forEach { (lv, label) ->
                     val chosen = bright == lv
-                    if (chosen) Button(enabled = link == Link.READY, onClick = { RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
-                    else OutlinedButton(enabled = link == Link.READY, onClick = { bright = lv; RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+                    if (chosen) Button(shape = Corner, enabled = link == Link.READY, onClick = { RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+                    else OutlinedButton(shape = Corner, enabled = link == Link.READY, onClick = { bright = lv; RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
                 }
             }
             Text("Applied again at every connection once set.", fontSize = 12.sp, color = muted)
@@ -161,14 +162,14 @@ fun IButtonSettings() {
             favs.forEachIndexed { i, f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}. ${f.name}", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    OutlinedButton(onClick = { favs = favs - f; Prefs.setFavourites(ctx, favs) }) { Text("Remove") }
+                    OutlinedButton(shape = Corner, onClick = { favs = favs - f; Prefs.setFavourites(ctx, favs) }) { Text("Remove") }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(enabled = favs.size < 5, onClick = {
+                OutlinedButton(shape = Corner, enabled = favs.size < 5, onClick = {
                     pick.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
                 }) { Text("Add favourite") }
-                if (favs.isNotEmpty() && !canCall) OutlinedButton(onClick = { askCall.launch(Manifest.permission.CALL_PHONE) }) { Text("Allow calls") }
+                if (favs.isNotEmpty() && !canCall) OutlinedButton(shape = Corner, onClick = { askCall.launch(Manifest.permission.CALL_PHONE) }) { Text("Allow calls") }
             }
             var bg by remember { mutableStateOf(Actions.canOpenFromBackground(ctx)) }
             if (!bg) {
@@ -177,17 +178,17 @@ fun IButtonSettings() {
                     fontSize = 13.sp, color = accent,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
+                    Button(shape = Corner, onClick = {
                         ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${ctx.packageName}")))
                     }) { Text("Allow") }
-                    OutlinedButton(onClick = { bg = Actions.canOpenFromBackground(ctx) }) { Text("I have allowed it") }
+                    OutlinedButton(shape = Corner, onClick = { bg = Actions.canOpenFromBackground(ctx) }) { Text("I have allowed it") }
                 }
             }
             Text("Music app to start when nothing is playing", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             Choice("Last one that played (${Prefs.lastMusicApp(ctx).ifBlank { "none yet" }})", music.isBlank()) { music = ""; Prefs.setMusicApp(ctx, "") }
             apps.forEach { (pkg, label) -> Choice(label, music == pkg) { music = pkg; Prefs.setMusicApp(ctx, pkg) } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { RideService.instance?.onIButtonLong(simulated = true) }) { Text("Try it (as a long press)") }
+                Button(shape = Corner, onClick = { RideService.instance?.onIButtonLong(simulated = true) }) { Text("Try it (as a long press)") }
             }
             val marks = Prefs.marks(ctx)
             if (marks.isNotEmpty()) Text("Marked: " + marks.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = muted)
@@ -213,17 +214,17 @@ fun PlacesCard() {
                         Text("${i + 1}. ${pl.name}", fontSize = 14.sp)
                         Text(pl.value, fontSize = 12.sp, color = muted)
                     }
-                    if (i > 0) OutlinedButton(onClick = {
+                    if (i > 0) OutlinedButton(shape = Corner, onClick = {
                         places = listOf(pl) + (places - pl); Prefs.setPlaces(ctx, places)
                     }) { Text("First") }
                     Spacer(Modifier.padding(2.dp))
-                    OutlinedButton(onClick = { places = places - pl; Prefs.setPlaces(ctx, places) }) { Text("Remove") }
+                    OutlinedButton(shape = Corner, onClick = { places = places - pl; Prefs.setPlaces(ctx, places) }) { Text("Remove") }
                 }
             }
             if (places.size < 5) {
                 androidx.compose.material3.OutlinedTextField(name, { name = it.take(20) }, label = { Text("Name (Home, Office …)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 androidx.compose.material3.OutlinedTextField(addr, { addr = it }, label = { Text("Address, place name or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Button(enabled = name.isNotBlank() && addr.isNotBlank(), onClick = {
+                Button(shape = Corner, enabled = name.isNotBlank() && addr.isNotBlank(), onClick = {
                     places = places + Prefs.Entry(name.trim(), addr.trim()); Prefs.setPlaces(ctx, places); name = ""; addr = ""
                 }) { Text("Add place") }
             }
@@ -262,7 +263,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Downloaded tests", fontWeight = FontWeight.Bold)
             Text("New tests arrive here without an app update. They run only when the bike is stopped.", fontSize = 13.sp)
-            OutlinedButton(onClick = { scope.launch { result = withContext(Dispatchers.IO) { Remote.refresh(ctx) } } }) { Text("Check for tests") }
+            OutlinedButton(shape = Corner, onClick = { scope.launch { result = withContext(Dispatchers.IO) { Remote.refresh(ctx) } } }) { Text("Check for tests") }
             Text("Last check: $result", fontSize = 12.sp, color = muted)
             val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
             @Suppress("UNUSED_EXPRESSION") runs   // re-read the marks after a test finishes
@@ -287,13 +288,13 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                     if (!isDone && r.help.isNotBlank()) Text(r.help, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!isDone) {
-                            Button(enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run (${r.steps.size})") }
-                            OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-                            OutlinedButton(onClick = { done = done + r.id; Prefs.setTestsDone(ctx, done) }) { Text("Done") }
+                            Button(shape = Corner, enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run (${r.steps.size})") }
+                            OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                            OutlinedButton(shape = Corner, onClick = { done = done + r.id; Prefs.setTestsDone(ctx, done) }) { Text("Done") }
                         } else {
-                            OutlinedButton(onClick = { done = done - r.id; Prefs.setTestsDone(ctx, done) }) { Text("Back to list") }
+                            OutlinedButton(shape = Corner, onClick = { done = done - r.id; Prefs.setTestsDone(ctx, done) }) { Text("Back to list") }
                         }
-                        OutlinedButton(onClick = { deleted = deleted + r.id; Prefs.setTestsDeleted(ctx, deleted) }) { Text("Delete") }
+                        OutlinedButton(shape = Corner, onClick = { deleted = deleted + r.id; Prefs.setTestsDeleted(ctx, deleted) }) { Text("Delete") }
                     }
                 }
             }
@@ -301,10 +302,10 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             open.sortedBy { if (Prefs.recipeRan(ctx, it.id) == 0L) 0 else 1 }.forEach { TestRow(it, false) }
             if (open.isEmpty()) Text("No open tests.", fontSize = 13.sp, color = muted)
             if (finished.isNotEmpty()) {
-                OutlinedButton(onClick = { showDone = !showDone }) { Text((if (showDone) "▾ " else "▸ ") + "Done (${finished.size})") }
+                OutlinedButton(shape = Corner, onClick = { showDone = !showDone }) { Text((if (showDone) "▾ " else "▸ ") + "Done (${finished.size})") }
                 if (showDone) finished.forEach { TestRow(it, true) }
             }
-            if (deleted.isNotEmpty()) OutlinedButton(onClick = { deleted = emptySet(); Prefs.setTestsDeleted(ctx, deleted) }) {
+            if (deleted.isNotEmpty()) OutlinedButton(shape = Corner, onClick = { deleted = emptySet(); Prefs.setTestsDeleted(ctx, deleted) }) {
                 Text("Restore ${deleted.size} deleted")
             }
             if (note.isNotEmpty()) Text(note, color = RoninTheme.ext.bad)
@@ -316,15 +317,15 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             Text("Music and i-button test", fontWeight = FontWeight.Bold)
             Text("Play something in your music app first. Listen in the helmet.", fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { Actions.media(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Text("⏮") }
-                OutlinedButton(onClick = { Actions.playPause(ctx) }) { Text("⏯") }
-                OutlinedButton(onClick = { Actions.nextTrack(ctx) }) { Text("⏭") }
-                OutlinedButton(enabled = ready, onClick = { svc?.labShowSong() }) { Text("Show song") }
+                OutlinedButton(shape = Corner, onClick = { Actions.media(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Text("⏮") }
+                OutlinedButton(shape = Corner, onClick = { Actions.playPause(ctx) }) { Text("⏯") }
+                OutlinedButton(shape = Corner, onClick = { Actions.nextTrack(ctx) }) { Text("⏭") }
+                OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.labShowSong() }) { Text("Show song") }
             }
             Text("Now playing: ${track ?: "–"}", fontSize = 12.sp, color = muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { svc?.onIButtonLong(simulated = true) }) { Text("Simulate long press") }
-                OutlinedButton(onClick = { svc?.runAction(IAction.STATUS) }) { Text("Speak status") }
+                Button(shape = Corner, onClick = { svc?.onIButtonLong(simulated = true) }) { Text("Simulate long press") }
+                OutlinedButton(shape = Corner, onClick = { svc?.runAction(IAction.STATUS) }) { Text("Speak status") }
             }
         }
     }
@@ -338,8 +339,8 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                 fontSize = 13.sp,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = ready && !busy, onClick = { svc?.labCharTest() }) { Text("Start") }
-                OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                Button(shape = Corner, enabled = ready && !busy, onClick = { svc?.labCharTest() }) { Text("Start") }
+                OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
             }
         }
     }

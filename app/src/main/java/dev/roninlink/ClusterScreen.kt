@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.Corner
 import dev.roninlink.ui.theme.accent
 import dev.roninlink.ui.theme.muted
 import dev.roninlink.ui.theme.cardColors
@@ -84,7 +85,7 @@ fun ClusterTab() {
         val shown = preview?.let { it.mirror to it.telemetry } ?: (sent to t)
         Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) { drawCluster(tm, shown.second, shown.first, if (preview != null) preview!!.now else now) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!playing) Button(onClick = { playing = true }) { Text("Preview a route") } else OutlinedButton(onClick = { playing = false }) { Text("Stop preview") }
+            if (!playing) Button(shape = Corner, onClick = { playing = true }) { Text("Preview a route") } else OutlinedButton(shape = Corner, onClick = { playing = false }) { Text("Stop preview") }
         }
         preview?.let { Text(it.caption, fontSize = 13.sp, color = accent) }
         Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {

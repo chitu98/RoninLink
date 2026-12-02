@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.Corner
 import dev.roninlink.ui.theme.RoninTheme
 import dev.roninlink.ui.theme.accent
 import dev.roninlink.ui.theme.muted
@@ -147,7 +148,7 @@ private fun RoninApp() {
         onDismissRequest = { showNotes = false; Prefs.setNotesSeen(ctx, notes.version) },
         title = { Text("What's new in ${notes.version}") },
         text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { notes.items.forEach { Text("• $it", fontSize = 14.sp) } } },
-        confirmButton = { Button(onClick = { showNotes = false; Prefs.setNotesSeen(ctx, notes.version) }) { Text("OK") } },
+        confirmButton = { Button(shape = Corner, onClick = { showNotes = false; Prefs.setNotesSeen(ctx, notes.version) }) { Text("OK") } },
     )
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabRow(selectedTabIndex = pager.currentPage) {
@@ -200,13 +201,13 @@ private fun RideTab() {
             Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Setup", fontWeight = FontWeight.Bold)
-                    if (!perms) Button(onClick = { launcher.launch(neededPermissions()) }) { Text("Allow Bluetooth and notifications") }
+                    if (!perms) Button(shape = Corner, onClick = { launcher.launch(neededPermissions()) }) { Text("Allow Bluetooth and notifications") }
                     if (!notifAccess) {
                         Text("Notification access lets the app read Google Maps turns and incoming callers.", fontSize = 13.sp)
-                        Button(onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
+                        Button(shape = Corner, onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
                             Text("Open notification access")
                         }
-                        OutlinedButton(onClick = { notifAccess = hasNotificationAccess(ctx) }) { Text("I have allowed it") }
+                        OutlinedButton(shape = Corner, onClick = { notifAccess = hasNotificationAccess(ctx) }) { Text("I have allowed it") }
                     }
                 }
             }
@@ -235,10 +236,10 @@ private fun RideTab() {
                 }
                 Text("● $statusText", color = statusColor, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = perms, onClick = { RideService.start(ctx, RideService.ACTION_SCAN) }) { Text("Scan") }
+                    Button(shape = Corner, enabled = perms, onClick = { RideService.start(ctx, RideService.ACTION_SCAN) }) { Text("Scan") }
                     if (savedAddr != null) {
-                        Button(enabled = perms, onClick = { RideService.start(ctx, RideService.ACTION_CONNECT, savedAddr) }) { Text("Connect") }
-                        OutlinedButton(onClick = { RideService.start(ctx, RideService.ACTION_DISCONNECT) }) { Text("Stop") }
+                        Button(shape = Corner, enabled = perms, onClick = { RideService.start(ctx, RideService.ACTION_CONNECT, savedAddr) }) { Text("Connect") }
+                        OutlinedButton(shape = Corner, onClick = { RideService.start(ctx, RideService.ACTION_DISCONNECT) }) { Text("Stop") }
                     }
                 }
                 if (found.isNotEmpty()) {
@@ -265,7 +266,7 @@ private fun RideTab() {
         if (places.isEmpty()) Text("Save places (Home, Office …) below to get \"Ride to\" buttons.", fontSize = 13.sp, color = muted)
         places.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { pl -> Button(modifier = Modifier.weight(1f), onClick = { Actions.navigateTo(ctx, pl) }) { Text("Ride to ${pl.name}") } }
+                row.forEach { pl -> Button(shape = Corner, modifier = Modifier.weight(1f), onClick = { Actions.navigateTo(ctx, pl) }) { Text("Ride to ${pl.name}") } }
             }
         }
 
@@ -311,7 +312,7 @@ private fun RideTab() {
                             Text("24-hour clock on cluster")
                         }
                         FeatureSwitches()
-                        if (savedAddr != null) OutlinedButton(onClick = {
+                        if (savedAddr != null) OutlinedButton(shape = Corner, onClick = {
                             RideService.start(ctx, RideService.ACTION_DISCONNECT)
                             Prefs.forgetBike(ctx); savedName = null; savedAddr = null
                         }) { Text("Forget this bike") }
@@ -350,7 +351,7 @@ private fun FeatureSwitches() {
     }
     Toggle("Song title on cluster", "10 s when the track changes (not near a turn)", song) { song = it; Prefs.setSongOnCluster(ctx, it) }
     Toggle("Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", spoken) { spoken = it; Prefs.setSpokenAlerts(ctx, it) }
-    if (spoken) OutlinedButton(onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
+    if (spoken) OutlinedButton(shape = Corner, onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
     Toggle("Auto-reply to missed calls while riding", "Sends an SMS once per caller per 30 min", reply) { on ->
         if (on && !AutoReply.hasPermissions(ctx)) askSms.launch(AutoReply.PERMISSIONS)
         else { reply = on; Prefs.setAutoReply(ctx, on) }
@@ -464,8 +465,8 @@ private fun FuelCard(bikeOdo: Double?) {
             )
             Fuel.periods(refuels).lastOrNull()?.let { Text("Last tank to tank: %.1f km/l (%.0f km)".format(it.kmPerL, it.km), fontSize = 12.sp, color = muted) }
             if (!editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = odo != null, onClick = { editing = true }) { Text("Refuel") }
-                if (refuels.isNotEmpty()) OutlinedButton(onClick = { Refuels.undoLast(ctx); version++ }) { Text("Undo last") }
+                Button(shape = Corner, enabled = odo != null, onClick = { editing = true }) { Text("Refuel") }
+                if (refuels.isNotEmpty()) OutlinedButton(shape = Corner, onClick = { Refuels.undoLast(ctx); version++ }) { Text("Undo last") }
             } else RefuelForm(odo, onDone = { editing = false; version++ })
             if (odo == null) Text("Connect the bike once to record a fill-up (it needs the odometer).", fontSize = 12.sp, color = muted)
             else if (bikeOdo == null) Text("Bike not connected: uses the last odometer reading, %.0f km.".format(odo), fontSize = 12.sp, color = muted)
@@ -481,12 +482,12 @@ private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
     var type by remember { mutableStateOf(Prefs.fuelType(ctx)) }
     var price by remember { mutableStateOf(Prefs.petrolPrice(ctx).toString()) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (full) Button(onClick = {}) { Text("Filled to full") } else OutlinedButton(onClick = { full = true }) { Text("Filled to full") }
-        if (!full) Button(onClick = {}) { Text("Added some") } else OutlinedButton(onClick = { full = false }) { Text("Added some") }
+        if (full) Button(shape = Corner, onClick = {}) { Text("Filled to full") } else OutlinedButton(shape = Corner, onClick = { full = true }) { Text("Filled to full") }
+        if (!full) Button(shape = Corner, onClick = {}) { Text("Added some") } else OutlinedButton(shape = Corner, onClick = { full = false }) { Text("Added some") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("Petrol", "Power", "E20").forEach { t ->
-            if (type.equals(t, true)) Button(onClick = {}) { Text(t) } else OutlinedButton(onClick = { type = t }) { Text(t) }
+            if (type.equals(t, true)) Button(shape = Corner, onClick = {}) { Text(t) } else OutlinedButton(shape = Corner, onClick = { type = t }) { Text(t) }
         }
     }
     OutlinedTextField(type, { type = it.take(16) }, label = { Text("Fuel type") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -504,13 +505,13 @@ private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
     }
     val l = litres.toDoubleOrNull()?.takeIf { it in 0.1..20.0 }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = odo != null && type.isNotBlank() && (full || l != null), onClick = {
+        Button(shape = Corner, enabled = odo != null && type.isNotBlank() && (full || l != null), onClick = {
             val p = price.toDoubleOrNull()?.takeIf { it > 0 }
             Refuels.add(ctx, Fuel.Refuel(System.currentTimeMillis(), odo!!, full, l, type.trim(), p))
             Prefs.setFuelType(ctx, type.trim()); p?.let { Prefs.setPetrolPrice(ctx, it) }
             onDone()
         }) { Text("Save") }
-        OutlinedButton(onClick = onDone) { Text("Cancel") }
+        OutlinedButton(shape = Corner, onClick = onDone) { Text("Cancel") }
     }
 }
 
@@ -533,7 +534,7 @@ private fun ChainCard(odo: Double?) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(enabled = odo != null, onClick = {
+                Button(shape = Corner, enabled = odo != null, onClick = {
                     odo?.let { Prefs.chainCleaned(ctx, it); done = it; RideHub.log("CHAIN cleaned at %.1f km".format(it)) }
                 }) { Text("Cleaned it now") }
                 OutlinedTextField(
@@ -575,9 +576,9 @@ private fun UpdateCard() {
                     Text("Installed: ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = muted)
                     if (!Updater.canInstall(ctx)) {
                         Text("Allow RoninLink to install updates (one time), then come back.", fontSize = 13.sp)
-                        OutlinedButton(onClick = { ctx.startActivity(Updater.installPermissionIntent(ctx)) }) { Text("Allow installs") }
+                        OutlinedButton(shape = Corner, onClick = { ctx.startActivity(Updater.installPermissionIntent(ctx)) }) { Text("Allow installs") }
                     }
-                    Button(onClick = {
+                    Button(shape = Corner, onClick = {
                         scope.launch { withContext(Dispatchers.IO) { Updater.downloadAndInstall(ctx, s.update) } }
                     }) { Text("Download and install") }
                 }
@@ -585,7 +586,7 @@ private fun UpdateCard() {
                 is Updater.State.Installing -> Text("Confirm the install on the Android screen.")
                 is Updater.State.Failed -> {
                     Text(s.reason, fontSize = 13.sp, color = RoninTheme.ext.bad)
-                    OutlinedButton(onClick = { scope.launch { withContext(Dispatchers.IO) { Updater.check() } } }) { Text("Try again") }
+                    OutlinedButton(shape = Corner, onClick = { scope.launch { withContext(Dispatchers.IO) { Updater.check() } } }) { Text("Try again") }
                 }
                 else -> {}
             }
@@ -661,8 +662,8 @@ private fun PlayTab() {
                 }
                 Text("Best: $best", fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = ready && !running, onClick = { svc?.startRevMatch() }) { Text(if (rev == null) "Start" else "Play again") }
-                    OutlinedButton(enabled = running, onClick = { svc?.stopRevMatch() }) { Text("Stop") }
+                    Button(shape = Corner, enabled = ready && !running, onClick = { svc?.startRevMatch() }) { Text(if (rev == null) "Start" else "Play again") }
+                    OutlinedButton(shape = Corner, enabled = running, onClick = { svc?.stopRevMatch() }) { Text("Stop") }
                 }
                 if (!ready) Text("Connect to the bike first.", fontSize = 12.sp, color = muted)
             }
@@ -801,7 +802,7 @@ private fun LabTab() {
                 labNote, { labNote = it }, label = { Text("Note: what the cluster shows") }, singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            Button(enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
+            Button(shape = Corner, enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
         }
         Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -838,14 +839,14 @@ private fun LabTab() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Clock and text", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = ready, onClick = { svc?.sendStatus(true) }) { Text("Time 24 h") }
-                    Button(enabled = ready, onClick = { svc?.sendStatus(false) }) { Text("Time 12 h") }
+                    Button(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(true) }) { Text("Time 24 h") }
+                    Button(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(false) }) { Text("Time 12 h") }
                 }
                 OutlinedTextField(msg, { msg = it.take(40) }, label = { Text("Text (caller scrolls if long)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
-                    OutlinedButton(enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
-                    OutlinedButton(enabled = ready, onClick = { svc?.flashText(msg, seconds = 15) }) { Text("Message") }
+                    OutlinedButton(shape = Corner, enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
+                    OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
+                    OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.flashText(msg, seconds = 15) }) { Text("Message") }
                 }
             }
         }
@@ -859,11 +860,11 @@ private fun LabTab() {
                     Field(bat, { bat = it }, "Battery 0–15", Modifier.weight(1f), number = true)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = ready, onClick = {
+                    Button(shape = Corner, enabled = ready, onClick = {
                         val a = sig.toIntOrNull(); val b = bat.toIntOrNull()
                         if (a == null || b == null) note = "Check the numbers" else { note = ""; svc?.setIcons(a, b) }
                     }) { Text("Send icons") }
-                    OutlinedButton(enabled = ready, onClick = { svc?.setIcons(null, null) }) { Text("Phone values") }
+                    OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.setIcons(null, null) }) { Text("Phone values") }
                 }
                 Text("Now: ${icons?.let { "signal ${it.first}, battery ${it.second}" } ?: "phone values"}", fontSize = 12.sp, color = muted)
             }
@@ -879,11 +880,11 @@ private fun LabTab() {
                 }
                 OutlinedTextField(navText, { navText = it.take(16) }, label = { Text("Text line") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = ready, onClick = {
+                    Button(shape = Corner, enabled = ready, onClick = {
                         val c = hex(code); val d = dist.toIntOrNull(); val s = stage.toIntOrNull()
                         if (c == null || d == null || s == null) note = "Check the numbers" else { note = ""; svc?.labNav(c, d, s, navText, 10) }
                     }) { Text("Hold 10 s") }
-                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                    OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
                 }
                 Text("Stage: 1 turn ahead · 3 left close · 4 right close · 5 straight · 8 arrived", fontSize = 12.sp, color = muted)
             }
@@ -900,11 +901,11 @@ private fun LabTab() {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Field(shortDist, { shortDist = it }, "Metres", Modifier.weight(1f), number = true)
-                    Button(enabled = ready && !busy, onClick = {
+                    Button(shape = Corner, enabled = ready && !busy, onClick = {
                         val d = shortDist.trim().toIntOrNull()
                         if (d == null || d !in 1..999) note = "Metres: 1 to 999" else { note = ""; svc?.labDistanceVariants(d) }
                     }) { Text("Start A–Q") }
-                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                    OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
                 }
             }
         }
@@ -919,7 +920,7 @@ private fun LabTab() {
                     Field(secs, { secs = it }, "Sec each", Modifier.weight(1f), number = true)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = ready && !busy, onClick = {
+                    Button(shape = Corner, enabled = ready && !busy, onClick = {
                         val a = hex(from); val b = hex(to); val s = seconds(secs)
                         note = when {
                             a == null -> "From: type a hex code like 1A"
@@ -929,7 +930,7 @@ private fun LabTab() {
                             else -> { svc?.labSweep(a, b, s); "" }
                         }
                     }) { Text("Start sweep") }
-                    OutlinedButton(enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                    OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
                 }
             }
         }
@@ -963,11 +964,11 @@ private fun LabTab() {
                     OutlinedTextField(raw, { raw = it }, label = { Text("20 bytes hex, plain") }, modifier = Modifier.fillMaxWidth(),
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(enabled = ready, onClick = {
+                        OutlinedButton(shape = Corner, enabled = ready, onClick = {
                             val b = Frame.parseHex(raw)
                             if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.send(b, needsChecksum = true) }
                         }) { Text("Checksum + options") }
-                        OutlinedButton(enabled = ready, onClick = {
+                        OutlinedButton(shape = Corner, enabled = ready, onClick = {
                             val b = Frame.parseHex(raw)
                             if (b == null || b.size != Frame.SIZE) note = "Need exactly 20 bytes" else { note = ""; svc?.sendRaw(b) }
                         }) { Text("Send as-is") }
@@ -998,7 +999,7 @@ private fun WhatsNewCard() {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("What's new · ${notes.first().version}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show") }
+                OutlinedButton(shape = Corner, onClick = { open = !open }) { Text(if (open) "Hide" else "Show") }
             }
             if (open) notes.take(3).forEach { n ->
                 Text(n.version, fontSize = 13.sp, color = accent)
@@ -1022,7 +1023,7 @@ private fun LogTab() {
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !exporting, onClick = {
+            Button(shape = Corner, enabled = !exporting, onClick = {
                 exporting = true
                 scope.launch {
                     val zip = withContext(Dispatchers.IO) { runCatching { Diagnostics.exportBundle(ctx) }.getOrNull() }
@@ -1030,8 +1031,8 @@ private fun LogTab() {
                     if (zip != null) shareFile(ctx, zip)
                 }
             }) { Text(if (exporting) "Collecting…" else "Export diagnostics") }
-            OutlinedButton(onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
-            OutlinedButton(onClick = { RideHub.clearLogs() }) { Text("Clear") }
+            OutlinedButton(shape = Corner, onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
+            OutlinedButton(shape = Corner, onClick = { RideHub.clearLogs() }) { Text("Clear") }
         }
         Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
         WhatsNewCard()
@@ -1045,7 +1046,7 @@ private fun LogTab() {
                 note, { note = it }, label = { Text("What did the cluster show?") }, singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            Button(enabled = note.isNotBlank(), onClick = { RideHub.note(note); note = "" }) { Text("Note") }
+            Button(shape = Corner, enabled = note.isNotBlank(), onClick = { RideHub.note(note); note = "" }) { Text("Note") }
         }
         if (showReport) {
             val report = remember(lines.size) { Diagnostics.report(ctx) }
@@ -1090,7 +1091,7 @@ private fun LiveShareCard() {
                         fontSize = 12.sp, color = muted,
                     )
                 }
-                OutlinedButton(onClick = { open = !open }) { Text(if (open) "Done" else "Setup") }
+                OutlinedButton(shape = Corner, onClick = { open = !open }) { Text(if (open) "Done" else "Setup") }
             }
             // last attempt, result, countdown
             if (st.lastAttempt != null) {
@@ -1109,7 +1110,7 @@ private fun LiveShareCard() {
                     fontSize = 12.sp, color = muted,
                 )
             }
-            OutlinedButton(enabled = token.isNotBlank(), onClick = { LiveShare.uploadNow(ctx) }) {
+            OutlinedButton(shape = Corner, enabled = token.isNotBlank(), onClick = { LiveShare.uploadNow(ctx) }) {
                 Text(if (st.on) "Upload now" else "Upload today's log now")
             }
             if (open) {
@@ -1124,7 +1125,7 @@ private fun LiveShareCard() {
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(enabled = token.isNotBlank(), onClick = {
+                    OutlinedButton(shape = Corner, enabled = token.isNotBlank(), onClick = {
                         testResult = "Testing…"
                         scope.launch { testResult = withContext(Dispatchers.IO) { LiveShare.test(ctx) } }
                     }) { Text("Test upload") }
