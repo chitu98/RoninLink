@@ -34,7 +34,7 @@ object Fuel {
         val pts = listOf(0 to 2.3, 1 to 3.2, 4 to 6.1, 9 to 11.5)
         val b = bars.coerceIn(0, 9)
         val (a, z) = pts.zipWithNext().first { b <= it.second.first }
-        return a.second + (z.second - a.second) * (b - a.first) / (z.first - a.first)
+        return a.second + (z.second - a.second) * (b - a.first).toDouble() / (z.first - a.first)
     }
 
     /**

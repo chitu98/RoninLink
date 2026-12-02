@@ -41,7 +41,7 @@ class FuelTest {
         assertEquals(3.2, Fuel.litresFromBars(1), 1e-6)
         assertEquals(6.1, Fuel.litresFromBars(4), 1e-6)
         assertEquals(11.5, Fuel.litresFromBars(9), 1e-6)
-        assertEquals(4.1, Fuel.litresFromBars(2), 0.05)
+        assertEquals(4.167, Fuel.litresFromBars(2), 0.01)
     }
 
     @Test fun calibrationLearnsFromFills() {
