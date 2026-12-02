@@ -147,4 +147,21 @@ class GuidanceTest {
         assertEquals("123 Main St", arriveName("at 123 Main St, Springfield"))
         assertEquals("Indiranagar", arriveName("#12, Indiranagar"))
     }
+
+    @Test fun flyoverStaysOnTheLine() {
+        val hint = "towards Sample Nagar / ಕನ್ನಡ / 100 Feet Rd / Sample Flyover"
+        fun f(t: String) = MapsParser.parse(t, null, "Arrive 8:48 pm", now, null, streetHint = hint)!!
+        val far = f("1.2 km · Keep left to take the flyover")
+        assertEquals("FLYOVER", far.structure)
+        assertEquals("Sample Nagar / 100 Feet Rd / Sample Flyover", far.street)   // other script dropped, no "/ /"
+        assertNull(structureLine(far, 400))
+        val near = f("90 m · Keep left to take the flyover")
+        assertEquals("< FLYOVER", structureLine(near, 400))
+        assertEquals(Guidance.Line("< FLYOVER", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, "Old Rd", near, 30, RemoteConfig(), 1500))
+        assertEquals(Guidance.Line("< FLYOVER", false), Guidance.line(Guidance.Mode.CURRENT_THEN_NEXT, "Old Rd", near, 30, RemoteConfig(), 0))
+        assertEquals("SVC ROAD", MapsParser.structure("Keep right to take the service road"))
+        assertEquals("UNDERPASS", MapsParser.structure("Continue straight to stay on the underpass"))
+        assertNull(MapsParser.structure("Turn left onto Sample Flyover Rd"))
+        assertNull(MapsParser.structure("Turn right onto 100 Feet Rd"))
+    }
 }

@@ -58,6 +58,8 @@ object Guidance {
      */
     fun line(mode: Mode, current: String?, n: NavState, speedKmh: Int?, cfg: RemoteConfig = RemoteConfig(), nowMs: Long = 0): Line? {
         val next = nextName(n)
+        // flyover / underpass / service road: the word stays on the line near the fork, no arrows, no flashing
+        structureLine(n, maxOf(cfg.switchDistanceM, cfg.textArrowBelowM))?.let { return Line(it, false) }
         turnArrows(n, cfg.textArrowBelowM)?.let { a ->
             // near the turn: arrows, flashing with the street name so you know which street it is (rider 2 Dec 2026)
             val streetTurn = n.street.isNotBlank() && cfg.arrowFlashMs > 0 && (nowMs / cfg.arrowFlashMs) % 2 == 1L
@@ -73,6 +75,14 @@ object Guidance {
         val hold = showNext && (d == null || d <= cfg.holdBelowM)
         return if (hold || text.length <= StreetText.WIDTH) Line(StreetText.short(text), false) else Line(text, true)
     }
+}
+
+/** "< FLYOVER" / "FLYOVER >" / "FLYOVER" from [withinM] metres (or when Maps shows no distance) until the step ends. */
+fun structureLine(n: NavState, withinM: Int): String? {
+    val word = n.structure ?: return null
+    val d = n.distanceM
+    if (d != null && d > withinM) return null
+    return when (n.maneuver.side) { Side.LEFT -> "< $word"; Side.RIGHT -> "$word >"; else -> word }
 }
 
 /**

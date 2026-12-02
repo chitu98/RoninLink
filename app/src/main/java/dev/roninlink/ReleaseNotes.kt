@@ -19,6 +19,8 @@ object ReleaseNotes {
             "Turn arrows spread over the whole distance you set: 5 arrows at the start, 1 at the turn.",
             "Log tab → Upload now sends the whole day (in parts), not only the last 200 KB, so earlier rides that day are included.",
             "Verbose logging switches on by itself while navigating (every Maps field in the log) and back off 2 min after navigation ends.",
+            "Flyover, underpass and service road: from 400 m the text line holds \"< FLYOVER\" (or \"FLYOVER >\") until the fork, with no arrows or street names in between, so the flyover is not missed.",
+            "Street names in Kannada or other scripts are dropped cleanly (no more \"/ /\" on the line).",
         )),
         Notes("0.15.0", listOf(
             "Cluster tab redrawn as a replica of your cluster: bike speed, rpm, gear, odometer/DTE, fuel bars, plus exactly what RoninLink sent (arrow, distance as the cluster draws it, ETA with AM/PM, text line, phone icons).",

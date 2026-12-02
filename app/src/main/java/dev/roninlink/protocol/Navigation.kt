@@ -75,6 +75,8 @@ data class NavState(
     val raw: String,
     /** Metres left to the destination (Android 16 progress fields), null = unknown. */
     val remainingM: Int? = null,
+    /** FLYOVER / UNDERPASS / SVC ROAD / ELEVATED / TUNNEL when the instruction is about taking one, else null. */
+    val structure: String? = null,
 ) {
     /** Stage byte: 1 turn ahead, 3 left turn close, 4 right turn close, 5 straight, 8 arrived. */
     fun stage(closeM: Int = 60): Int {
@@ -167,11 +169,26 @@ object MapsParser {
             maneuver == Maneuver.ARRIVE -> arriveName(parts.getOrNull(1).orEmpty())   // "at Home"
             else -> streetHint?.let { cleanHint(it) }?.takeIf { it.isNotBlank() } ?: street(joined)
         }
-        return NavState(maneuver, distanceM, eta(sub, now), street, parts.joinToString(" | "), remainingM)
+        return NavState(maneuver, distanceM, eta(sub, now), street, parts.joinToString(" | "), remainingM, structure(joined))
     }
 
     /** "towards Brigade Cross Rd" -> "Brigade Cross Rd". */
+    /** Maps' street field without "towards", and without parts in other scripts ("A / ಕನ್ನಡ / B" -> "A / B"). */
     private fun cleanHint(s: String) = clean(s).replace(Regex("""^(towards?|onto|on)\s+""", RegexOption.IGNORE_CASE), "")
+        .split('/').map { it.trim() }.filter { part -> part.any { it in 'A'..'Z' || it in 'a'..'z' } }.joinToString(" / ")
+
+    private val structureRe = Regex(
+        """\b(?:take|stay on|onto|use|continue on|enter)\s+(?:the\s+)?(?:[\w.]+\s+){0,3}?(flyover|underpass|service road|elevated|tunnel)\b(?!\s+(?:rd|road)\b)""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * Rider 2 Dec 2026: "Keep left to take the flyover" showed only the towards-name (KORAMANGALA) and the arrows, so
+     * the flyover could be missed. The instruction (not the street field, which lists names like "X Flyover") decides.
+     */
+    fun structure(instruction: String): String? = structureRe.find(clean(instruction))?.groupValues?.get(1)?.lowercase()?.let {
+        when (it) { "service road" -> "SVC ROAD"; else -> it.uppercase() }
+    }
 
     /**
      * The road a step leads onto, from the instruction. Landmarks in brackets go first, then the LAST "onto",
