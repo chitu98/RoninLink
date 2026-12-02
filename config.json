@@ -6,7 +6,7 @@
  "scrollStepMs": 700,
  "scrollPauseMs": 2000,
  "textRefreshMs": 3000,
- "shortDistanceMode": "clamp100",
+ "shortDistanceMode": "tens",
  "hintWindowM": 400,
  "iconManeuvers": {},
  "codeOverrides": {
