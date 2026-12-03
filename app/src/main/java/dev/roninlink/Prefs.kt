@@ -5,6 +5,9 @@ import dev.roninlink.protocol.ClusterSlots
 
 object Prefs {
     private fun p(c: Context) = c.getSharedPreferences("ronin", Context.MODE_PRIVATE)
+    /** Generic on/off value for [SettingsRegistry] options (same storage as the named getters). */
+    fun bool(c: Context, key: String, default: Boolean) = p(c).getBoolean(key, default)
+    fun setBool(c: Context, key: String, v: Boolean) = p(c).edit().putBoolean(key, v).apply()
 
     fun address(c: Context): String? = p(c).getString("address", null)
     fun bikeName(c: Context): String? = p(c).getString("bikeName", null)

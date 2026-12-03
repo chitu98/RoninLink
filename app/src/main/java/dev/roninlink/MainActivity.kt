@@ -138,7 +138,8 @@ private fun hasNotificationAccess(c: Context) =
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 private fun RoninApp() {
-    val tabs = listOf("Ride", "Cluster", "Play", "Lab", "Log")
+    // 0.18: four tabs; live riding on Ride, everything to change in Settings (rider 3 Dec 2026: "too cluttered")
+    val tabs = listOf("Ride", "Bike", "Settings", "Tools")
     val pager = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
@@ -161,10 +162,9 @@ private fun RoninApp() {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
             when (page) {
                 0 -> RideTab()
-                1 -> ClusterTab()
-                2 -> PlayTab()
-                3 -> LabTab()
-                else -> LogTab()
+                1 -> BikeTab()
+                2 -> SettingsTab()
+                else -> ToolsTab()
             }
         }
     }
@@ -172,7 +172,36 @@ private fun RoninApp() {
 
 // ---------------------------------------------------------------- Ride
 
-private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "icons", "coach", "bike", "chain", "settings", "places", "nav", "ibutton")
+private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "coach")
+
+/** Bike tab: the bike's data and chain, or the cluster view with the test bench (one page at a time). */
+@Composable
+private fun BikeTab() {
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Bike data") }
+    val t by RideHub.telemetry.collectAsState()
+    Column(Modifier.fillMaxSize()) {
+        SubTabs(listOf("Bike data", "Cluster"), page) { page = it }
+        if (page == "Cluster") ClusterTab()
+        else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TelemetryCard(t)
+            ChainCard(t.odometerKm)
+        }
+    }
+}
+
+/** Tools tab: Lab tests, games and logs (one page at a time). */
+@Composable
+private fun ToolsTab() {
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Log") }
+    Column(Modifier.fillMaxSize()) {
+        SubTabs(listOf("Lab", "Games", "Log"), page) { page = it }
+        when (page) {
+            "Lab" -> LabTab()
+            "Games" -> PlayTab()
+            else -> LogTab()
+        }
+    }
+}
 
 @Composable
 private fun RideTab() {
@@ -183,12 +212,9 @@ private fun RideTab() {
     val found by RideHub.found.collectAsState()
     var perms by remember { mutableStateOf(hasPermissions(ctx)) }
     var notifAccess by remember { mutableStateOf(hasNotificationAccess(ctx)) }
-    var savedName by remember { mutableStateOf(Prefs.bikeName(ctx)) }
-    var savedAddr by remember { mutableStateOf(Prefs.address(ctx)) }
-    var rider by remember { mutableStateOf(Prefs.riderName(ctx)) }
-    var home by remember { mutableStateOf(Prefs.home(ctx)) }
-    var petrol by remember { mutableStateOf(Prefs.petrolPrice(ctx).toString()) }
-    var use24 by remember { mutableStateOf(Prefs.use24h(ctx, DateFormat.is24HourFormat(ctx))) }
+    val prefsVersion by RideHub.prefsVersion.collectAsState()
+    var savedName by remember(prefsVersion) { mutableStateOf(Prefs.bikeName(ctx)) }
+    var savedAddr by remember(prefsVersion) { mutableStateOf(Prefs.address(ctx)) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         perms = hasPermissions(ctx)
@@ -264,7 +290,7 @@ private fun RideTab() {
         }
 
         val places = Prefs.places(ctx)
-        if (places.isEmpty()) Text("Save places (Home, Office …) below to get \"Ride to\" buttons.", fontSize = 13.sp, color = muted)
+        if (places.isEmpty()) Text("Save places (Home, Office …) in Settings → Navigation & places to get \"Ride to\" buttons.", fontSize = 13.sp, color = muted)
         places.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { pl -> Button(shape = Corner, modifier = Modifier.weight(1f), onClick = { Actions.navigateTo(ctx, pl) }) { Text("Ride to ${pl.name}") } }
@@ -291,48 +317,15 @@ private fun RideTab() {
                 "ride" -> { WarmUpLine(); ThisRideCard() }
                 "fuel" -> FuelCard(t.odometerKm)
                 "trips" -> TripsCard(t)
-                "icons" -> IconSettings()
                 "coach" -> CoachLive()
-                "bike" -> TelemetryCard(t)
-                "chain" -> ChainCard(t.odometerKm)
-                "settings" -> {
-                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Settings", fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
-                            label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = muted)
-                        OutlinedTextField(
-                            value = petrol, onValueChange = { v -> petrol = v.filter { it.isDigit() || it == '.' }.take(6); petrol.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it) } },
-                            label = { Text("Petrol price ₹/litre (for ride cost)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Switch(checked = use24, onCheckedChange = { use24 = it; Prefs.setUse24h(ctx, it) })
-                            Spacer(Modifier.padding(4.dp))
-                            Text("24-hour clock on cluster")
-                        }
-                        FeatureSwitches()
-                        if (savedAddr != null) OutlinedButton(shape = Corner, onClick = {
-                            RideService.start(ctx, RideService.ACTION_DISCONNECT)
-                            Prefs.forgetBike(ctx); savedName = null; savedAddr = null
-                        }) { Text("Forget this bike") }
-                    }
-                }
-                }
-                "places" -> PlacesCard()
-                "nav" -> NavigationSettings()
-                "ibutton" -> IButtonSettings()
             }
         }
-        Text("Tip: hold a card and drag it to move it.", fontSize = 12.sp, color = muted)
+        Text("Tip: hold a card and drag it to move it. Settings are in the Settings tab.", fontSize = 12.sp, color = muted)
     }
 }
 
 @Composable
-private fun FeatureSwitches() {
+internal fun FeatureSwitches() {
     val ctx = LocalContext.current
     var song by remember { mutableStateOf(Prefs.songOnCluster(ctx)) }
     var spoken by remember { mutableStateOf(Prefs.spokenAlerts(ctx)) }
@@ -606,7 +599,7 @@ private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
 }
 
 @Composable
-private fun ChainCard(odo: Double?) {
+internal fun ChainCard(odo: Double?) {
     val ctx = LocalContext.current
     var done by remember { mutableStateOf(Prefs.chainDoneAt(ctx)) }
     var interval by remember { mutableStateOf(Prefs.chainInterval(ctx).toString()) }
@@ -640,7 +633,7 @@ private fun ChainCard(odo: Double?) {
 }
 
 @Composable
-private fun UpdateCard() {
+internal fun UpdateCard() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val st by Updater.state.collectAsState()
@@ -685,7 +678,7 @@ private fun UpdateCard() {
 }
 
 @Composable
-private fun TelemetryCard(t: Telemetry) {
+internal fun TelemetryCard(t: Telemetry) {
     fun <T> v(x: T?, unit: String = "") = x?.let { "$it$unit" } ?: "–"
     val rows = listOf(
         "Speed" to v(t.speedKmh, " km/h"), "RPM" to v(t.rpm),
@@ -719,7 +712,7 @@ private fun TelemetryCard(t: Telemetry) {
 // ---------------------------------------------------------------- Play
 
 @Composable
-private fun PlayTab() {
+internal fun PlayTab() {
     val ctx = LocalContext.current
     val link by RideHub.link.collectAsState()
     val rev by RideHub.rev.collectAsState()
@@ -839,7 +832,7 @@ private fun RideBreakdownView(b: dev.roninlink.protocol.Breakdown) {
 // ---------------------------------------------------------------- Lab
 
 @Composable
-private fun LabTab() {
+internal fun LabTab() {
     val ctx = LocalContext.current
     val tx by RideHub.tx.collectAsState()
     val link by RideHub.link.collectAsState()
@@ -1100,7 +1093,7 @@ private fun WhatsNewCard() {
 }
 
 @Composable
-private fun LogTab() {
+internal fun LogTab() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val lines by RideHub.log.collectAsState()
