@@ -20,7 +20,37 @@ Reading: all of `5A 10/11/18/19` as in PROTOCOL.md. Writing (XOR 0xEB on bytes 2
 (right arrow, code `03`), clock `5B 4A`, rider name `5B 52`, caller `5B 43` (10 characters wide, app scrolls longer
 names), message line `5B 4C`.
 
-## HANDOVER (2 Dec 2026): start here in a new session
+## HANDOVER (3 Dec 2026): start here in a new session
+**Released: 0.16.0 (build 33)** on main (test bench in the Cluster tab: built-in + remote `scenarios.json`
+scenarios, replay of logged rides, route to any place via Geocoder + OSRM, ✓/✗ marks logged as `TEST …` lines,
+MODE-button counters). 0.15.1 (theme, backup/restore, menu order, timing settings, flyover fix, auto-verbose nav,
+diag-zip upload) is merged into it. Work branch `ccr-7db8dfe8-xdqvnz` = main. Build only when the rider says "go".
+Branches: `main` builds + releases, `plan/next-build` notes (no build), `remote` config/recipes/scenarios (no build).
+Keep replies short, avoid reading big files whole (grep).
+
+**Waiting for the rider:** test-bench results + MODE test via Log → "Upload diagnostics zip"
+(`live/diag-<time>/RoninLink-diag.zip` in `chitu98/RoninLink-logs`). Last live uploads (manual-20261202-2236xx)
+stop at part 11 / 20:33:36, so they hold no TEST lines.
+
+**Next build = section "Next build after 0.16.0" below** (upload retry, warm-up guide, rev test thresholds) plus:
+* **MODE button + i-menu ideas (offered 2 Dec, rider has NOT picked yet; ask).** Every MODE press toggles
+  Urban/Rain (5A11[17] 0x41/0x43, press = 5A10[11]=3), so only harmless uses: M1 double press = configurable
+  shortcut (mode ends unchanged); M2 single press while i-menu open = next item, app restores ride mode;
+  M3 parked press = cycle info line (DTE/fuel, trip, engine °C/warm-up, battery V, ETA); M4 Rain mode on = speak it,
+  earlier turn warnings, rain auto-reply text; M5 long hold (if it doesn't toggle) = back/cancel.
+  New menu items (current: STATUS ASSIST MUSIC NEXT SONG CALL NAV MARK; `IAction` in Prefs.kt, `topMenu()` in
+  RideService.kt): I1 NAV INFO (speak next turn/dist/ETA), I2 STOP NAV, I3 SHARE ETA (SMS + location to a
+  contact), I4 FUEL (nearest pump + range), I5 TRIP stats, I6 ENGINE temp/warm-up, I7 PREV SONG / VOL±, I8 DND
+  (auto-reply + block calls), I9 VOICE NOTE (15 s + time/location), I10 BRIGHTNESS day/night, I11 ANSWER/REJECT
+  while ringing. Context ordering: ringing → answer/reject; navigating → NAV INFO/SHARE ETA/FUEL/STOP NAV;
+  music → NEXT/PREV; else rider's order. Recommended: M1 M2 M3 + I1 I2 I3 I4 I11 + context ordering.
+  Parked-location was declined earlier by the rider: don't add it.
+
+**Privacy:** never put addresses, destinations, caller names or log road names into the public repo (a commit was
+blocked once for this; tests use made-up "Sample …" names). `GuidanceTest.kt` ~78–94 still has a real road name:
+replace before sharing widely.
+
+## Older handover (2 Dec 2026)
 Released: **0.15.0** (2 Dec). Branches: `main` (code, every push builds + releases), `plan/next-build` (this
 file with all findings below; push notes here, no build), `remote` (`config.json`, `recipes.json`: Lab tests and
 settings the app downloads; push there, no build). Rider works parked with Lab tests, writes notes in the app, uploads
