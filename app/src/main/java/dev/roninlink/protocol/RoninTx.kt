@@ -139,11 +139,22 @@ object RoninTx {
         return if (kept.any { it.isLetter() }) kept else ""
     }
 
+    /** Printable ASCII the cluster font cannot draw (shown as junk): replaced before sending. */
+    private val NO_GLYPH = setOf('_', '~', '{', '}', '[', ']', '@', '#', '$', '^', '`', '\\', '*', '"')
+
     /** Clean a string to what the cluster font can show. */
     fun ascii(s: String, max: Int): ByteArray {
         // the cluster shows basic Latin only: keep that, turn no-break spaces into spaces, drop the rest
-        val clean = s.mapNotNull { c -> if (c.code in 0x20..0x7E) c else if (c.code == 0xA0) ' ' else null }
-            .joinToString("").replace(Regex(" +"), " ").trim()
+        // symbols the font draws as junk ("| F.I.R. | Ep 406" showed gibberish, 3 Dec 2026): '|' -> '-', the rest -> space
+        val clean = s.mapNotNull { c ->
+            when {
+                c == '|' -> '-'
+                c in NO_GLYPH -> ' '
+                c.code in 0x20..0x7E -> c
+                c.code == 0xA0 -> ' '
+                else -> null
+            }
+        }.joinToString("").replace(Regex(" +"), " ").replace(Regex("^[- ]+|[- ]+$"), "").trim()
         return clean.take(max).toByteArray(Charsets.US_ASCII)
     }
 }

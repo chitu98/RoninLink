@@ -19,6 +19,8 @@ data class RemoteConfig(
     val menuPickGraceMs: Long = 2000,
     /** Wait up to this long for the bike to release the press (its "listening" screen) before the menu starts. */
     val menuReleaseWaitMs: Long = 8000,
+    /** The menu resends the item this often (fewer writes may mean fewer 3–6 s gaps in the bike's frames). */
+    val menuResendMs: Long = 1000,
     /** MODE gestures: a gesture ends after the button is quiet this long (double press window). */
     val modeIdleMs: Long = 1200,
     /** MODE held (5A10[11] = 3) this long = long hold (back). Only works if the bike keeps reporting the hold. */

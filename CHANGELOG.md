@@ -1,6 +1,15 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.19.0
+* Voice: Settings → Voice in the helmet: pick any English voice on your phone, speed and pitch, with Test voice.
+* Spoken menu: each i-menu item is read in the helmet as it shows ("Home… Work… Share arrival time…"), submenus too; switch it off in Settings → Voice & features.
+* Press cues you can hear: "ok" when the bike registers a press, "ready" when it accepts the next one, "back" for a MODE hold (or a longer beep instead).
+* Safer calls: "Calling Moon" is spoken and shown for 2 s before dialling; a MODE press in that time cancels. A press just after the menu item changed now picks the item before only within a third of the item time (was 2 s).
+* Faster connect: direct connect tries first (seconds), Android's slow background connect only after 10 failed tries (the bike showed RETRY for 5 minutes on 3 Dec).
+* Clean text: symbols the cluster cannot draw (| _ [ ] …) are replaced, no more gibberish in song titles.
+* Lab → Bike finder: find which bytes the brakes, clutch, indicators, horn, side stand … move, and where a number the cluster shows (avg speed, engine hours …) lives.
+
 ## 0.18.0
 * New layout with four tabs: Ride (only what you need while riding), Bike (bike data, chain, cluster view and test bench), Settings (everything to change, in groups, with search), Tools (Lab, games, logs).
 * One rule for the cluster text line: the menu is never covered by songs or info, only alerts get through near a turn, and while a call shows only alerts and the menu use the line.

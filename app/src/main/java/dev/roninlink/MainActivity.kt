@@ -916,6 +916,7 @@ internal fun LabTab() {
                 watchLines.takeLast(12).asReversed().forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
             }
         }
+        BikeFinderCard(ready)
         LabExtras(ready, busy)
 
         Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {

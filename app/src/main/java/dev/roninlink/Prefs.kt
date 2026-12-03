@@ -201,6 +201,19 @@ object Prefs {
     fun icon(c: Context, key: String): Int? = p(c).getInt("icon_$key", -1).takeIf { it >= 0 }
     fun setIcon(c: Context, key: String, code: Int?) = p(c).edit().apply { if (code == null) remove("icon_$key") else putInt("icon_$key", code) }.apply()
 
+    /** Voice in the helmet (0.19): TTS voice id ("" = phone default), speed and pitch (1.0 = normal). */
+    fun voiceName(c: Context): String = p(c).getString("voiceName", "") ?: ""
+    fun setVoiceName(c: Context, v: String) = p(c).edit().putString("voiceName", v).apply()
+    fun voiceRate(c: Context) = p(c).getFloat("voiceRate", 1.0f)
+    fun setVoiceRate(c: Context, v: Float) = p(c).edit().putFloat("voiceRate", v).apply()
+    fun voicePitch(c: Context) = p(c).getFloat("voicePitch", 1.0f)
+    fun setVoicePitch(c: Context, v: Float) = p(c).edit().putFloat("voicePitch", v).apply()
+    /** Read the i-menu aloud in the helmet. */
+    fun spokenMenu(c: Context) = p(c).getBoolean("spokenMenu", true)
+    /** How press cues sound: "voice" (ok / ready), "beep", or off via [buttonCues]. */
+    fun cueStyle(c: Context): String = p(c).getString("cueStyle", "voice") ?: "voice"
+    fun setCueStyle(c: Context, v: String) = p(c).edit().putString("cueStyle", v).apply()
+
     /** Warm-up guide on the cluster text line after each cold start. */
     fun warmUpGuide(c: Context) = p(c).getBoolean("warmUpGuide", true)
     fun setWarmUpGuide(c: Context, v: Boolean) = p(c).edit().putBoolean("warmUpGuide", v).apply()

@@ -91,6 +91,10 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     override val context: Context get() = this
     override fun say(text: String) = speaker.say(text)
 
+    /** Settings: voices on this phone, apply a change, and a sample in the helmet. */
+    fun voices(): List<Pair<String, String>> = speaker.voices()
+    fun applyVoice(sample: Boolean) { speaker.applyPrefs(); if (sample) speaker.sayNow("This is how RoninLink sounds. Next turn: left in 200 metres.") }
+
     /** An alert: spoken in the helmet (if on), shown on the cluster and logged. */
     fun alert(spoken: String, cluster: String, log: String) {
         RideHub.log(log)
@@ -716,7 +720,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     private var lastLongAt = 0L
 
     /** A menu line: picking it runs [run], or opens [sub] (CALL with several favourites, NAV with several places). */
-    private class MenuItem(val label: String, val sub: List<MenuItem>? = null, val key: String = label, val run: (() -> Unit)? = null)
+    private class MenuItem(val label: String, val sub: List<MenuItem>? = null, val key: String = label, val spoken: String = label.lowercase(), val run: (() -> Unit)? = null)
 
     /** The bike reports a long press as 5A10[11] = 4 and holds it until the phone answers (status [16] 0x20, 0x50). */
     private suspend fun iButtonWatch() {
@@ -745,11 +749,17 @@ class RideService : Service(), dev.roninlink.features.RideHost {
      *  i-button: one beep = long press registered (let go), "ack" = the bike is ready for the next press.
      *  MODE: short pip = press seen, double beep = long hold registered (let go).
      */
-    private val tones by lazy { runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90) }.getOrNull() }
 
     private fun cue(tone: Int, ms: Int) {
         if (!Prefs.buttonCues(this)) return
-        runCatching { tones?.startTone(tone, ms) }
+        // 0.19: the short ToneGenerator beeps were not heard in the helmet (3 Dec). Words or a longer beep on the
+        // voice's audio path, with a short silence first so the headset wakes up.
+        val voice = Prefs.cueStyle(this) == "voice"
+        when (tone) {
+            android.media.ToneGenerator.TONE_PROP_BEEP -> if (ms >= 150) { if (voice) speaker.sayNow("ok") else speaker.beep() }
+            android.media.ToneGenerator.TONE_PROP_ACK -> if (!(Prefs.spokenMenu(this) && menuJob?.isActive == true)) { if (voice) speaker.say("ready") else speaker.beep(900, 180) }
+            android.media.ToneGenerator.TONE_PROP_BEEP2 -> if (voice) speaker.sayNow("back") else speaker.beep(1200, 160, count = 2)
+        }
     }
 
     // ---------- MODE button (rider's picks M1 M2 M3 M5, 3 Dec 2026) ----------
@@ -765,6 +775,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             if (e !is dev.roninlink.protocol.ModeGestures.Event.Press) RideHub.log("MODE gesture $e")
             if (e is dev.roninlink.protocol.ModeGestures.Event.Press) cue(android.media.ToneGenerator.TONE_PROP_BEEP, 80)
             if (e is dev.roninlink.protocol.ModeGestures.Event.Long) cue(android.media.ToneGenerator.TONE_PROP_BEEP2, 300)
+            if (e is dev.roninlink.protocol.ModeGestures.Event.Press && cancelPendingCall()) { modeUsedByMenu = true; continue }
             if (!Prefs.modeGestures(this)) continue
             val inMenu = menuJob?.isActive == true
             // a gesture that started in the menu only moves the menu (or goes back on a long hold)
@@ -843,7 +854,10 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         if (!simulated) { RideHub.iFlag.value = 0x20; sendStatus() }
         when {
             menuJob?.isActive == true -> {
-                val late = now - menuIndexAt < RideHub.config.value.menuPickGraceMs && menuPrev >= 0
+                // grace for a press that arrives just after the item changed, at most a third of the item time
+                // (3 Dec: 2 s grace with 3 s items picked MOON while YAMSHIKA showed)
+                val grace = minOf(RideHub.config.value.menuPickGraceMs, RideHub.config.value.menuItemMs / 3)
+                val late = now - menuIndexAt < grace && menuPrev >= 0
                 val pick = menuNow.getOrNull(if (late) menuPrev else menuIndex)
                 if (late) RideHub.log("MENU press came ${now - menuIndexAt} ms after the change: picking the item before")
                 menuJob?.cancel(); RideHub.menuShowing.value = null
@@ -875,14 +889,14 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         if (!Prefs.menuLearning(this)) items else learn.order(items.map(key), hour()).map { k -> items.first { key(it) == k } }
 
     private fun callMenu(): List<MenuItem> = learned(Prefs.favourites(this).distinctBy { it.name }) { "FAV:${it.name}" }.mapIndexed { i, f ->
-        MenuItem(menuName(f.name, "CONTACT ${i + 1}"), key = "FAV:${f.name}", run = {
-            val ok = Actions.call(this, f)
-            if (!ok) speaker.say(if (Actions.canCall(this)) "The call could not start." else "Allow phone calls in the app first.")
-        })
+        MenuItem(menuName(f.name, "CONTACT ${i + 1}"), key = "FAV:${f.name}", spoken = RoninTx.englishOnly(f.name).ifBlank { "contact ${i + 1}" }, run = { callSoon(f) })
     }
 
     private fun placeItem(i: Int, pl: Prefs.Entry) =
-        MenuItem(menuName(pl.name, "PLACE ${i + 1}"), key = "PLACE:${pl.name}", run = { if (!Actions.navigateTo(this, pl)) speaker.say("Maps could not start.") })
+        MenuItem(menuName(pl.name, "PLACE ${i + 1}"), key = "PLACE:${pl.name}", spoken = pl.name.ifBlank { "place ${i + 1}" }, run = {
+            if (Prefs.spokenMenu(this)) speaker.sayNow("${pl.name}, starting navigation")
+            if (!Actions.navigateTo(this, pl)) speaker.say("Maps could not start.")
+        })
 
     private fun placeMenu(): List<MenuItem> = learned(Prefs.places(this).distinctBy { it.name }) { "PLACE:${it.name}" }.mapIndexed { i, pl -> placeItem(i, pl) }
 
@@ -902,9 +916,9 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             if (k.startsWith("PLACE:")) places.indexOfFirst { "PLACE:${it.name}" == k }.takeIf { it >= 0 }?.let { placeItem(it, places[it]) }
             else runCatching { IAction.valueOf(k) }.getOrNull()?.let { a ->
                 when {
-                    a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu(), key = a.name)
-                    a == IAction.HOME && places.size > 1 -> MenuItem(a.menu, sub = placeMenu(), key = a.name)
-                    else -> MenuItem(a.menu, key = a.name, run = { runAction(a) })
+                    a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
+                    a == IAction.HOME && places.size > 1 -> MenuItem(a.menu, sub = placeMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
+                    else -> MenuItem(a.menu, key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a), run = { runAction(a) })
                 }
             }
         }
@@ -918,6 +932,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         if (items.isEmpty()) { speaker.say("Nothing to choose. Add it in the app."); return }
         stopLine(); flashJob?.cancel()
         RideHub.log("MENU $title: ${items.joinToString(",") { it.label }}")
+        if (Prefs.spokenMenu(this) && title != "MENU") speaker.sayNow("${title.lowercase()} menu")
         menuJob?.cancel()
         menuNow = items; menuTitle = title; menuStep = 0
         if (title == "MENU" && menuStartRain == null) menuStartRain = RideHub.telemetry.value.rainMode
@@ -943,6 +958,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                     menuPrev = shown; shown = i
                     menuIndex = i; menuIndexAt = System.currentTimeMillis()
                     RideHub.menuShowing.value = item.label
+                    if (Prefs.spokenMenu(this@RideService)) speaker.sayNow(item.spoken)
                     val text = "> " + item.label + if (item.sub != null) " >" else ""
                     val end = System.currentTimeMillis() + stepMs
                     // a picture in the arrow area when it helps (flag for places, fuel pump …), only without navigation
@@ -955,7 +971,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                         if (RideHub.nav.value == null && (icon != null || iconShown) && tick++ % 3 == 0) {
                             send(RoninTx.nav(0, 0, icon ?: TurnCodes.BLANK, 5), needsChecksum = true); iconShown = icon != null
                         }
-                        val next = System.currentTimeMillis() + 1_000
+                        val next = System.currentTimeMillis() + RideHub.config.value.menuResendMs
                         while (System.currentTimeMillis() < next && menuStep == 0) delay(100)
                     }
                     val step = menuStep; menuStep = 0
@@ -975,6 +991,32 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 modeAfterMenu()
             }
         }
+    }
+
+    // ---------- safer calls (rider 3 Dec 2026: an accidental call) ----------
+
+    private var pendingCall: Job? = null
+
+    /** "Calling Moon" on the text line and in the helmet for 2 s, then dial; a MODE press in between cancels. */
+    private fun callSoon(f: Prefs.Entry) {
+        pendingCall?.cancel()
+        val name = menuName(f.name, "CONTACT")
+        RideHub.log("CALL ${f.name.ifBlank { "contact" }} in 2 s (MODE cancels)")
+        speaker.say("Calling ${RoninTx.englishOnly(f.name).ifBlank { "your contact" }}")
+        flashText("CALL $name", 3, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+        pendingCall = scope.launch {
+            delay(2_000)
+            val ok = Actions.call(this@RideService, f)
+            if (!ok) speaker.say(if (Actions.canCall(this@RideService)) "The call could not start." else "Allow phone calls in the app first.")
+        }
+    }
+
+    /** MODE pressed while a call waits: cancel it. True when it did. */
+    private fun cancelPendingCall(): Boolean {
+        if (pendingCall?.isActive != true) return false
+        pendingCall?.cancel(); RideHub.log("CALL cancelled by MODE")
+        speaker.say("Call cancelled"); flashText("CANCELLED", 2, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+        return true
     }
 
     /** MODE presses in the menu also switch Urban/Rain and the app cannot switch it back: say so (M2). */
@@ -1014,7 +1056,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 val favs = Prefs.favourites(this)
                 when (favs.size) {
                     0 -> { speaker.say("No favourite to call. Add one in the app."); false }
-                    1 -> Actions.call(this, favs[0]).also { if (!it) speaker.say("Allow phone calls in the app first.") }
+                    1 -> { callSoon(favs[0]); return }
                     else -> { openMenu(callMenu(), "CALL"); return }
                 }
             }

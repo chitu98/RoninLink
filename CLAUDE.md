@@ -91,7 +91,8 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
 * Text line: `flashText(text, seconds, priority)`; `protocol/LineArbiter` decides (MENU > ALERT > TURN > GUIDE >
   INFO > SONG > COACH; nothing ≤ TURN near a turn; while a caller shows only ALERT/MENU).
 * Checks: open/keep the draft PR from the work branch: CI compiles + tests without releasing; merge to main = release.
-* Next (agreed, 0.19): A voice choice, B spoken menu (on/off), C clean text (no `|`), D safer calls (grace ≤ 1/3 item,
+* 0.19.0 written (A–I below; G = `menuResendMs` in config.json, try 2000 to see if the 3–6 s frame gaps drop).
+  Agreed list: A voice choice, B spoken menu (on/off), C clean text (no `|`), D safer calls (grace ≤ 1/3 item,
   "Calling X" 2 s, MODE cancels), E fast connect (direct connect retries instead of autoConnect only: RETRY took
   5 min on 3 Dec), F+I value/bike finder (Lab), G fewer writes test (remote), H audible cues (spoken ok/ready or
   longer beep on the TTS audio path). SHARE ETA unchanged (rider likes it).

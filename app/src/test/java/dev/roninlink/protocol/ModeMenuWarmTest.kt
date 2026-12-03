@@ -185,3 +185,38 @@ class LineArbiterTest {
         assertTrue(LineArbiter.canShow(P["MENU"]!!, null, nearTurn = false, callerShowing = true))
     }
 }
+
+class CleanTextTest {
+    @Test fun symbolsTheClusterCannotDrawAreReplaced() {
+        assertEquals("F.I.R. - Ep 406 - Full Episode", String(RoninTx.ascii("| F.I.R. | Ep 406 | Full Episode", 64), Charsets.US_ASCII))
+        assertEquals("100 FEET RD / DOMLUR", String(RoninTx.ascii("100 FEET RD / DOMLUR", 64), Charsets.US_ASCII))
+        assertEquals("<<< 60M", String(RoninTx.ascii("<<< 60M", 64), Charsets.US_ASCII))
+        assertEquals("A B", String(RoninTx.ascii("A_[B]", 64), Charsets.US_ASCII))
+    }
+}
+
+class BikeFinderTest {
+    private fun frame(id: Int, vararg set: Pair<Int, Int>) = ByteArray(20).also { f ->
+        f[0] = 0x5A; f[1] = id.toByte(); for ((i, v) in set) f[i] = v.toByte()
+    }
+
+    @Test fun switchFinderIgnoresBytesThatMoveWhenIdle() {
+        val b = BikeFinder()
+        b.startBaseline()
+        // byte 10 flickers on its own (light sensor), byte 3 stays
+        repeat(6) { k -> b.feed(frame(0x11, 10 to (k % 2) * 0x80, 3 to 0)) }
+        b.startAction()
+        repeat(6) { k -> b.feed(frame(0x11, 10 to (k % 2) * 0x80, 3 to if (k >= 2) 1 else 0)) }
+        val r = b.switchResult()
+        assertEquals(1, r.size)
+        assertTrue(r[0], r[0].startsWith("5A11[3] 0→1"))
+    }
+
+    @Test fun valueFinderTriesScalings() {
+        val b = BikeFinder()
+        b.feed(frame(0x10, 7 to 32, 9 to 116))
+        b.feed(frame(0x19, 13 to 0x1F, 14 to 0x1D))
+        assertTrue(b.findValue(32.0).any { it.startsWith("5A10[7] = 32") })
+        assertTrue(b.findValue(7965.0).any { it.startsWith("5A19[13..14] = 7965") })
+    }
+}

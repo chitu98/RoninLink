@@ -28,6 +28,8 @@ import java.util.UUID
 class RoninBle(private val context: Context, private val onReady: () -> Unit) {
 
     companion object {
+        /** Direct connect tries (~30 s each) before switching to the background connect. */
+        const val DIRECT_TRIES = 10
         val SERVICE: UUID = UUID.fromString("5456534d-5647-5341-5342-454e544f5251")
         val WRITE: UUID = UUID.fromString("00005352-0000-1000-8000-00805f9b34fb")
         val NOTIFY: UUID = UUID.fromString("00005354-0000-1000-8000-00805f9b34fb")
@@ -44,6 +46,9 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
     private var writeSeq = 0L
     private var target: String? = null
     private var stopped = true
+    /** Direct connect attempts since the last good link; after [DIRECT_TRIES] Android's slow background connect takes over. */
+    private var directTries = 0
+    private var directNow = false
     private var scanning = false
 
     // ---------- scanning ----------
@@ -86,7 +91,8 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
     // ---------- connection ----------
 
     /** Connect to one saved address only (never "any TVS device"), and keep reconnecting until [disconnect]. */
-    fun connect(address: String) {
+    fun connect(address: String, fresh: Boolean = true) {
+        if (fresh) directTries = 0                     // a Connect tap or reconnect: try direct again
         stopScan()
         stopped = false
         target = address
@@ -95,9 +101,12 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         val device: BluetoothDevice = a?.getRemoteDevice(address) ?: return
         closeGatt()
         RideHub.link.value = Link.CONNECTING
-        RideHub.log("CONNECT $address")
-        // autoConnect = true: Android reconnects by itself when the bike is switched on again.
-        gatt = device.connectGatt(context, true, gattCb, BluetoothDevice.TRANSPORT_LE)
+        // Direct connect first (fast, ~30 s per try): Android's background "autoConnect" took 5 min on 3 Dec while the
+        // bike showed RETRY. After DIRECT_TRIES failed tries (bike really off) fall back to autoConnect to save battery.
+        directNow = directTries < DIRECT_TRIES
+        if (directNow) directTries++
+        RideHub.log("CONNECT $address (${if (directNow) "direct, try $directTries" else "background"})")
+        gatt = device.connectGatt(context, !directNow, gattCb, BluetoothDevice.TRANSPORT_LE)
     }
 
     /** Drop and re-open the link (used when the bike's stream freezes). */
@@ -109,6 +118,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
 
     fun disconnect() {
         stopped = true
+        directTries = 0
         target = null
         main.removeCallbacksAndMessages(null)
         closeGatt()
@@ -127,7 +137,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
     private fun retryLater(ms: Long) {
         val addr = target ?: return
         if (stopped) return
-        main.postDelayed({ if (!stopped && RideHub.link.value != Link.READY) connect(addr) }, ms)
+        main.postDelayed({ if (!stopped && RideHub.link.value != Link.READY) connect(addr, fresh = false) }, ms)
     }
 
     private val gattCb = object : BluetoothGattCallback() {
@@ -146,9 +156,9 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
                         RideHub.link.value = Link.DISCONNECTED
                         synchronized(queue) { queue.clear(); busy = false }
                         writeChar = null
-                        if (status != BluetoothGatt.GATT_SUCCESS) {
-                            // 133 and friends: start fresh after a pause
-                            closeGatt(); retryLater(3000)
+                        if (status != BluetoothGatt.GATT_SUCCESS || directNow) {
+                            // 133 / timeout, or a direct link that ended: start fresh after a short pause
+                            closeGatt(); retryLater(if (directNow) 1500 else 3000)
                         }
                         // status 0 with autoConnect: the same gatt reconnects by itself
                     }
@@ -213,6 +223,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
 
     private fun ready() {
         if (RideHub.link.value == Link.READY) return
+        directTries = 0
         RideHub.link.value = Link.READY
         onReady()
     }
@@ -232,6 +243,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
             lastRaw = v
             RideHub.logRx(v)
             RideHub.telemetry.value = RideHub.telemetry.value.merge(v)
+            dev.roninlink.protocol.Frame.decodeFromBike(v)?.let { RideHub.finder.feed(it) }
             if (RideHub.buttonWatch.value) {
                 for (c in RideHub.watcher.feed(v)) {
                     RideHub.log("FIELD $c")

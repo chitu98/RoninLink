@@ -43,6 +43,8 @@ object RideHub {
     val buttonWatch = MutableStateFlow(false)
     val watchLines = MutableStateFlow<List<String>>(emptyList())
     val watcher = dev.roninlink.protocol.FieldWatcher()
+    /** Lab bike finder (switches and values the cluster shows). */
+    val finder = dev.roninlink.protocol.BikeFinder()
     /** Status frame [16]: tell the bike a voice assistant is available (i-button experiment). */
     val voiceFlag = MutableStateFlow(false)
 

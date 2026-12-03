@@ -16,7 +16,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1000 + runNumber
-        versionName = "0.18.0" + if (runNumber > 0) " (build $runNumber)" else " (local)"
+        versionName = "0.19.0" + if (runNumber > 0) " (build $runNumber)" else " (local)"
     }
 
     // The permanent RoninLink key. CI writes it from the repo secrets SIGNING_KEYSTORE_B64 / SIGNING_PASSWORD.

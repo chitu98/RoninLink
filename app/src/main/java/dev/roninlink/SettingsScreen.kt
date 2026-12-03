@@ -52,6 +52,7 @@ object SettingsRegistry {
         Toggle("songOnCluster", "Song title on cluster", "10 s when the track changes (not near a turn)", true, FEATURES),
         Toggle("warmUpGuide", "Warm-up guide", "After a cold start: WARMING UP, then EASY <4000 until 70 °C, NO REDLINE until 80 °C", true, FEATURES),
         Toggle("spokenAlerts", "Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", true, FEATURES),
+        Toggle("spokenMenu", "Read the menu in the helmet", "Each i-menu item is spoken as it shows (\"Home… Work…\"), and the pick is confirmed", true, FEATURES),
     )
 
     fun matches(t: Toggle, q: String) = q.isBlank() || q.lowercase().split(' ').filter { it.isNotBlank() }
@@ -75,6 +76,7 @@ fun SettingsTab() {
             IButtonSettings()
         },
         Section("Cluster icons", "icons pictures arrow coach menu flag fuel") { IconSettings() },
+        Section("Voice in the helmet", "voice speed pitch male female accent test press cues beep ok ready") { VoiceSettings() },
         Section(SettingsRegistry.FEATURES, "voice song title warm-up spoken alerts auto-reply sms missed calls") { q -> FeatureToggles(q) },
         Section("Fuel", "petrol price cost litre") { FuelSettings() },
     )
@@ -201,5 +203,48 @@ fun SubTabs(items: List<String>, selected: String, onSelect: (String) -> Unit) {
             if (name == selected) androidx.compose.material3.Button(shape = Corner, onClick = { onSelect(name) }) { Text(name) }
             else OutlinedButton(shape = Corner, onClick = { onSelect(name) }) { Text(name, color = accent) }
         }
+    }
+}
+
+
+/** Voice, speed, pitch, press cues (0.19, rider 3 Dec 2026). */
+@Composable
+private fun VoiceSettings() {
+    val ctx = LocalContext.current
+    val svc = RideService.instance
+    val voices = remember { svc?.voices().orEmpty() }
+    var voice by remember { mutableStateOf(Prefs.voiceName(ctx)) }
+    var rate by remember { mutableStateOf(Prefs.voiceRate(ctx)) }
+    var pitch by remember { mutableStateOf(Prefs.voicePitch(ctx)) }
+    var cue by remember { mutableStateOf(Prefs.cueStyle(ctx)) }
+    var showAll by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(shape = Corner, enabled = svc != null, onClick = { svc?.applyVoice(sample = true) }) { Text("Test voice") }
+            if (svc == null) Text("Connect the bike once (the ride service runs) to list the voices.", fontSize = 12.sp, color = muted)
+            Text("Voice", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            val pick = { id: String -> voice = id; Prefs.setVoiceName(ctx, id); svc?.applyVoice(sample = true) }
+            ChoiceRow("Phone default", voice.isBlank()) { pick("") }
+            (if (showAll) voices else voices.take(8)).forEach { (id, label) -> ChoiceRow(label, voice == id) { pick(id) } }
+            if (voices.size > 8) OutlinedButton(shape = Corner, onClick = { showAll = !showAll }) { Text(if (showAll) "Fewer voices" else "All ${voices.size} voices") }
+            Text("More voices: phone Settings → Text-to-speech → Google → Install voice data.", fontSize = 12.sp, color = muted)
+            Text("Speed %.1f×".format(rate), fontSize = 14.sp)
+            androidx.compose.material3.Slider(value = rate, onValueChange = { rate = it }, valueRange = 0.7f..1.6f,
+                onValueChangeFinished = { Prefs.setVoiceRate(ctx, rate); svc?.applyVoice(sample = true) })
+            Text("Pitch %.1f".format(pitch), fontSize = 14.sp)
+            androidx.compose.material3.Slider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.7f..1.4f,
+                onValueChangeFinished = { Prefs.setVoicePitch(ctx, pitch); svc?.applyVoice(sample = true) })
+            Text("Press cues (when \"Beeps in the helmet\" is on in i-button, menu & MODE)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            ChoiceRow("Voice: \"ok\" when the bike registers a press, \"ready\" when it accepts the next one", cue == "voice") { cue = "voice"; Prefs.setCueStyle(ctx, "voice") }
+            ChoiceRow("Beep (longer, on the voice's audio path)", cue == "beep") { cue = "beep"; Prefs.setCueStyle(ctx, "beep") }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.RadioButton(selected = selected, onClick = onClick)
+        Text(label, fontSize = 14.sp)
     }
 }
