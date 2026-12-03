@@ -6329,6 +6329,31 @@
      "holdS": 0.5
     }
    ]
+  },
+  {
+   "id": "city-5b5c",
+   "title": "NEW · City text (5B 5C)",
+   "help": "TVS Connect sends the city name once at connect with frame 5B 5C (snoop 1 Dec). This sends two test texts, 10 s each. Look everywhere on the cluster (main screen and info pages) and note where TEST CITY / RONIN 123 appears, if anywhere.",
+   "steps": [
+    {
+     "label": "TEST CITY",
+     "frames": [
+      "5B 5C 54 45 53 54 20 43 49 54 59 00 00 00 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 2000,
+     "holdS": 10
+    },
+    {
+     "label": "RONIN 123",
+     "frames": [
+      "5B 5C 52 4F 4E 49 4E 20 31 32 33 00 00 00 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 2000,
+     "holdS": 10
+    }
+   ]
   }
  ]
 }

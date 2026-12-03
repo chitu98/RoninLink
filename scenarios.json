@@ -202,6 +202,75 @@
           "expect": "Ask someone to call you: long press = menu with ANSWER, REJECT first; try both"
         }
       ]
+    },
+    {
+      "id": "mode-stall-check",
+      "title": "MODE fast switching (parked, engine idling)",
+      "help": "Bike on the main/side stand in NEUTRAL, engine idling, feet ready. Checks if fast Urban/Rain switching makes the engine stumble (3 Dec stall question). Stop at once if the idle drops a lot. The log records rpm and the engine flags every second.",
+      "steps": [
+        {
+          "type": "note",
+          "label": "idle",
+          "expect": "Engine idling in neutral for 20 s, don't touch anything (baseline)"
+        },
+        {
+          "type": "mode",
+          "label": "double 1",
+          "expect": "Press MODE twice fast. Did the idle dip or the engine stop?"
+        },
+        {
+          "type": "mode",
+          "label": "double 2",
+          "expect": "Wait 10 s, press MODE twice fast again"
+        },
+        {
+          "type": "mode",
+          "label": "double 3",
+          "expect": "Once more. Note anything odd"
+        },
+        {
+          "type": "mode",
+          "label": "single",
+          "expect": "One normal press. Idle steady?"
+        },
+        {
+          "type": "note",
+          "label": "result",
+          "expect": "Mark ✓ if the engine stayed steady every time, ✗ if it dipped or stopped"
+        }
+      ]
+    },
+    {
+      "id": "kill-switch-flag",
+      "title": "Kill switch vs engine flag (parked)",
+      "help": "Engine idling, neutral. Confirms that 5A11[6] is the kill/run switch (the 3 Dec 20:24 stop).",
+      "steps": [
+        {
+          "type": "note",
+          "label": "idle",
+          "expect": "Engine idling 10 s"
+        },
+        {
+          "type": "note",
+          "label": "kill",
+          "expect": "Flip the KILL switch to OFF (engine stops). Wait 5 s"
+        },
+        {
+          "type": "note",
+          "label": "run",
+          "expect": "Kill switch back to RUN, don't start yet. Wait 5 s"
+        },
+        {
+          "type": "note",
+          "label": "start",
+          "expect": "Start the engine, idle 10 s"
+        },
+        {
+          "type": "note",
+          "label": "where",
+          "expect": "Note: is the kill switch close to the MODE button? (could it be hit by mistake?)"
+        }
+      ]
     }
   ]
 }
