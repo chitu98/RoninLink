@@ -2,7 +2,7 @@
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
 ## 0.17.3
-* One name per number on the cluster: RANGE = the bike's own range (DTE), APP RNG = the app's estimate, RIDE = this ride (km, km/l), TRIP A = the bike's Trip A, LONG / FILL = the app's trip meters. STATUS speaks both ranges.
+* One name per number on the cluster: RANGE = the app's range (the bike's own DTE stays on the bike and in the app), RIDE = this ride (km, km/l), TRIP A = the bike's Trip A, LONG / FILL = the app's trip meters.
 * Ride km now count in 0.1 km steps (from Trip B, not whole odometer km), and ride km/l shows only after 3 km, so it no longer jumps 35 → 45 at the start.
 * Fuel in the tank without full fill-ups: the bike's fuel counter minus what you use, plus the litres you log; the gauge bars until a fixed point is known, and the app learns what each bar means.
 * Range checks (Fuel card): at a full fill-up (tank held 14 L minus what you put in) and when the low-fuel light starts blinking (~2.3 L), the true range is compared with the bike's and the app's numbers, e.g. "bike −45 %". One full fill-up once is enough to start.

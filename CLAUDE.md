@@ -78,7 +78,7 @@ Places flat in the main menu, `MenuLearn` (picks per hour, decay 0.97), MODE in 
 Icon picker (`protocol/Icons.kt`, Prefs `icon_COACH_*` / `icon_MENU_*`). Snoop 1 Dec 19:40 re-parsed: only 5B5C (city,
 once at connect) is unused; no picture data, no nav-end, no trip/ride-mode/i-button-enable writes.
 0.17.3: `protocol/FuelTank.kt` (fuel counter + logged litres + fixed points full/low-fuel blink, learned litres per
-bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RANGE (bike DTE) / APP RNG / RIDE / TRIP A.
+bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RANGE (app range; bike DTE never on the cluster or spoken: rider 3 Dec) / RIDE / TRIP A.
 3 Dec ride: DTE 145 -> 136 over 8.2 km, 4 bars, ~43 km/l: bike DTE looks ~45 % low (rider fills partly, 14 L tank).
 
 ## Next build (after the rider's TVS Connect HCI snoop log)

@@ -266,8 +266,7 @@ class RideService : Service() {
         val lines = listOfNotNull(
             f?.rideKmPerL?.let { "RIDE %.0fKM/L".format(it) },
             f?.km?.takeIf { it >= 0.1 }?.let { "RIDE %.1fKM".format(it) },
-            RideHub.telemetry.value.dteKm?.takeIf { it > 0 }?.let { "RANGE ${it}KM" },
-            range?.let { "APP RNG %.0f".format(it) },
+            range?.let { "RANGE %.0fKM".format(it) },     // the app's range; the bike shows its own DTE itself (rider 3 Dec)
         )
         if (lines.isEmpty()) return
         RideHub.log("STOP stats ${lines.joinToString(" | ")}")
@@ -794,8 +793,7 @@ class RideService : Service() {
     private fun showInfo() {
         val t = RideHub.telemetry.value
         val items = buildList {
-            add(t.dteKm?.takeIf { it > 0 }?.let { "RANGE ${it}KM" } ?: t.fuelRaw?.let { "FUEL $it BARS" } ?: "FUEL ?")
-            rangeKm()?.let { add("APP RNG %.0f".format(it)) }
+            add(rangeKm()?.let { "RANGE %.0fKM".format(it) } ?: t.fuelRaw?.let { "FUEL $it BARS" } ?: "FUEL ?")
             RideHub.fuelLive.value?.let { f -> if (f.km >= 0.1) add("RIDE %.1fKM".format(f.km)); f.rideKmPerL?.let { add("RIDE %.0fKM/L".format(it)) } }
             Trips.ride.value?.let { add("LONG %.0fKM".format(it.km)) }
             Trips.fuel.value?.let { add("FILL %.0fKM".format(it.km)) }
@@ -1056,8 +1054,8 @@ class RideService : Service() {
                 return
             }
             IAction.FUEL -> {
-                val km = RideHub.telemetry.value.dteKm?.takeIf { it > 0 }
-                speaker.say((km?.let { "Range $it kilometres. " } ?: "") + "Finding the nearest petrol pump.")
+                val km = rangeKm()
+                speaker.say((km?.let { "Range about %.0f kilometres. ".format(it) } ?: "") + "Finding the nearest petrol pump.")
                 Actions.nearestFuel(this)
             }
             IAction.TRIP -> { speaker.say(tripText()); true }
@@ -1117,8 +1115,7 @@ class RideService : Service() {
     fun statusText(): String {
         val t = RideHub.telemetry.value
         val parts = mutableListOf(java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date()))
-        t.dteKm?.takeIf { it > 0 }?.let { parts += "Bike range $it kilometres" }
-        rangeKm()?.let { parts += "app range about %.0f".format(it) }
+        rangeKm()?.let { parts += "range about %.0f kilometres".format(it) }
         t.fuelRaw?.let { parts += "fuel $it bars" }
         RideHub.fuelLive.value?.rideKmPerL?.let { parts += "%.0f kilometres per litre this ride".format(it) }
         t.engineC?.takeIf { it >= 105 }?.let { parts += "engine $it degrees" }
