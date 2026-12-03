@@ -69,11 +69,68 @@ object FuelModel {
     fun range(c: Context): Fuel.Range? {
         val t = RideHub.telemetry.value
         val rides = rides()
+        val cal = calibration(c)
+        val bars = t.fuelRaw?.takeIf { RideHub.link.value == Link.READY && it in 0..9 }
+        // tank tracking (fuel counter + logged litres + fixed points) works with part fills too
+        val kmpl = Fuel.recentKmPerL(rides)?.let { it / cal.counterScale }
+        val left = tank(c).leftL(bars)
+        if (kmpl != null && left != null) return Fuel.Range(left * kmpl, left, kmpl, tank(c).exact)
         val odo = t.odometerKm ?: Prefs.lastOdo(c)
         val since = Fuel.since(Refuels.load(c), rides, odo, Fuel.recentKmPerL(rides))
-        val bars = t.fuelRaw?.takeIf { RideHub.link.value == Link.READY && it in 0..9 }
-        return Fuel.range(since, bars, rides, calibration(c))
+        return Fuel.range(since, bars, rides, cal)
     }
+
+    // ---------- tank tracking and range checks (rider 3 Dec 2026: "is the bike's DTE right?") ----------
+
+    private var tankCache: dev.roninlink.protocol.FuelTank? = null
+    private var tankSavedAt = 0L
+
+    fun tank(c: Context): dev.roninlink.protocol.FuelTank =
+        tankCache ?: dev.roninlink.protocol.FuelTank.decode(c.getSharedPreferences("ronin", Context.MODE_PRIVATE).getString("fuelTank", null)).also { tankCache = it }
+
+    private fun saveTank(c: Context) {
+        c.getSharedPreferences("ronin", Context.MODE_PRIVATE).edit().putString("fuelTank", tank(c).encode()).apply()
+        tankSavedAt = System.currentTimeMillis()
+    }
+
+    /** Every bike reading (RideService). */
+    fun feedTank(c: Context, t: dev.roninlink.protocol.Telemetry) {
+        val bars = t.fuelRaw?.takeIf { it in 0..9 }
+        val r = if (bars == 0) range(c) else null
+        tank(c).feed(t.fuelCounter, bars, calibration(c).counterScale, t.dteKm, r?.km, r?.kmPerL)?.let { addCheck(c, it) }
+        if (System.currentTimeMillis() - tankSavedAt > 30_000) saveTank(c)
+    }
+
+    /** Before a fill-up is saved: the numbers just before it, then the tank update. */
+    fun onRefuel(c: Context, litres: Double?, full: Boolean) {
+        val r = range(c)
+        tank(c).refuel(litres, full, RideHub.telemetry.value.dteKm, r?.km, r?.kmPerL)?.let { addCheck(c, it) }
+        saveTank(c)
+    }
+
+    data class SavedCheck(val timeMs: Long, val check: dev.roninlink.protocol.FuelTank.Check)
+
+    private fun addCheck(c: Context, k: dev.roninlink.protocol.FuelTank.Check) {
+        val p = c.getSharedPreferences("ronin", Context.MODE_PRIVATE)
+        val arr = runCatching { org.json.JSONArray(p.getString("rangeChecks", "[]")) }.getOrDefault(org.json.JSONArray())
+        arr.put(org.json.JSONObject().put("t", System.currentTimeMillis()).put("kind", k.kind).put("left", k.trueLeftL)
+            .put("dte", k.bikeDteKm ?: org.json.JSONObject.NULL).put("app", k.appRangeKm ?: org.json.JSONObject.NULL)
+            .put("kmpl", k.kmPerL ?: org.json.JSONObject.NULL))
+        val keep = org.json.JSONArray(); for (i in maxOf(0, arr.length() - 30) until arr.length()) keep.put(arr.get(i))
+        p.edit().putString("rangeChecks", keep.toString()).apply()
+        RideHub.log("RANGE CHECK ${k.kind}: true %.0f km, bike %s (%s), app %s (%s)".format(
+            k.trueRangeKm ?: 0.0, k.bikeDteKm ?: "-", k.bikeErrorPct?.let { "%+.0f%%".format(it) } ?: "-",
+            k.appRangeKm?.let { "%.0f".format(it) } ?: "-", k.appErrorPct?.let { "%+.0f%%".format(it) } ?: "-"))
+    }
+
+    fun checks(c: Context): List<SavedCheck> = runCatching {
+        val arr = org.json.JSONArray(c.getSharedPreferences("ronin", Context.MODE_PRIVATE).getString("rangeChecks", "[]"))
+        (0 until arr.length()).map { i ->
+            val j = arr.getJSONObject(i)
+            fun d(k: String) = if (j.isNull(k)) null else j.optDouble(k)
+            SavedCheck(j.getLong("t"), dev.roninlink.protocol.FuelTank.Check(j.getString("kind"), j.getDouble("left"), d("dte")?.toInt(), d("app"), d("kmpl")))
+        }
+    }.getOrDefault(emptyList())
 
     /** km the bike's DTE drops per km ridden, over the last 20 rides that recorded it. */
     fun dteRatio(): Double? = Fuel.dteRatio(

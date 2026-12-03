@@ -138,3 +138,34 @@ class MenuLearnTest {
         assertEquals(m.order(rider, 18), back.order(rider, 18))
     }
 }
+
+class FuelTankTest {
+    @Test fun fullFillChecksTheBikeAndTracksPartFills() {
+        val t = FuelTank()
+        // before: no fixed point, the gauge decides (4 bars ≈ 6.1 L, owner's manual)
+        assertEquals(6.1, t.leftL(4)!!, 0.01)
+        // full fill-up with 8 L: the tank held 6 L; at 43 km/l that is 258 km, the bike said 136
+        val c = t.refuel(8.0, full = true, bikeDte = 136, appRange = 255.0, kmPerL = 43.0)!!
+        assertEquals(6.0, c.trueLeftL, 0.001)
+        assertEquals(-47.3, c.bikeErrorPct!!, 0.1)
+        assertEquals(14.0, t.leftL(9)!!, 0.01)
+        // use 3 L counted by the bike (counter in µl, wrapping at 65536), then a 2 L part fill
+        var ctr = 60_000
+        t.feed(ctr, 9, 1.0, null, null, null)
+        repeat(3000) { ctr = (ctr + 1000) and 0xFFFF; t.feed(ctr, 9, 1.0, null, null, null) }
+        assertEquals(11.0, t.leftL(null)!!, 0.01)
+        t.refuel(2.0, full = false, bikeDte = null, appRange = null, kmPerL = null)
+        assertEquals(13.0, t.leftL(null)!!, 0.01)
+        assertTrue(t.exact)
+        val back = FuelTank.decode(t.encode())
+        assertEquals(13.0, back.leftL(null)!!, 0.01)
+    }
+
+    @Test fun lowFuelBlinkIsAFixedPoint() {
+        val t = FuelTank()
+        t.feed(null, 1, 1.0, null, null, null)
+        val c = t.feed(null, 0, 1.0, 40, 70.0, 40.0)!!
+        assertEquals(92.0, c.trueRangeKm!!, 0.01)
+        assertEquals("reserve", t.fixedBy)
+    }
+}

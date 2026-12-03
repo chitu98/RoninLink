@@ -516,7 +516,7 @@ private fun FuelCard(bikeOdo: Double?) {
             )
             range?.let { r ->
                 Text(
-                    "%.1f L left (%s) × %.1f km/l recent".format(r.leftL, if (r.fromTracking) "from fill-ups" else "from gauge bars", r.kmPerL),
+                    "%.1f L left (%s) × %.1f km/l recent".format(r.leftL, if (r.fromTracking) "tracked since the ${FuelModel.tank(ctx).fixedBy ?: "fill-up"}" else "from the gauge bars: one full fill-up makes it exact", r.kmPerL),
                     fontSize = 12.sp, color = muted,
                 )
             }
@@ -529,6 +529,21 @@ private fun FuelCard(bikeOdo: Double?) {
                     }), fontSize = 12.sp, color = muted,
                 )
             }
+            // truth checks at full fill-ups and the low-fuel blink
+            val checks = remember(version) { FuelModel.checks(ctx) }
+            if (checks.isNotEmpty()) {
+                Text("Range checks (true range = fuel left × your km/l)", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault())
+                checks.takeLast(5).reversed().forEach { (t, k) ->
+                    Text(
+                        "%s %s: true %s · bike %s%s · app %s%s".format(
+                            fmt.format(java.util.Date(t)), k.kind, k.trueRangeKm?.let { "%.0f km".format(it) } ?: "–",
+                            k.bikeDteKm?.let { "$it" } ?: "–", k.bikeErrorPct?.let { " (%+.0f%%)".format(it) } ?: "",
+                            k.appRangeKm?.let { "%.0f".format(it) } ?: "–", k.appErrorPct?.let { " (%+.0f%%)".format(it) } ?: "",
+                        ), fontSize = 12.sp,
+                    )
+                }
+            } else Text("Range checks come at a full fill-up (tick Full) or when the low-fuel light starts blinking.", fontSize = 12.sp, color = muted)
             val cal = FuelModel.calibration(ctx)
             if (cal.fills > 0) Text("Fuel counter correction %.1f %% (learnt from %d full fills)".format((cal.counterScale - 1) * 100, cal.fills), fontSize = 12.sp, color = muted)
             val types = Fuel.byType(refuels, rides)
@@ -580,6 +595,7 @@ private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(shape = Corner, enabled = odo != null && type.isNotBlank() && (full || l != null), onClick = {
             val p = price.toDoubleOrNull()?.takeIf { it > 0 }
+            FuelModel.onRefuel(ctx, l, full)
             Refuels.add(ctx, Fuel.Refuel(System.currentTimeMillis(), odo!!, full, l, type.trim(), p))
             Trips.resetFuel(ctx, odo, "fill-up logged")
             Prefs.setFuelType(ctx, type.trim()); p?.let { Prefs.setPetrolPrice(ctx, it) }

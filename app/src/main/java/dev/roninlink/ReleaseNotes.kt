@@ -5,6 +5,12 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.17.3", listOf(
+            "One name per number on the cluster: RANGE = the bike's own range (DTE), APP RNG = the app's estimate, RIDE = this ride (km, km/l), TRIP A = the bike's Trip A, LONG / FILL = the app's trip meters. STATUS speaks both ranges.",
+            "Ride km now count in 0.1 km steps (from Trip B, not whole odometer km), and ride km/l shows only after 3 km, so it no longer jumps 35 → 45 at the start.",
+            "Fuel in the tank without full fill-ups: the bike's fuel counter minus what you use, plus the litres you log; the gauge bars until a fixed point is known, and the app learns what each bar means.",
+            "Range checks (Fuel card): at a full fill-up (tank held 14 L minus what you put in) and when the low-fuel light starts blinking (~2.3 L), the true range is compared with the bike's and the app's numbers, e.g. \"bike −45 %\". One full fill-up once is enough to start.",
+        )),
         Notes("0.17.2", listOf(
             "Ride tab → Cluster icons: choose the picture for each Coach hint (shift up/down, sweet spot, ease off, break) and each menu item from every picture the Ronin has, or Blank. \"Show on bike\" previews it for 3 s (parked).",
             "i-button with the phone locked in your pocket: Maps and the voice assistant now open over the lock screen (screen turns on). With a secure lock, set your helmet intercom as a trusted device (Settings → Lock screen → Smart Lock / Extend Unlock) so nothing needs touching; otherwise you are told to unlock once.",

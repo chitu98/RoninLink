@@ -14,6 +14,8 @@ data class Sample(
     val baroHpa: Int? = null,
     /** The bike's distance-to-empty, km. */
     val dteKm: Int? = null,
+    /** The bike's Trip B (0.1 km; wraps at 999.9 in the frame): ride distance in 0.1 km steps (odometer is whole km). */
+    val tripBKm: Double? = null,
 )
 
 /**
@@ -288,6 +290,8 @@ class RideBreakdown {
  */
 class SmoothScore {
     companion object {
+        /** No ride km/l before this many km. */
+        const val MIN_KMPL_KM = 3.0
         const val BRAKE_KMH_PER_S = 7.0
         const val ACCEL_KMH_PER_S = 6.0
         const val JERK = 45
@@ -331,6 +335,14 @@ class SmoothScore {
             return null
         }
         lastOdo = s.odometerKm ?: lastOdo
+        s.tripBKm?.let { b ->
+            lastTripB?.let { a ->
+                var d = b - a
+                if (d < -0.05 && a >= 990.0 && b < 10.0) d += 1000.0     // frame wrap
+                if (d in 0.0..5.0) tripKm += d                             // a drop = trip reset: skip it
+            }
+            lastTripB = b
+        }
         s.dteKm?.takeIf { it > 0 }?.let { if (dteStart == null) dteStart = it; dteEnd = it }
         breakdown.feed(s)
         top = max(top, s.speedKmh); maxRpm = max(maxRpm, s.rpm)
@@ -374,7 +386,12 @@ class SmoothScore {
 
     private fun points() = brakes * 4.0 + accels * 3.0 + jerks * 0.5 + overRevMs / 1000.0 * 0.5 + lugMs / 1000.0 * 0.3
 
+    private var tripKm = 0.0
+    private var lastTripB: Double? = null
+
+    /** Ride km: Trip B steps (0.1 km), else the odometer (whole km), else from speed. */
     private fun km(): Double {
+        if (tripKm > 0.05) return tripKm
         val odoKm = if (startOdo != null && lastOdo != null) lastOdo!! - startOdo!! else 0.0
         return if (odoKm > 0.05) odoKm else movingDistKmFromSpeed
     }
@@ -395,7 +412,8 @@ class SmoothScore {
     fun liveFuel(): LiveFuel? {
         if (!active) return null
         val km = km()
-        val rideKmL = if (fuelUl >= 20_000 && km > 0.5) km / (fuelUl / 1e6) else null
+        // the first km swing a lot (35 -> 45 km/l on 3 Dec): no ride km/l before MIN_KMPL_KM
+        val rideKmL = if (fuelUl >= 20_000 && km >= MIN_KMPL_KM) km / (fuelUl / 1e6) else null
         val a = fuelWindow.firstOrNull(); val b = fuelWindow.lastOrNull()
         val instant = if (a != null && b != null && b.third - a.third > 300 && b.second - a.second > 0.05)
             (b.second - a.second) / ((b.third - a.third) / 1e6) else null
@@ -412,6 +430,7 @@ class SmoothScore {
         top = 0; maxRpm = 0; brakes = 0; accels = 0; jerks = 0; overRevMs = 0; lugMs = 0; movingMs = 0; movingDistKmFromSpeed = 0.0
         lastBrakeAt = Long.MIN_VALUE / 2; lastAccelAt = Long.MIN_VALUE / 2; lastJerkAt = Long.MIN_VALUE / 2
         lastCounter = null; fuelUl = 0.0; idleUl = 0.0; fuelWindow.clear()
+        tripKm = 0.0; lastTripB = null
         breakdown = RideBreakdown()
         timeline = TimelineTracker(); dteStart = null; dteEnd = null
     }
