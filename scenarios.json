@@ -1,16 +1,206 @@
 {
-  "_help": "Test bench scenarios (Cluster tab). Step types: maps (title/text/street), caller, message, song (value), menu-open, menu-pick, brightness (value 2-6), mode, note, clear. Built-in ids can be overridden here.",
+  "_help": "Test bench scenarios (Cluster tab). Step types: maps (title/text/street), caller, message, song (value), menu-open, menu-pick, brightness (value 2-6), mode, note, clear. Built-in ids can be overridden here. 0.17: MODE gestures (mode-hold, mode-double, mode-parked-info, mode-menu) and new menu items.",
   "scenarios": [
     {
       "id": "flyover-right",
       "title": "Flyover (keep right)",
       "help": "Same as the flyover test, on the right fork.",
       "steps": [
-        {"type": "maps", "label": "800 m", "title": "800 m · Keep right to take the flyover", "street": "towards Sample Nagar"},
-        {"type": "maps", "label": "300 m", "title": "300 m · Keep right to take the flyover", "street": "towards Sample Nagar", "expect": "FLYOVER > held on the text line"},
-        {"type": "maps", "label": "90 m", "title": "90 m · Keep right to take the flyover", "street": "towards Sample Nagar", "expect": "FLYOVER > held, distance 09"},
-        {"type": "maps", "label": "now", "title": "Keep right to take the flyover", "street": "towards Sample Nagar", "expect": "FLYOVER > held"},
-        {"type": "clear", "label": "end"}
+        {
+          "type": "maps",
+          "label": "800 m",
+          "title": "800 m · Keep right to take the flyover",
+          "street": "towards Sample Nagar"
+        },
+        {
+          "type": "maps",
+          "label": "300 m",
+          "title": "300 m · Keep right to take the flyover",
+          "street": "towards Sample Nagar",
+          "expect": "FLYOVER > held on the text line"
+        },
+        {
+          "type": "maps",
+          "label": "90 m",
+          "title": "90 m · Keep right to take the flyover",
+          "street": "towards Sample Nagar",
+          "expect": "FLYOVER > held, distance 09"
+        },
+        {
+          "type": "maps",
+          "label": "now",
+          "title": "Keep right to take the flyover",
+          "street": "towards Sample Nagar",
+          "expect": "FLYOVER > held"
+        },
+        {
+          "type": "clear",
+          "label": "end"
+        }
+      ]
+    },
+    {
+      "id": "mode-hold",
+      "title": "MODE hold (does a hold switch the mode?)",
+      "help": "Bike parked, engine on. Checks whether a long MODE hold switches Urban/Rain and whether the bike keeps reporting the hold (needed for HOLD = back). After each step note the cluster's mode.",
+      "steps": [
+        {
+          "type": "mode",
+          "label": "hold 3 s",
+          "expect": "Hold MODE 3 s. Mode switched? (log: 'released after … ms')"
+        },
+        {
+          "type": "mode",
+          "label": "hold 6 s",
+          "expect": "Hold MODE 6 s. Mode switched once, twice or not at all?"
+        },
+        {
+          "type": "mode",
+          "label": "hold 10 s",
+          "expect": "Hold MODE 10 s. Log should say 'MODE long hold … back'"
+        },
+        {
+          "type": "note",
+          "label": "done",
+          "expect": "Mark ✓ if a long hold did NOT switch the mode, ✗ if it did"
+        }
+      ]
+    },
+    {
+      "id": "mode-double",
+      "title": "MODE double / triple press timing",
+      "help": "Finds the fastest double press the bike reports. Each step: watch 'presses' and 'mode changes' on the phone.",
+      "steps": [
+        {
+          "type": "mode",
+          "label": "double, fast",
+          "expect": "Two presses as fast as you can: presses 2, mode changes 2, mode as before; NAV INFO (your shortcut) speaks"
+        },
+        {
+          "type": "mode",
+          "label": "double, 1 s apart",
+          "expect": "Two presses ~1 s apart: same as above?"
+        },
+        {
+          "type": "mode",
+          "label": "double, 2 s apart",
+          "expect": "Two presses ~2 s apart: shortcut or two single info lines?"
+        },
+        {
+          "type": "mode",
+          "label": "triple",
+          "expect": "Three quick presses: nothing should run (log 'MODE gesture Many'), mode switched once"
+        }
+      ]
+    },
+    {
+      "id": "mode-parked-info",
+      "title": "MODE parked info line",
+      "help": "Bike stopped. Each single MODE press shows the next info on the text line (and switches the mode).",
+      "steps": [
+        {
+          "type": "mode",
+          "label": "press 1",
+          "expect": "RANGE …KM (or FUEL … BARS)"
+        },
+        {
+          "type": "mode",
+          "label": "press 2",
+          "expect": "TRIP …KM"
+        },
+        {
+          "type": "mode",
+          "label": "press 3",
+          "expect": "ENGINE …C"
+        },
+        {
+          "type": "mode",
+          "label": "press 4",
+          "expect": "BATT …V"
+        },
+        {
+          "type": "note",
+          "label": "mode",
+          "expect": "Ride mode back where you want it? (each press switched it)"
+        }
+      ]
+    },
+    {
+      "id": "mode-menu",
+      "title": "MODE in the i-menu (next / back)",
+      "help": "The menu opens from the phone. MODE = next item now, long hold = close. Then the app tells you if the ride mode changed.",
+      "steps": [
+        {
+          "type": "menu-open",
+          "label": "open menu",
+          "expect": "First item shows"
+        },
+        {
+          "type": "mode",
+          "label": "press MODE",
+          "expect": "Next item at once (log 'MENU next by MODE')"
+        },
+        {
+          "type": "mode",
+          "label": "press again",
+          "expect": "Next item again"
+        },
+        {
+          "type": "mode",
+          "label": "hold 5 s",
+          "expect": "Menu closes (MENU CLOSED); then 'Ride mode is now …' if it changed"
+        },
+        {
+          "type": "clear",
+          "label": "end"
+        }
+      ]
+    },
+    {
+      "id": "menu-new-items",
+      "title": "New menu items (0.17)",
+      "help": "Bike parked. Open the menu and pick each new item with the i-button. Navigation items need Maps running (start any route first).",
+      "steps": [
+        {
+          "type": "menu-open",
+          "label": "open menu",
+          "expect": "Items include TRIP, ENGINE, FUEL (NAV INFO / STOP NAV only while navigating)"
+        },
+        {
+          "type": "note",
+          "label": "TRIP",
+          "expect": "Pick TRIP: speaks ride km, km/l, smooth score"
+        },
+        {
+          "type": "note",
+          "label": "ENGINE",
+          "expect": "Pick ENGINE: speaks engine °C and warm-up advice"
+        },
+        {
+          "type": "note",
+          "label": "NAV INFO",
+          "expect": "With Maps navigating: speaks next turn, km left, arrival"
+        },
+        {
+          "type": "note",
+          "label": "SHARE ETA",
+          "expect": "Sends the SMS to your SHARE ETA contact (try with your own number)"
+        },
+        {
+          "type": "note",
+          "label": "FUEL",
+          "expect": "Speaks range, Maps starts to the nearest petrol pump"
+        },
+        {
+          "type": "note",
+          "label": "STOP NAV",
+          "expect": "Maps navigation ends (log 'STOP NAV sent to Maps')"
+        },
+        {
+          "type": "note",
+          "label": "ringing",
+          "expect": "Ask someone to call you: long press = menu with ANSWER, REJECT first; try both"
+        }
       ]
     }
   ]
