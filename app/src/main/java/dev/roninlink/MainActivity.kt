@@ -43,6 +43,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -171,7 +172,7 @@ private fun RoninApp() {
 
 // ---------------------------------------------------------------- Ride
 
-private val RIDE_CARDS = listOf("update", "ride", "fuel", "coach", "bike", "chain", "settings", "places", "nav", "ibutton")
+private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "coach", "bike", "chain", "settings", "places", "nav", "ibutton")
 
 @Composable
 private fun RideTab() {
@@ -289,6 +290,7 @@ private fun RideTab() {
                 "update" -> UpdateCard()
                 "ride" -> { WarmUpLine(); ThisRideCard() }
                 "fuel" -> FuelCard(t.odometerKm)
+                "trips" -> TripsCard(t)
                 "coach" -> CoachLive()
                 "bike" -> TelemetryCard(t)
                 "chain" -> ChainCard(t.odometerKm)
@@ -362,6 +364,60 @@ private fun FeatureSwitches() {
         replyText, { replyText = it.take(140); Prefs.setAutoReplyText(ctx, replyText) },
         label = { Text("Auto-reply text") }, modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** Trips: bike Trip A/B + ODO, saved snapshots, and the app's own long-ride / since-refuel meters (rider 3 Dec 2026). */
+@Composable
+private fun TripsCard(t: dev.roninlink.protocol.Telemetry) {
+    val ctx = LocalContext.current
+    remember { Trips.load(ctx); 0 }
+    val ride by Trips.ride.collectAsState()
+    val fuel by Trips.fuel.collectAsState()
+    val ver by Trips.snapsVersion.collectAsState()
+    val snaps = remember(ver) { Trips.snaps(ctx).reversed() }
+    var note by remember { mutableStateOf("") }
+    var all by remember { mutableStateOf(false) }
+    val fmt = remember { java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()) }
+    fun km(v: Double?) = v?.let { "%.1f".format(it) } ?: "–"
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Trips", fontWeight = FontWeight.Bold)
+            Text("Bike: Trip A ${km(t.tripAKm)} · Trip B ${km(t.tripBKm)} · ODO ${t.odometerKm?.toInt() ?: "–"} km", style = dev.roninlink.ui.theme.LiveValue)
+            Text(
+                "The bike's own trips can't be set from the phone. The app saves them and keeps its own meters below. " +
+                    "If a bike trip drops (reset by you or another app), a snapshot of the old value is saved.",
+                fontSize = 12.sp, color = muted,
+            )
+            // long ride
+            Text("Long ride: " + (ride?.let { "${km(it.km)} km since ${fmt.format(java.util.Date(it.startMs))}" } ?: "not started"), fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(shape = Corner, onClick = { Trips.startRide(ctx, t.odometerKm) }) { Text(if (ride == null) "Start long ride" else "Start new") }
+                if (ride != null) OutlinedButton(shape = Corner, onClick = { Trips.endRide(ctx, t.odometerKm) }) { Text("End") }
+            }
+            // since refuel
+            Text(
+                "Since refuel: " + (fuel?.let { "${km(it.km)} km since ${fmt.format(java.util.Date(it.startMs))}" + (it.why.takeIf { w -> w.isNotBlank() }?.let { w -> " ($w)" } ?: "") } ?: "–"),
+                fontSize = 14.sp,
+            )
+            Text("Resets by itself when you log a fill-up or the fuel gauge goes up 2+ bars while stopped.", fontSize = 12.sp, color = muted)
+            OutlinedButton(shape = Corner, onClick = { Trips.resetFuel(ctx, t.odometerKm, "reset by hand") }) { Text("Reset since refuel") }
+            // snapshots
+            Text("Saved Trip A / B", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(note, { note = it.take(40) }, label = { Text("Note (optional)") }, modifier = Modifier.weight(1f), singleLine = true)
+                Button(shape = Corner, enabled = t.odometerKm != null || t.tripAKm != null, onClick = { Trips.snapshot(ctx, t, note.trim()); note = "" }) { Text("Save now") }
+            }
+            if (snaps.isEmpty()) Text("Nothing saved yet (one is saved each day when the bike connects).", fontSize = 12.sp, color = muted)
+            (if (all) snaps else snaps.take(5)).forEach { s ->
+                Text(
+                    fmt.format(java.util.Date(s.t)) + " · ODO ${s.odo?.toInt() ?: "–"}" +
+                        (s.a?.let { " · A %.1f".format(it) } ?: "") + (s.b?.let { " · B %.1f".format(it) } ?: "") + " · ${s.note}",
+                    fontSize = 12.sp,
+                )
+            }
+            if (snaps.size > 5) TextButton(onClick = { all = !all }) { Text(if (all) "Show fewer" else "Show all ${snaps.size}") }
+        }
+    }
 }
 
 /** Warm-up advice while the guide runs. */
@@ -524,6 +580,7 @@ private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
         Button(shape = Corner, enabled = odo != null && type.isNotBlank() && (full || l != null), onClick = {
             val p = price.toDoubleOrNull()?.takeIf { it > 0 }
             Refuels.add(ctx, Fuel.Refuel(System.currentTimeMillis(), odo!!, full, l, type.trim(), p))
+            Trips.resetFuel(ctx, odo, "fill-up logged")
             Prefs.setFuelType(ctx, type.trim()); p?.let { Prefs.setPetrolPrice(ctx, it) }
             onDone()
         }) { Text("Save") }

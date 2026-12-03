@@ -211,7 +211,7 @@ class RideService : Service() {
         var lastAt = 0L
         var lastLink = RideHub.link.value
         combine(RideHub.telemetry, RideHub.link) { t, l -> t to l }.collect { (t, l) ->
-            if (lastLink == Link.READY && l != Link.READY) endRide("link lost")
+            if (lastLink == Link.READY && l != Link.READY) { endRide("link lost"); Trips.disconnected() }
             lastLink = l
             if (l != Link.READY || t.lastSpeedFrameAt == 0L || t.lastSpeedFrameAt == lastAt) return@collect
             lastAt = t.lastSpeedFrameAt
@@ -226,6 +226,7 @@ class RideService : Service() {
             RideHub.fuelLive.value = smooth.liveFuel()
             stopStats(t)
             warmTick(t, sample)
+            Trips.feed(this, t, sample.speedKmh, t.lastSpeedFrameAt)
             revGame?.let { g -> RideHub.rev.value = g.feed(sample, t.engineC) }
             if (Prefs.coach(this) && RideHub.nav.value == null) {
                 RideHub.coachKind.value = coach.feed(sample)
@@ -763,7 +764,8 @@ class RideService : Service() {
         val t = RideHub.telemetry.value
         val items = buildList {
             add(t.dteKm?.takeIf { it > 0 }?.let { "RANGE ${it}KM" } ?: t.fuelRaw?.let { "FUEL $it BARS" } ?: "FUEL ?")
-            add(t.tripAKm?.let { "TRIP %.1fKM".format(it) } ?: "TRIP ?")
+            Trips.ride.value?.let { add("LONG %.0fKM".format(it.km)) }
+            Trips.fuel.value?.let { add("FILL %.0fKM".format(it.km)) } ?: add(t.tripAKm?.let { "TRIP %.1fKM".format(it) } ?: "TRIP ?")
             add(t.engineC?.let { c -> warm.stage?.takeIf { warm.active }?.let { "ENG ${c}C ${it.name.take(4)}" } ?: "ENGINE ${c}C" } ?: "ENGINE ?")
             add(t.batteryV?.let { "BATT %.1fV".format(it) } ?: "BATT ?")
             RideHub.nav.value?.etaMin?.let { m ->
@@ -1011,7 +1013,8 @@ class RideService : Service() {
         f?.rideKmPerL?.let { parts += "%.0f kilometres per litre".format(it) }
         f?.usedMl?.takeIf { it > 0 }?.let { parts += "%.0f millilitres used".format(it) }
         RideHub.smoothLive.value?.let { parts += "smooth score $it" }
-        RideHub.telemetry.value.tripAKm?.let { parts += "trip A %.1f".format(it) }
+        Trips.ride.value?.let { parts += "long ride %.0f kilometres".format(it.km) }
+        Trips.fuel.value?.let { parts += "%.0f kilometres since refuel".format(it.km) }
         return if (parts.isEmpty()) "No ride yet." else parts.joinToString(". ") + "."
     }
 

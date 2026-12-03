@@ -86,3 +86,40 @@ class ModeMenuWarmTest {
         assertEquals(3000, st.target)                                                    // <= 4000 below 60 °C
     }
 }
+
+class TripMeterTest {
+    @Test fun countsTripBIncreaseAndWrap() {
+        val m = TripMeter()
+        assertEquals(0.0, m.feed(999.8, 98.4, 13999.0).km, 0.001)
+        assertEquals(0.1, m.feed(999.9, 98.5, 14000.0).km, 0.001)
+        // Trip A wraps in the frame (999.9 -> 0.0): not a reset
+        val s = m.feed(0.0, 98.6, 14000.0)
+        assertEquals(0.1, s.km, 0.001)
+        assertNull(s.reset)
+    }
+
+    @Test fun reportsAResetAndKeepsCountingFromTheOther() {
+        val m = TripMeter()
+        m.feed(532.1, 98.0, 14000.0)
+        val s = m.feed(0.0, 98.2, 14000.0)
+        assertEquals(Triple("A", 532.1, 0.0), s.reset)
+        assertEquals(0.2, s.km, 0.001)
+    }
+
+    @Test fun refuelNeedsAJumpThatHolds() {
+        val r = RefuelDetect(minJump = 2, holdMs = 20_000)
+        assertEquals(false, r.feed(0, 2, 30))
+        assertEquals(false, r.feed(1000, 5, 0))
+        assertEquals(false, r.feed(15_000, 5, 0))
+        assertEquals(true, r.feed(21_000, 5, 0))
+        assertEquals(false, r.feed(30_000, 5, 0))
+    }
+}
+
+class TripCatchUpTest {
+    @Test fun usesTripBWhenItAgreesWithOdo() {
+        assertEquals(12.3, TripMeter.catchUp(98.5, 14000.0, 110.8, 14012.0), 0.001)
+        assertEquals(5.0, TripMeter.catchUp(98.5, 14000.0, 0.0, 14005.0), 0.001)   // B was reset meanwhile: odometer
+        assertEquals(0.0, TripMeter.catchUp(98.5, 14000.0, 99.0, 13990.0), 0.001)
+    }
+}

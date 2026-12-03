@@ -67,6 +67,10 @@ Rev Match from 40 °C once idle <=1600, >4000 targets only >60 °C; LiveShare.up
 STOP NAV fires Maps' notification "Exit" action; ANSWER/REJECT need ANSWER_PHONE_CALLS; SHARE ETA needs SEND_SMS
 (+ location optional). The app cannot set Urban/Rain: after MODE presses in the menu it tells the rider.
 Remote bench scenarios: mode-hold, mode-double, mode-parked-info, mode-menu, menu-new-items.
+0.17.1: `Trips.kt` + `protocol/TripMeter.kt`: Trip A/B snapshots (trips.jsonl, in backups), app "long ride" and
+"since refuel" meters from Trip B increments (5A19 trips wrap at 999.9 in the frame), catch-up from ODO/Trip B
+after riding without the phone, auto snapshot when a bike trip drops. No trip/ODO write exists: never add one.
+Rider tried the Disha app before 1 Dec: it changed the clock and trip data.
 
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:

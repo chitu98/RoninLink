@@ -1,6 +1,13 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.17.1
+* Ride tab → Trips: the bike's Trip A, Trip B and ODO, with "Save now" (optional note) and a list of saved values. One is saved each day when the bike connects.
+* If the bike's Trip A or B drops (reset on the bike or by another app), the old value is saved automatically.
+* Long ride meter: "Start long ride" sets it to 0, "End" saves the km. Since-refuel meter: resets by itself when you log a fill-up or the fuel gauge goes up 2+ bars while stopped, or by hand.
+* Distance ridden without the phone is added when it connects again. The bike's own trips are never changed by the app.
+* MODE parked info and TRIP in the menu show the long-ride and since-refuel km.
+
 ## 0.17.0
 * MODE button (every press still switches Urban/Rain): menu open → press = next item at once; parked → press = next info on the text line (range, trip, engine, battery, ETA); double press = your shortcut (Ride tab → i-button → MODE button, default NAV INFO), mode ends as before; hold ~4 s = back / close menu. If menu presses leave the mode changed, the app tells you.
 * New i-menu items: NAV INFO (speaks next turn, km left, arrival), STOP NAV (Maps' Exit button), SHARE ETA (SMS with ETA + where you are to a favourite), FUEL (range + Maps to the nearest petrol pump), TRIP (ride stats), ENGINE (°C and warm-up advice). Added to your menu; untick any you don't want.
