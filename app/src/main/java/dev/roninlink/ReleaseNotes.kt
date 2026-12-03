@@ -5,6 +5,11 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.18.0", listOf(
+            "New layout with four tabs: Ride (only what you need while riding), Bike (bike data, chain, cluster view and test bench), Settings (everything to change, in groups, with search), Tools (Lab, games, logs).",
+            "One rule for the cluster text line: the menu is never covered by songs or info, only alerts get through near a turn, and while a call shows only alerts and the menu use the line.",
+            "Under the hood: features are now separate modules (warm-up, trips and fuel first), so new features are quicker and safer to add.",
+        )),
         Notes("0.17.3", listOf(
             "One name per number on the cluster: RANGE = the app's range (the bike's own DTE stays on the bike and in the app), RIDE = this ride (km, km/l), TRIP A = the bike's Trip A, LONG / FILL = the app's trip meters.",
             "Ride km now count in 0.1 km steps (from Trip B, not whole odometer km), and ride km/l shows only after 3 km, so it no longer jumps 35 → 45 at the start.",

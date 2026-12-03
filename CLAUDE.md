@@ -81,6 +81,23 @@ once at connect) is unused; no picture data, no nav-end, no trip/ride-mode/i-but
 bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RANGE (app range; bike DTE never on the cluster or spoken: rider 3 Dec) / RIDE / TRIP A.
 3 Dec ride: DTE 145 -> 136 over 8.2 km, 4 bars, ~43 km/l: bike DTE looks ~45 % low (rider fills partly, 14 L tank).
 
+## 0.18.0 restructure (3 Dec 2026): how to add things now
+* Tabs: Ride (live only), Bike (data/chain + cluster/bench), Settings (`SettingsScreen.kt`: sections + search),
+  Tools (Lab/Games/Log). Do not put settings back on the Ride tab.
+* A simple on/off option = one line in `SettingsRegistry.toggles` (key, title, help, default); read it with
+  `Prefs.bool(ctx, key, default)`. Custom settings go into a Settings section.
+* A feature = a class in `features/` implementing `RideFeature` (onSample, onLinkLost) + one entry in
+  `RideService.features`; it talks to the bike only through `RideHost` (flashText with a priority, say).
+* Text line: `flashText(text, seconds, priority)`; `protocol/LineArbiter` decides (MENU > ALERT > TURN > GUIDE >
+  INFO > SONG > COACH; nothing ≤ TURN near a turn; while a caller shows only ALERT/MENU).
+* Checks: open/keep the draft PR from the work branch: CI compiles + tests without releasing; merge to main = release.
+* Next (agreed, 0.19): A voice choice, B spoken menu (on/off), C clean text (no `|`), D safer calls (grace ≤ 1/3 item,
+  "Calling X" 2 s, MODE cancels), E fast connect (direct connect retries instead of autoConnect only: RETRY took
+  5 min on 3 Dec), F+I value/bike finder (Lab), G fewer writes test (remote), H audible cues (spoken ok/ready or
+  longer beep on the TTS audio path). SHARE ETA unchanged (rider likes it).
+* Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
+  5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
+
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:
 * From the snoop log: cluster brightness, i-button enable/events (call accept/reject, voice assistant, favourites
