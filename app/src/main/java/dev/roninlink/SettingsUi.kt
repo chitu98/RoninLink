@@ -486,3 +486,53 @@ private fun NewItemPermissions(favs: List<Prefs.Entry>) {
         }
     }
 }
+
+
+/** Ride tab: choose the picture for each Coach hint and i-menu item (rider 3 Dec 2026). */
+@Composable
+fun IconSettings() {
+    val ctx = LocalContext.current
+    val cfg by RideHub.config.collectAsState()
+    var open by remember { mutableStateOf<String?>(null) }
+    var ver by remember { mutableIntStateOf(0) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val coach = listOf(
+        Triple("COACH_SHIFT_UP", "Coach: shift up", dev.roninlink.protocol.Coach.Kind.SHIFT_UP.code),
+        Triple("COACH_SHIFT_DOWN", "Coach: shift down", dev.roninlink.protocol.Coach.Kind.SHIFT_DOWN.code),
+        Triple("COACH_SWEET", "Coach: sweet spot", dev.roninlink.protocol.Coach.Kind.SWEET.code),
+        Triple("COACH_EASE", "Coach: ease off", dev.roninlink.protocol.Coach.Kind.EASE.code),
+        Triple("COACH_BREAK", "Coach: take a break", 0x4E),
+    )
+    val menu = listOf("PLACE" to "Menu: places (HOME, WORK…)") + IAction.entries.filter { it.inMenu || it == IAction.ANSWER }
+        .map { it.name to "Menu: ${it.menu}" }
+    val rows = coach + menu.map { (k, l) -> Triple("MENU_$k", l, cfg.menuIcons[k] ?: dev.roninlink.protocol.TurnCodes.BLANK) }
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Cluster icons", fontWeight = FontWeight.Bold)
+            Text("Picture in the arrow area for each Coach hint and menu item (only when not navigating). Tap one to change it; " +
+                "\"Show on bike\" works parked.", fontSize = 12.sp, color = muted)
+            msg?.let { Text(it, fontSize = 12.sp, color = accent) }
+            rows.forEach { (key, label, def) ->
+                val mine = remember(ver) { Prefs.icon(ctx, key) }
+                val now = mine ?: def
+                Row(Modifier.fillMaxWidth().clickable { open = if (open == key) null else key }, verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(dev.roninlink.protocol.Icons.name(now) + if (mine == null) " (default)" else "", fontSize = 12.sp, color = muted)
+                }
+                if (open == key) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(shape = Corner, enabled = now != dev.roninlink.protocol.TurnCodes.BLANK, onClick = { msg = RideService.instance?.previewIcon(now) }) { Text("Show on bike") }
+                        OutlinedButton(shape = Corner, onClick = { Prefs.setIcon(ctx, key, null); ver++ }) { Text("Default") }
+                    }
+                    Choice("Blank (no picture)", now == dev.roninlink.protocol.TurnCodes.BLANK) { Prefs.setIcon(ctx, key, dev.roninlink.protocol.TurnCodes.BLANK); ver++ }
+                    dev.roninlink.protocol.Icons.all.forEach { ic ->
+                        Choice("%02X · %s".format(ic.code, ic.name), now == ic.code) {
+                            Prefs.setIcon(ctx, key, ic.code); ver++
+                            msg = RideService.instance?.previewIcon(ic.code)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

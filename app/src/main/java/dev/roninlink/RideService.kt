@@ -657,7 +657,8 @@ class RideService : Service() {
         // a break after 2 hours of riding, then every hour
         val showBreak = now - coachRideStart > 2 * 3600_000L && now - coachBreakAt > 3600_000L
         if (showBreak) { coachBreakAt = now; flashText("TAKE A BREAK", 8); RideHub.log("COACH break reminder") }
-        val code = if (now - coachBreakAt < 8_000) 0x4E else kind.code
+        val code = if (now - coachBreakAt < 8_000) Prefs.icon(this, "COACH_BREAK") ?: 0x4E
+            else Prefs.icon(this, "COACH_${kind.name}") ?: kind.code
         if (kind != coachSentKind || now - coachSentAt >= 2_000) {
             send(RoninTx.nav(0, 0, code, 5), needsChecksum = true)
             if (kind != coachSentKind) RideHub.log("COACH ${kind.label}")
@@ -945,7 +946,9 @@ class RideService : Service() {
                     val text = "> " + item.label + if (item.sub != null) " >" else ""
                     val end = System.currentTimeMillis() + stepMs
                     // a picture in the arrow area when it helps (flag for places, fuel pump …), only without navigation
-                    val icon = RideHub.config.value.menuIcons[item.key.substringBefore(':')]
+                    val iconKey = item.key.substringBefore(':')
+                    val icon = (Prefs.icon(this@RideService, "MENU_$iconKey") ?: RideHub.config.value.menuIcons[iconKey])
+                        ?.takeIf { it != TurnCodes.BLANK }
                     var tick = 0
                     while (System.currentTimeMillis() < end && menuStep == 0) {
                         send(RoninTx.message(text))
@@ -1140,6 +1143,20 @@ class RideService : Service() {
     // ---------- Lab ----------
 
     /** Hold one turn code on the cluster for [seconds]. */
+    /** Icon picker "Show on bike": the picture for 3 s, parked only, not while navigating. */
+    fun previewIcon(code: Int): String? {
+        if (RideHub.link.value != Link.READY) return "Connect the bike first."
+        if ((RideHub.telemetry.value.speedKmh ?: 0) > 0) return "Only while stopped."
+        if (RideHub.nav.value != null) return "Not while navigating."
+        scope.launch {
+            RideHub.log("ICON preview %s (0x%02X)".format(dev.roninlink.protocol.Icons.name(code), code))
+            val end = System.currentTimeMillis() + 3_000
+            while (System.currentTimeMillis() < end) { send(RoninTx.nav(0, 0, code, 5), needsChecksum = true); delay(1_000) }
+            send(RoninTx.nav(0, 0, TurnCodes.BLANK, 5), needsChecksum = true)
+        }
+        return null
+    }
+
     fun labNav(code: Int, distanceM: Int, stage: Int, text: String, seconds: Int) {
         labJob?.cancel()
         labJob = scope.launch {

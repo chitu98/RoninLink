@@ -194,6 +194,10 @@ object Prefs {
     /** Beeps in the helmet when the bike registers a press (i-button and MODE). */
     fun buttonCues(c: Context) = p(c).getBoolean("buttonCues", true)
     fun setButtonCues(c: Context, v: Boolean) = p(c).edit().putBoolean("buttonCues", v).apply()
+    /** Rider's picture for a Coach hint or menu item key (null = default, BLANK = none). */
+    fun icon(c: Context, key: String): Int? = p(c).getInt("icon_$key", -1).takeIf { it >= 0 }
+    fun setIcon(c: Context, key: String, code: Int?) = p(c).edit().apply { if (code == null) remove("icon_$key") else putInt("icon_$key", code) }.apply()
+
     /** Warm-up guide on the cluster text line after each cold start. */
     fun warmUpGuide(c: Context) = p(c).getBoolean("warmUpGuide", true)
     fun setWarmUpGuide(c: Context, v: Boolean) = p(c).edit().putBoolean("warmUpGuide", v).apply()

@@ -2,6 +2,7 @@
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
 ## 0.17.2
+* Ride tab → Cluster icons: choose the picture for each Coach hint (shift up/down, sweet spot, ease off, break) and each menu item from every picture the Ronin has, or Blank. "Show on bike" previews it for 3 s (parked).
 * i-button with the phone locked in your pocket: Maps and the voice assistant now open over the lock screen (screen turns on). With a secure lock, set your helmet intercom as a trusted device (Settings → Lock screen → Smart Lock / Extend Unlock) so nothing needs touching; otherwise you are told to unlock once.
 * Voice assistant when locked uses Android's hands-free voice search (made for headsets).
 * Menu: saved places (HOME, WORK) are directly in the main menu, no NAV submenu (one 5–6 s wait less).

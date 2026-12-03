@@ -75,6 +75,8 @@ Rider tried the Disha app before 1 Dec: it changed the clock and trip data.
 locked + turn screen on + requestDismissKeyguard, then start Maps/assistant; hands-free voice search when locked).
 Places flat in the main menu, `MenuLearn` (picks per hour, decay 0.97), MODE in menu = back one item, hold 2.6 s
 = up/close (3.3 s hold did not toggle the mode), helmet beeps for presses, `menuIcons` in config (no home icon exists).
+Icon picker (`protocol/Icons.kt`, Prefs `icon_COACH_*` / `icon_MENU_*`). Snoop 1 Dec 19:40 re-parsed: only 5B5C (city,
+once at connect) is unused; no picture data, no nav-end, no trip/ride-mode/i-button-enable writes.
 
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:

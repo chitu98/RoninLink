@@ -172,7 +172,7 @@ private fun RoninApp() {
 
 // ---------------------------------------------------------------- Ride
 
-private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "coach", "bike", "chain", "settings", "places", "nav", "ibutton")
+private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "icons", "coach", "bike", "chain", "settings", "places", "nav", "ibutton")
 
 @Composable
 private fun RideTab() {
@@ -291,6 +291,7 @@ private fun RideTab() {
                 "ride" -> { WarmUpLine(); ThisRideCard() }
                 "fuel" -> FuelCard(t.odometerKm)
                 "trips" -> TripsCard(t)
+                "icons" -> IconSettings()
                 "coach" -> CoachLive()
                 "bike" -> TelemetryCard(t)
                 "chain" -> ChainCard(t.odometerKm)
