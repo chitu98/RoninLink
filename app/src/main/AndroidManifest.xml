@@ -12,7 +12,9 @@
     <!-- Android 8-11 -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <!-- Android 8-11: BLE scan. 12+: only SHARE ETA's "I am here" link, asked when the rider turns it on -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
@@ -23,6 +25,8 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- i-button "call favourite" (asked only when the rider picks a favourite) -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- i-menu ANSWER / REJECT while the phone rings (asked when the rider allows it) -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <!-- lets the i-button open the voice assistant / Maps while the app is in the background (Android blocks
          activity starts from background services otherwise; rider 2 Dec 2026) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

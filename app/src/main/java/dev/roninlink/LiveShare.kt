@@ -5,6 +5,7 @@ import android.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,6 +44,8 @@ object LiveShare {
         val idleNote: String? = null,         // "nothing new since 13:19:39"
         val busy: Boolean = false,
         val error: String? = null,
+        /** "Upload now": parts that failed after 3 tries ("log-03, log-07"), null when all went up. */
+        val failedParts: String? = null,
     )
 
     val status = MutableStateFlow(Status())
@@ -123,19 +126,35 @@ object LiveShare {
             upload(app, "$folder/report.txt", Diagnostics.report(app), "manual report")
             if (f == null || !f.exists()) { upload(app, "$folder/log.txt", "(no log today)\n", "manual log"); return@launch }
             val bytes = f.readBytes()
-            var start = 0; var part = 1
-            while (start < bytes.size && part <= MAX_PARTS) {
+            // cut into parts first, then send the newest first (the latest ride matters most), each tried 3 times with
+            // backoff and ~1 s between parts; a failed part no longer stops the rest (2 Dec: both uploads ended at part 11)
+            val parts = mutableListOf<Pair<Int, Int>>()
+            var start = 0
+            while (start < bytes.size && parts.size < MAX_PARTS) {
                 var end = minOf(bytes.size, start + MAX_CHUNK_BYTES)
                 if (end < bytes.size) {
                     var nl = end - 1
                     while (nl > start && bytes[nl] != '\n'.code.toByte()) nl--
                     if (nl > start) end = nl + 1
                 }
-                val text = String(bytes, start, end - start)
-                val name = if (start == 0 && end == bytes.size) "log.txt" else "log-%02d.txt".format(part)
-                if (!upload(app, "$folder/$name", text, "manual log $part · ${kb(text.length)}")) break
-                start = end; part++
+                parts += start to end; start = end
             }
+            val failed = mutableListOf<String>()
+            status.value = status.value.copy(failedParts = null)
+            for (i in parts.indices.reversed()) {
+                val (a, b) = parts[i]
+                val text = String(bytes, a, b - a)
+                val name = if (parts.size == 1) "log.txt" else "log-%02d.txt".format(i + 1)
+                var ok = false
+                for (attempt in 1..3) {
+                    ok = upload(app, "$folder/$name", text, "manual log ${i + 1}/${parts.size} · ${kb(text.length)}" + if (attempt > 1) " (try $attempt)" else "")
+                    if (ok) break
+                    delay(2_000L shl (attempt - 1))
+                }
+                if (!ok) { failed += name.removeSuffix(".txt"); status.value = status.value.copy(failedParts = failed.joinToString(", ")) }
+                delay(1_000)
+            }
+            RideHub.log("SHARE manual upload done: ${parts.size} part(s)" + if (failed.isEmpty()) "" else ", failed ${failed.joinToString(", ")}")
         }
     }
 

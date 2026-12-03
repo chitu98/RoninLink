@@ -82,6 +82,8 @@ object RideHub {
     val track = MutableStateFlow<String?>(null)
     /** Item the one-button menu shows on the cluster right now. */
     val menuShowing = MutableStateFlow<String?>(null)
+    /** Warm-up advice for the phone while the guide runs (null = none). */
+    val warmUp = MutableStateFlow<String?>(null)
     /** Services and characteristics found on the bike at the last connection. */
     @Volatile var gattDump: String = "(not connected yet)"
 

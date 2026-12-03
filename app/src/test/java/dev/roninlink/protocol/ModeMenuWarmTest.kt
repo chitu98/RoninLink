@@ -1,0 +1,88 @@
+package dev.roninlink.protocol
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ModeMenuWarmTest {
+    private fun ModeGestures.run(vararg steps: Triple<Long, Int, Boolean?>): List<ModeGestures.Event> =
+        steps.flatMap { (t, c, r) -> onSample(t, c, r) }
+
+    @Test fun singlePressSwitchesModeOnce() {
+        val g = ModeGestures(idleMs = 1200, longMs = 4000)
+        val ev = g.run(
+            Triple(0, 0, false), Triple(500, 3, false), Triple(800, 3, true), Triple(2500, 0, true),
+            Triple(3000, 0, true), Triple(3800, 0, true),
+        )
+        assertEquals(listOf(ModeGestures.Event.Press, ModeGestures.Event.Single(modeChanged = true)), ev)
+    }
+
+    @Test fun doublePressMergedIntoOneLatchCountsByModeChanges() {
+        val g = ModeGestures()
+        // the bike latches "3" for ~2 s, so the second press only shows as a second Urban/Rain switch
+        val ev = g.run(
+            Triple(0, 0, false), Triple(500, 3, false), Triple(700, 3, true), Triple(1100, 3, false),
+            Triple(2600, 0, false), Triple(4000, 0, false),
+        )
+        assertEquals(2, ev.count { it == ModeGestures.Event.Press })
+        assertEquals(ModeGestures.Event.Double(modeChanged = false), ev.last())
+    }
+
+    @Test fun twoSeparateEdgesAreADouble() {
+        val g = ModeGestures()
+        val ev = g.run(
+            Triple(0, 0, false), Triple(100, 3, true), Triple(600, 0, true), Triple(900, 3, false), Triple(1400, 0, false),
+            Triple(3000, 0, false),
+        )
+        assertEquals(ModeGestures.Event.Double(modeChanged = false), ev.last())
+    }
+
+    @Test fun longHoldFiresOnceAndNoSingleAfter() {
+        val g = ModeGestures(longMs = 4000)
+        val ev = g.run(
+            Triple(0, 0, false), Triple(1000, 3, false), Triple(3000, 3, false), Triple(5100, 3, false),
+            Triple(6000, 0, false), Triple(9000, 0, false),
+        )
+        assertEquals(ModeGestures.Event.Press, ev.first())
+        assertTrue(ev[1] is ModeGestures.Event.Long)
+        assertEquals(2, ev.size)
+    }
+
+    @Test fun smartMenuPutsRingingAndNavFirst() {
+        val rider = listOf("CALL", "PLAY_PAUSE", "NEXT", "NAV_INFO", "STOP_NAV", "SHARE_ETA", "FUEL", "TRIP")
+        assertEquals(listOf("CALL", "PLAY_PAUSE", "NEXT", "SHARE_ETA", "FUEL", "TRIP"), MenuOrder.order(rider, false, false, false))
+        val ring = MenuOrder.order(rider, ringing = true, navigating = true, music = true)
+        assertEquals(listOf("ANSWER", "REJECT", "NAV_INFO", "SHARE_ETA", "FUEL", "STOP_NAV", "NEXT", "PLAY_PAUSE", "CALL", "TRIP"), ring)
+        assertEquals(rider, MenuOrder.order(rider, false, true, true, smart = false))
+    }
+
+    @Test fun warmUpStagesFromColdStart() {
+        val w = WarmUp()
+        assertNull(w.feed(0, 0, 30, 27, 0))                          // ignition on: air 27 °C
+        assertEquals(WarmUp.Stage.WARMING, w.feed(1000, 1650, 31, 26, 0)?.stage)
+        assertNull(w.feed(20_000, 1640, 34, 26, 0))
+        assertEquals(WarmUp.Stage.EASY, w.feed(42_000, 1600, 35, 26, 0)?.stage)   // 40 s idle at air > 25 °C
+        assertNull(w.feed(60_000, 1600, 40, 26, 0))
+        assertEquals(WarmUp.Stage.NORMAL, w.feed(300_000, 3000, 71, 30, 30)?.stage)
+        assertEquals(WarmUp.Stage.WARM, w.feed(600_000, 3000, 81, 30, 40)?.stage)
+        val sum = w.summary(600_000)!!
+        assertTrue(sum, sum.startsWith("WARMUP air 27C start 31C to40 0m59s to70 4m59s to80 9m59s fastIdle 1650"))
+    }
+
+    @Test fun warmStartGetsNoGuide() {
+        val w = WarmUp()
+        assertNull(w.feed(0, 1500, 85, 40, 0))
+        assertEquals(false, w.active)
+    }
+
+    @Test fun revMatchNeedsEngineRunningAndGentleTargetsWhenCool() {
+        val g = RevMatch(rounds = 3, targets = listOf(3000, 5000), random = java.util.Random(1))
+        g.start(0)
+        assertEquals("START ENGINE", g.feed(Sample(1000, 0, 0, 0, 0, null), 45).message)
+        assertEquals("WARM UP", g.feed(Sample(2000, 0, 1750, 0, 0, null), 45).message)   // fast idle still high
+        val st = g.feed(Sample(3000, 0, 1500, 0, 0, null), 45)
+        assertEquals(RevMatch.Phase.PLAYING, st.phase)
+        assertEquals(3000, st.target)                                                    // <= 4000 below 60 °C
+    }
+}

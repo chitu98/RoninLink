@@ -287,7 +287,7 @@ private fun RideTab() {
         ReorderColumn(cardKeys, onOrder = { Prefs.setCardOrder(ctx, it) }) { k ->
             when (k) {
                 "update" -> UpdateCard()
-                "ride" -> ThisRideCard()
+                "ride" -> { WarmUpLine(); ThisRideCard() }
                 "fuel" -> FuelCard(t.odometerKm)
                 "coach" -> CoachLive()
                 "bike" -> TelemetryCard(t)
@@ -350,6 +350,8 @@ private fun FeatureSwitches() {
         }
     }
     Toggle("Song title on cluster", "10 s when the track changes (not near a turn)", song) { song = it; Prefs.setSongOnCluster(ctx, it) }
+    var warmGuide by remember { mutableStateOf(Prefs.warmUpGuide(ctx)) }
+    Toggle("Warm-up guide", "After a cold start: WARMING UP, then EASY <4000 until 70 °C, NO REDLINE until 80 °C", warmGuide) { warmGuide = it; Prefs.setWarmUpGuide(ctx, it) }
     Toggle("Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", spoken) { spoken = it; Prefs.setSpokenAlerts(ctx, it) }
     if (spoken) OutlinedButton(shape = Corner, onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
     Toggle("Auto-reply to missed calls while riding", "Sends an SMS once per caller per 30 min", reply) { on ->
@@ -360,6 +362,20 @@ private fun FeatureSwitches() {
         replyText, { replyText = it.take(140); Prefs.setAutoReplyText(ctx, replyText) },
         label = { Text("Auto-reply text") }, modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** Warm-up advice while the guide runs. */
+@Composable
+private fun WarmUpLine() {
+    val w by RideHub.warmUp.collectAsState()
+    val t by RideHub.telemetry.collectAsState()
+    val text = w ?: return
+    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Warm-up" + (t.engineC?.let { " · engine $it °C" } ?: ""), fontWeight = FontWeight.Bold)
+            Text(text, fontSize = 13.sp)
+        }
+    }
 }
 
 @Composable
@@ -1172,6 +1188,7 @@ private fun LiveShareCard() {
                 )
             }
             if (st.error != null && st.lastOk == false) Text(st.error!!, fontSize = 12.sp, color = RoninTheme.ext.bad)
+            st.failedParts?.let { Text("Not uploaded after 3 tries: $it. Tap Upload now again, or use Upload diagnostics zip.", fontSize = 12.sp, color = RoninTheme.ext.bad) }
             if (st.on) {
                 var now by remember { mutableStateOf(System.currentTimeMillis()) }
                 LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }

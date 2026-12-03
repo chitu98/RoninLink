@@ -16,6 +16,7 @@ class NotificationReader : NotificationListenerService() {
 
     private var lastMapsLine: String? = null
     private var mapsKey: String? = null
+    private var lastMapsActions: String? = null
     private val announcedCalls = mutableSetOf<String>()
 
     override fun onListenerConnected() {
@@ -110,6 +111,12 @@ class NotificationReader : NotificationListenerService() {
                 }
             }
             mapsKey = sbn.key
+            // Maps' "Exit navigation" button, for the i-menu STOP NAV
+            val acts = n.actions.orEmpty()
+            val titles = acts.joinToString(",") { it.title?.toString().orEmpty() }
+            if (titles != lastMapsActions) { lastMapsActions = titles; RideHub.log("MAPS actions [$titles]") }
+            acts.firstOrNull { a -> Regex("exit|stop|end|close|quit", RegexOption.IGNORE_CASE).containsMatchIn(a.title?.toString().orEmpty()) }
+                ?.let { Actions.mapsExit = it.actionIntent }
             var parsed = MapsParser.parse(title, text, sub ?: big, previous = RideHub.nav.value, streetHint = streetHint, remainingM = remaining)
             // a known Maps arrow picture wins over the text (roundabout exits, U-turn direction, …)
             val iconTurn = bigFp?.first?.let { RideHub.config.value.iconManeuvers[it] }
@@ -189,6 +196,7 @@ class NotificationReader : NotificationListenerService() {
             lastMapsLine = null
             lastStep = null
             RideHub.nav.value = null
+            Actions.mapsExit = null; lastMapsActions = null
             RideHub.log("NAV ended")
         }
         if (announcedCalls.remove(sbn.key)) RideService.instance?.callEnded()

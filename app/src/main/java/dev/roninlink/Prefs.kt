@@ -130,8 +130,18 @@ object Prefs {
     fun setIAction(c: Context, v: IAction) = p(c).edit().putString("iAction", v.name).apply()
     fun mediaAction(c: Context) = runCatching { IAction.valueOf(p(c).getString("mediaAction", "OFF")!!) }.getOrDefault(IAction.OFF)
     fun setMediaAction(c: Context, v: IAction) = p(c).edit().putString("mediaAction", v.name).apply()
-    fun menuItems(c: Context): List<IAction> = p(c).getString("menuItems", "CALL,PLAY_PAUSE,NEXT,ASSIST,HOME,MARK,STATUS")!!
-        .split(",").mapNotNull { runCatching { IAction.valueOf(it) }.getOrNull() }.filter { it.inMenu }
+    fun menuItems(c: Context): List<IAction> {
+        // 0.17: the rider's new picks (I1–I6) are added once to a menu saved by an older version
+        if (!p(c).getBoolean("menuV17", false)) {
+            p(c).getString("menuItems", null)?.let { old ->
+                val add = listOf("NAV_INFO", "STOP_NAV", "SHARE_ETA", "FUEL", "TRIP", "ENGINE").filter { it !in old.split(",") }
+                p(c).edit().putString("menuItems", (old.split(",") + add).joinToString(",")).apply()
+            }
+            p(c).edit().putBoolean("menuV17", true).apply()
+        }
+        return p(c).getString("menuItems", "CALL,NAV_INFO,PLAY_PAUSE,NEXT,HOME,SHARE_ETA,FUEL,STOP_NAV,TRIP,ENGINE,ASSIST,MARK,STATUS")!!
+            .split(",").mapNotNull { runCatching { IAction.valueOf(it) }.getOrNull() }.filter { it.inMenu }
+    }
     fun setMenuItems(c: Context, v: List<IAction>) = p(c).edit().putString("menuItems", v.joinToString(",") { it.name }).apply()
     /** Name + value pairs kept one per line ("name<TAB>value"). */
     data class Entry(val name: String, val value: String)
@@ -165,6 +175,21 @@ object Prefs {
     fun lastMusicApp(c: Context): String = p(c).getString("lastMusicApp", "") ?: ""
     fun setLastMusicApp(c: Context, v: String) { if (v != lastMusicApp(c)) p(c).edit().putString("lastMusicApp", v).apply() }
 
+    /** Menu order follows what is happening (ringing, navigating, music) before the rider's order. */
+    fun smartMenu(c: Context) = p(c).getBoolean("smartMenu", true)
+    fun setSmartMenu(c: Context, v: Boolean) = p(c).edit().putBoolean("smartMenu", v).apply()
+    /** MODE button gestures (double press shortcut, next item in the menu, parked info line, long hold = back). */
+    fun modeGestures(c: Context) = p(c).getBoolean("modeGestures", true)
+    fun setModeGestures(c: Context, v: Boolean) = p(c).edit().putBoolean("modeGestures", v).apply()
+    fun modeDouble(c: Context) = runCatching { IAction.valueOf(p(c).getString("modeDouble", "NAV_INFO")!!) }.getOrDefault(IAction.NAV_INFO)
+    fun setModeDouble(c: Context, v: IAction) = p(c).edit().putString("modeDouble", v.name).apply()
+    /** Warm-up guide on the cluster text line after each cold start. */
+    fun warmUpGuide(c: Context) = p(c).getBoolean("warmUpGuide", true)
+    fun setWarmUpGuide(c: Context, v: Boolean) = p(c).edit().putBoolean("warmUpGuide", v).apply()
+    /** SHARE ETA goes to this favourite's number ("" = the first favourite). */
+    fun shareEtaTo(c: Context): String = p(c).getString("shareEtaTo", "") ?: ""
+    fun setShareEtaTo(c: Context, v: String) = p(c).edit().putString("shareEtaTo", v).apply()
+
     /** When each downloaded Lab test last ran to the end (0 = never). */
     fun recipeRan(c: Context, id: String): Long = p(c).getLong("ran_$id", 0L)
     fun setRecipeRan(c: Context, id: String, t: Long) = p(c).edit().putLong("ran_$id", t).apply()
@@ -173,7 +198,7 @@ object Prefs {
 }
 
 /** What the i-button long press (or the intercom button) does. */
-enum class IAction(val label: String, val menu: String, val inMenu: Boolean = true) {
+enum class IAction(val label: String, val menu: String, val inMenu: Boolean = true, val pickable: Boolean = true) {
     OFF("Nothing", "", inMenu = false),
     STATUS("Speak status in helmet", "STATUS"),
     MENU("Open the menu", "", inMenu = false),
@@ -183,4 +208,13 @@ enum class IAction(val label: String, val menu: String, val inMenu: Boolean = tr
     CALL("Call a favourite", "CALL"),
     HOME("Navigate to a saved place", "NAV"),
     MARK("Mark this spot", "MARK"),
+    NAV_INFO("Speak next turn, distance and ETA", "NAV INFO"),
+    STOP_NAV("Stop navigation", "STOP NAV"),
+    SHARE_ETA("Send my ETA and location by SMS", "SHARE ETA"),
+    FUEL("Nearest petrol pump + range", "FUEL"),
+    TRIP("Speak this ride's stats", "TRIP"),
+    ENGINE("Speak engine temperature / warm-up", "ENGINE"),
+    // only while the phone rings (smart menu, and a long press while ringing)
+    ANSWER("Answer the ringing call", "ANSWER", inMenu = false, pickable = false),
+    REJECT("Reject the ringing call", "REJECT", inMenu = false, pickable = false),
 }

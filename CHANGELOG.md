@@ -1,6 +1,16 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.17.0
+* MODE button (every press still switches Urban/Rain): menu open → press = next item at once; parked → press = next info on the text line (range, trip, engine, battery, ETA); double press = your shortcut (Ride tab → i-button → MODE button, default NAV INFO), mode ends as before; hold ~4 s = back / close menu. If menu presses leave the mode changed, the app tells you.
+* New i-menu items: NAV INFO (speaks next turn, km left, arrival), STOP NAV (Maps' Exit button), SHARE ETA (SMS with ETA + where you are to a favourite), FUEL (range + Maps to the nearest petrol pump), TRIP (ride stats), ENGINE (°C and warm-up advice). Added to your menu; untick any you don't want.
+* Phone ringing: a long press opens the menu with ANSWER and REJECT first (allow "answering" on the Ride tab).
+* Smart order: ringing → ANSWER/REJECT, navigating → NAV INFO, SHARE ETA, FUEL, STOP NAV, music → NEXT SONG, then your order (switch on the Ride tab).
+* Warm-up guide after a cold start: WARMING UP (with °C every 30 s) → EASY <4000 (from 38 °C or ~40–105 s steady idle, by air temperature) → NO REDLINE at 70 °C → ENGINE WARM at 80 °C. Each start is logged (air, start °C, time to 40/70/80 °C, fast idle).
+* Rev Match: needs the engine running, allowed from 40 °C once the fast idle has dropped (50 °C before), targets above 4000 rpm only above 60 °C.
+* Log → Upload now: each part is tried 3 times, newest part first, failed parts are shown (before, one failure stopped the rest at part 11).
+* New remote test-bench scenarios for the MODE button and the new menu items.
+
 ## 0.16.0
 * Cluster tab → Test bench (parked): step through scenarios on the phone with ◀ ▶ while the real frames go to the bike; the replica shows what the app expects. Mark each step ✓ Matches or ✗ Different with a note (logged as TEST lines).
 * Scenarios: right/left turn, roundabout straight and 3rd exit, flyover, U-turn, back-to-back turns, arrival, incoming call, text line/song, i-button menu (with your timing), brightness levels, MODE button test.

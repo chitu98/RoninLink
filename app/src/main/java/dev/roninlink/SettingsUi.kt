@@ -187,7 +187,7 @@ fun IButtonSettings() {
                     "on the text line one by one, every few seconds; long-press again to pick the one showing.",
                 fontSize = 12.sp, color = muted,
             )
-            IAction.entries.filter { it != IAction.OFF }.forEach { a ->
+            IAction.entries.filter { it != IAction.OFF && it.pickable }.forEach { a ->
                 Choice(a.label, action == a) { action = a; Prefs.setIAction(ctx, a) }
             }
             Text("Menu items", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
@@ -207,7 +207,18 @@ fun IButtonSettings() {
                     if (i >= 0) UpDown(i, items.size) { d -> items = items.moved(i, d); Prefs.setMenuItems(ctx, items) }
                 }
             }
+            var smart by remember { mutableStateOf(Prefs.smartMenu(ctx)) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = smart, onCheckedChange = { smart = it; Prefs.setSmartMenu(ctx, it) })
+                Spacer(Modifier.padding(4.dp))
+                Column {
+                    Text("Smart order")
+                    Text("Ringing: ANSWER, REJECT first. Navigating: NAV INFO, SHARE ETA, FUEL, STOP NAV. Music: NEXT SONG. Then your order.", fontSize = 12.sp, color = muted)
+                }
+            }
             TimingSettings()
+            ModeButtonSettings()
+            NewItemPermissions(favs)
             Text("Favourite contacts (CALL; up to 5, chosen in a submenu when more than one)", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             favs.forEachIndexed { i, f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -390,6 +401,62 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                 Button(shape = Corner, enabled = ready && !busy, onClick = { svc?.labCharTest() }) { Text("Start") }
                 OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
             }
+        }
+    }
+}
+
+
+/** MODE button gestures (rider's picks M1 M2 M3 M5, 3 Dec 2026). Every MODE press also switches Urban/Rain. */
+@Composable
+private fun ModeButtonSettings() {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(Prefs.modeGestures(ctx)) }
+    var dbl by remember { mutableStateOf(Prefs.modeDouble(ctx)) }
+    Text("MODE button", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(checked = on, onCheckedChange = { on = it; Prefs.setModeGestures(ctx, it) })
+        Spacer(Modifier.padding(4.dp))
+        Text(
+            "Each press still switches Urban/Rain. Menu open: press = next item. Parked: press = next info (range, trip, " +
+                "engine, battery, ETA). Double press = shortcut below (mode ends as before). Hold 4 s = back / close.",
+            fontSize = 12.sp, color = muted,
+        )
+    }
+    if (on) {
+        Text("Double press does", fontSize = 13.sp)
+        listOf(IAction.NAV_INFO, IAction.STATUS, IAction.TRIP, IAction.ENGINE, IAction.SHARE_ETA, IAction.NEXT, IAction.PLAY_PAUSE, IAction.MARK, IAction.MENU, IAction.OFF)
+            .forEach { a -> Choice(a.label, dbl == a) { dbl = a; Prefs.setModeDouble(ctx, a) } }
+    }
+}
+
+/** Permissions and the contact for the 0.17 items: ANSWER/REJECT, SHARE ETA (SMS + location). */
+@Composable
+private fun NewItemPermissions(favs: List<Prefs.Entry>) {
+    val ctx = LocalContext.current
+    var answer by remember { mutableStateOf(Actions.canAnswer(ctx)) }
+    var sms by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.SEND_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    var loc by remember { mutableStateOf(Actions.canLocate(ctx)) }
+    var to by remember { mutableStateOf(Prefs.shareEtaTo(ctx)) }
+    val askAnswer = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { answer = it }
+    val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { sms = it }
+    val askLoc = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { loc = Actions.canLocate(ctx) }
+    Text("ANSWER / REJECT and SHARE ETA", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        "While the phone rings, a long press opens the menu with ANSWER and REJECT first. SHARE ETA texts your ETA " +
+            "(and where you are, if allowed) to the contact below.", fontSize = 12.sp, color = muted,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!answer) OutlinedButton(shape = Corner, onClick = { askAnswer.launch(Manifest.permission.ANSWER_PHONE_CALLS) }) { Text("Allow answering") }
+        if (!sms) OutlinedButton(shape = Corner, onClick = { askSms.launch(Manifest.permission.SEND_SMS) }) { Text("Allow SMS") }
+        if (!loc) OutlinedButton(shape = Corner, onClick = {
+            askLoc.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }) { Text("Allow location") }
+    }
+    if (favs.isEmpty()) Text("Add a favourite contact below for SHARE ETA.", fontSize = 12.sp, color = accent)
+    else if (favs.size > 1) {
+        Text("SHARE ETA goes to", fontSize = 13.sp)
+        favs.forEachIndexed { i, f ->
+            Choice(f.name, (to.isBlank() && i == 0) || to == f.value) { to = f.value; Prefs.setShareEtaTo(ctx, f.value) }
         }
     }
 }

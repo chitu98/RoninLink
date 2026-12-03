@@ -149,4 +149,85 @@ object Actions {
             .map { it to (runCatching { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() }.getOrDefault(it)) }
             .sortedBy { it.second.lowercase() }
     }.getOrDefault(emptyList())
+
+    // ---------- 0.17 menu items ----------
+
+    /** Some music app is playing right now (smart menu ordering). */
+    fun musicPlaying(c: Context): Boolean = sessions(c).any { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+
+    fun canAnswer(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
+
+    /** Answer the ringing call (I11). Needs "Answer phone calls". */
+    @Suppress("DEPRECATION")
+    fun answerCall(c: Context): Boolean {
+        if (!canAnswer(c)) { RideHub.log("ANSWER permission missing"); return false }
+        return runCatching { (c.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).acceptRingingCall(); RideHub.log("CALL answered from the bike"); true }
+            .getOrElse { RideHub.log("ANSWER failed: ${it.javaClass.simpleName}"); false }
+    }
+
+    /** Reject the ringing call (I11). Same permission. */
+    @Suppress("DEPRECATION")
+    fun rejectCall(c: Context): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 28) { RideHub.log("REJECT needs Android 9"); return false }
+        if (!canAnswer(c)) { RideHub.log("REJECT permission missing"); return false }
+        return runCatching { (c.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).endCall().also { RideHub.log("CALL rejected from the bike ($it)") } }
+            .getOrElse { RideHub.log("REJECT failed: ${it.javaClass.simpleName}"); false }
+    }
+
+    /** Maps' "Exit navigation" button on its notification, kept by [NotificationReader]. */
+    @Volatile var mapsExit: android.app.PendingIntent? = null
+
+    /** Stop Google Maps navigation (I2) by pressing the Exit button of its notification. */
+    fun stopNav(): Boolean {
+        val pi = mapsExit ?: run { RideHub.log("STOP NAV: Maps shows no exit button"); return false }
+        return runCatching { pi.send(); RideHub.log("STOP NAV sent to Maps"); true }
+            .getOrElse { RideHub.log("STOP NAV failed: ${it.javaClass.simpleName}"); false }
+    }
+
+    /** Turn-by-turn to the nearest petrol pump (I4), two-wheeler mode; Maps picks the closest match. */
+    fun nearestFuel(c: Context): Boolean {
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${Uri.encode("petrol pump")}&mode=l"))
+            .setPackage(MapsParser.MAPS_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try { c.startActivity(i); RideHub.log("FUEL nav to nearest petrol pump (${state(c)})"); true }
+        catch (e: Exception) { RideHub.log("FUEL could not start Maps: ${e.javaClass.simpleName}"); false }
+    }
+
+    fun canLocate(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Last known phone position (no fresh fix: no wait, no battery), or null without permission. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun lastLocation(c: Context): android.location.Location? = if (!canLocate(c)) null else runCatching {
+        val lm = c.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
+    }.getOrNull()
+
+    /** Who SHARE ETA texts: the chosen favourite, else the first one. */
+    fun shareEtaContact(c: Context): Prefs.Entry? {
+        val favs = Prefs.favourites(c)
+        return favs.firstOrNull { it.value == Prefs.shareEtaTo(c) } ?: favs.firstOrNull()
+    }
+
+    /** SMS "On my way, arriving about 8:42 (12 min, 6.2 km left). I am here: maps link" (I3). Blocking: off the main thread. */
+    fun shareEta(c: Context, etaMin: Int?, remainingM: Int?): Boolean {
+        val who = shareEtaContact(c) ?: run { RideHub.log("SHARE ETA: no favourite contact"); return false }
+        if (ContextCompat.checkSelfPermission(c, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            RideHub.log("SHARE ETA: SMS permission missing"); return false
+        }
+        val parts = mutableListOf("On my way (riding)")
+        if (etaMin != null) {
+            val at = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, etaMin) }
+            parts[0] += ", arriving about " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(at.time) +
+                " ($etaMin min" + (remainingM?.let { ", %.1f km left".format(it / 1000.0) } ?: "") + ")"
+        }
+        lastLocation(c)?.let { parts += "I am here: https://maps.google.com/?q=%.5f,%.5f".format(java.util.Locale.US, it.latitude, it.longitude) }
+        val text = parts.joinToString(". ") + ". Sent by RoninLink."
+        return runCatching {
+            val sms = if (android.os.Build.VERSION.SDK_INT >= 31) c.getSystemService(android.telephony.SmsManager::class.java)
+                else @Suppress("DEPRECATION") android.telephony.SmsManager.getDefault()
+            sms.sendMultipartTextMessage(who.value, null, sms.divideMessage(text), null, null)
+            RideHub.log("SHARE ETA sent to ${who.name.ifBlank { "favourite" }} (eta=${etaMin ?: "-"} location=${parts.size > 1})")
+            true
+        }.getOrElse { RideHub.log("SHARE ETA failed: ${it.javaClass.simpleName}"); false }
+    }
 }

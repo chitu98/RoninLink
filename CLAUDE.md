@@ -60,6 +60,14 @@ then opening it). Brightness as 20/30/40/50 %/Max (only those dim on the Ronin).
 downloaded test (Prefs `ran_<id>`), per-frame `{"hex","checksum"}` in recipes, old turn-text test removed. Plain
 roundabout = 0x32 (0x25 is an arch).
 
+## Done in 0.17.0 (3 Dec 2026)
+Rider's picks M1 M2 M3 M5 + I1–I6 + I11 + smart order. `protocol/ModeGestures.kt` (Press/Single/Double/Many/Long
+from 5A10[11]=3 edges and 5A11[17] toggles; `modeIdleMs`/`modeLongMs` in config.json), `MenuOrder.kt`, `WarmUp.kt`;
+Rev Match from 40 °C once idle <=1600, >4000 targets only >60 °C; LiveShare.uploadNow retries 3x, newest first.
+STOP NAV fires Maps' notification "Exit" action; ANSWER/REJECT need ANSWER_PHONE_CALLS; SHARE ETA needs SEND_SMS
+(+ location optional). The app cannot set Urban/Rain: after MODE presses in the menu it tells the rider.
+Remote bench scenarios: mode-hold, mode-double, mode-parked-info, mode-menu, menu-new-items.
+
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:
 * From the snoop log: cluster brightness, i-button enable/events (call accept/reject, voice assistant, favourites

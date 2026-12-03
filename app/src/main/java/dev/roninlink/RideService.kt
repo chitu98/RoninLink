@@ -225,6 +225,7 @@ class RideService : Service() {
             RideHub.smoothLive.value = smooth.liveScore()
             RideHub.fuelLive.value = smooth.liveFuel()
             stopStats(t)
+            warmTick(t, sample)
             revGame?.let { g -> RideHub.rev.value = g.feed(sample, t.engineC) }
             if (Prefs.coach(this) && RideHub.nav.value == null) {
                 RideHub.coachKind.value = coach.feed(sample)
@@ -501,6 +502,7 @@ class RideService : Service() {
         callerJob?.cancel()
         val steps = RoninTx.marquee(name, RoninTx.CALLER_WIDTH)
         RideHub.log("CALLER $name (${steps.size} step(s))")
+        ringing = true
         callerJob = scope.launch {
             val end = System.currentTimeMillis() + maxSeconds * 1000L
             while (isActive && System.currentTimeMillis() < end) {
@@ -553,7 +555,11 @@ class RideService : Service() {
     fun callEnded() {
         if (callerJob?.isActive == true) RideHub.log("CALLER ended")
         callerJob?.cancel()
+        ringing = false
     }
+
+    /** An incoming call is showing (from its notification until it goes away). */
+    @Volatile private var ringing = false
 
     // ---------- navigation ----------
 
@@ -670,6 +676,9 @@ class RideService : Service() {
     private var menuPrev = -1                // item shown before the current one (-1: none yet)
     private var menuIndexAt = 0L
     private var menuNow: List<MenuItem> = emptyList()
+    private var menuTitle = ""
+    /** MODE pressed in the menu: show the next item now (M2). */
+    @Volatile private var menuSkip = false
     private var lastLongAt = 0L
 
     /** A menu line: picking it runs [run], or opens [sub] (CALL with several favourites, NAV with several places). */
@@ -679,14 +688,116 @@ class RideService : Service() {
     private suspend fun iButtonWatch() {
         var last = 0
         var lastRain: Boolean? = null
+        var pressAt = 0L
+        scope.launch { while (isActive) { delay(250); onModeEvents(modeGestures.tick(System.currentTimeMillis())) } }
         RideHub.telemetry.collect { t ->
+            val now = System.currentTimeMillis()
             if (t.switchCode == 4 && last != 4) onIButtonLong(simulated = false)
-            if (t.switchCode == 3 && last != 3) RideHub.log("MODE button pressed (speed ${t.speedKmh ?: 0})")
-            if (t.switchCode != 3 && last == 3) RideHub.log("MODE button released")
+            if (t.switchCode == 3 && last != 3) { pressAt = now; RideHub.log("MODE button pressed (speed ${t.speedKmh ?: 0})") }
+            if (t.switchCode != 3 && last == 3) RideHub.log("MODE button released after ${now - pressAt} ms")
             if (t.rainMode != null && lastRain != null && t.rainMode != lastRain) RideHub.log("RIDE MODE now ${if (t.rainMode == true) "Rain" else "Urban"}")
             if (t.rainMode != null) lastRain = t.rainMode
             last = t.switchCode
+            RideHub.config.value.let { c -> modeGestures.idleMs = c.modeIdleMs; modeGestures.longMs = c.modeLongMs }
+            onModeEvents(modeGestures.onSample(now, t.switchCode, t.rainMode))
         }
+    }
+
+    // ---------- MODE button (rider's picks M1 M2 M3 M5, 3 Dec 2026) ----------
+
+    private val modeGestures = dev.roninlink.protocol.ModeGestures()
+    /** Ride mode when the menu opened: told to the rider if MODE presses in the menu leave it changed. */
+    private var menuStartRain: Boolean? = null
+    private var infoIndex = 0
+    private var modeUsedByMenu = false
+
+    private fun onModeEvents(events: List<dev.roninlink.protocol.ModeGestures.Event>) {
+        for (e in events) {
+            if (e !is dev.roninlink.protocol.ModeGestures.Event.Press) RideHub.log("MODE gesture $e")
+            if (!Prefs.modeGestures(this)) continue
+            val inMenu = menuJob?.isActive == true
+            // a gesture that started in the menu only moves the menu (or goes back on a long hold)
+            val used = modeUsedByMenu
+            if (e !is dev.roninlink.protocol.ModeGestures.Event.Press && e !is dev.roninlink.protocol.ModeGestures.Event.Long) {
+                modeUsedByMenu = false
+                if (used) continue
+            }
+            when (e) {
+                // M2: in the menu each press shows the next item at once
+                is dev.roninlink.protocol.ModeGestures.Event.Press -> if (inMenu) { menuSkip = true; modeUsedByMenu = true }
+                // M5: long hold = back / cancel
+                is dev.roninlink.protocol.ModeGestures.Event.Long -> {
+                    RideHub.log("MODE long hold ${e.heldMs} ms: back (mode ${if (e.modeChanged) "changed" else "unchanged"})")
+                    modeUsedByMenu = false
+                    modeBack()
+                }
+                // M1: double press = the rider's shortcut (two switches = ride mode as before)
+                is dev.roninlink.protocol.ModeGestures.Event.Double -> if (!inMenu) {
+                    val a = Prefs.modeDouble(this)
+                    if (a == IAction.MENU) openMenu(topMenu(), "MENU") else runAction(a)
+                }
+                // M3: parked single press = next info line
+                is dev.roninlink.protocol.ModeGestures.Event.Single -> {
+                    val speed = RideHub.telemetry.value.speedKmh ?: 0
+                    if (!inMenu && speed == 0) showInfo()
+                }
+                is dev.roninlink.protocol.ModeGestures.Event.Many -> Unit
+            }
+        }
+    }
+
+    /** Long hold: close a submenu to the top menu, else close the menu, else clear the text line and stop speech. */
+    private fun modeBack() {
+        if (menuJob?.isActive == true) {
+            val inSub = menuTitle != "MENU"
+            menuJob?.cancel(); RideHub.menuShowing.value = null
+            if (inSub) openMenu(topMenu(), "MENU") else { RideHub.log("MENU closed by MODE hold"); flashText("MENU CLOSED", 2) }
+            return
+        }
+        flashJob?.cancel(); speaker.stop()
+        RideHub.log("MODE hold: text line cleared")
+    }
+
+    /** Parked info line (M3): range/fuel, trip, engine, battery, ETA; each press shows the next. */
+    private fun showInfo() {
+        val t = RideHub.telemetry.value
+        val items = buildList {
+            add(t.dteKm?.takeIf { it > 0 }?.let { "RANGE ${it}KM" } ?: t.fuelRaw?.let { "FUEL $it BARS" } ?: "FUEL ?")
+            add(t.tripAKm?.let { "TRIP %.1fKM".format(it) } ?: "TRIP ?")
+            add(t.engineC?.let { c -> warm.stage?.takeIf { warm.active }?.let { "ENG ${c}C ${it.name.take(4)}" } ?: "ENGINE ${c}C" } ?: "ENGINE ?")
+            add(t.batteryV?.let { "BATT %.1fV".format(it) } ?: "BATT ?")
+            RideHub.nav.value?.etaMin?.let { m ->
+                val at = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, m) }
+                add("ETA " + java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(at.time))
+            }
+        }
+        val text = items[infoIndex % items.size]; infoIndex++
+        RideHub.log("MODE info $text")
+        flashText(text, 6)
+    }
+
+    // ---------- warm-up guide ----------
+
+    private val warm = dev.roninlink.protocol.WarmUp()
+    private var warmWasRunning = false
+    private var warmNextFlashAt = 0L
+
+    private fun warmTick(t: dev.roninlink.protocol.Telemetry, s: Sample) {
+        val change = warm.feed(s.atMs, s.rpm, t.engineC, t.intakeC, s.speedKmh)
+        val running = s.rpm > 0
+        if (warmWasRunning && !running) warm.summary(s.atMs)?.let { RideHub.log("$it (engine off)") }
+        warmWasRunning = running
+        if (change != null) {
+            RideHub.log("WARMUP ${change.stage} at ${t.engineC} C")
+            RideHub.warmUp.value = change.phone.takeIf { change.stage != dev.roninlink.protocol.WarmUp.Stage.WARM }
+            if (change.stage == dev.roninlink.protocol.WarmUp.Stage.WARM) warm.summary(s.atMs)?.let { RideHub.log(it) }
+            if (Prefs.warmUpGuide(this)) flashText(change.cluster, 8)
+            warmNextFlashAt = s.atMs + 30_000
+        } else if (warm.active && warm.stage == dev.roninlink.protocol.WarmUp.Stage.WARMING && s.atMs >= warmNextFlashAt && Prefs.warmUpGuide(this)) {
+            t.engineC?.let { flashText("WARMING ${it}C", 6) }       // every 30 s while still cold
+            warmNextFlashAt = s.atMs + 30_000
+        }
+        if (!running && RideHub.warmUp.value != null) RideHub.warmUp.value = null
     }
 
     /** Test bench: open the i-button menu as after two long presses. */
@@ -711,7 +822,8 @@ class RideService : Service() {
                     if (pick.sub != null) openMenu(pick.sub, pick.label, waitRelease = !simulated) else pick.run?.invoke()
                 }
             }
-            action == null && (Prefs.iAction(this) == IAction.MENU || now - lastLongAt < 5_000) -> openMenu(topMenu(), "MENU", waitRelease = !simulated)
+            action == null && (Prefs.iAction(this) == IAction.MENU || now - lastLongAt < 5_000 || (ringing && callerJob?.isActive == true)) ->
+                openMenu(topMenu(), "MENU", waitRelease = !simulated)
             else -> runAction(action ?: Prefs.iAction(this))
         }
         lastLongAt = now
@@ -735,7 +847,10 @@ class RideService : Service() {
         MenuItem(menuName(pl.name, "PLACE ${i + 1}"), run = { if (!Actions.navigateTo(this, pl)) speaker.say("Maps could not start.") })
     }
 
-    private fun topMenu(): List<MenuItem> = Prefs.menuItems(this).map { a ->
+    private fun topMenu(): List<MenuItem> = dev.roninlink.protocol.MenuOrder.order(
+        Prefs.menuItems(this).map { it.name }, ringing = ringing && callerJob?.isActive == true,
+        navigating = RideHub.nav.value != null, music = Actions.musicPlaying(this), smart = Prefs.smartMenu(this),
+    ).mapNotNull { n -> runCatching { IAction.valueOf(n) }.getOrNull() }.map { a ->
         when {
             a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu())
             a == IAction.HOME && Prefs.places(this).size > 1 -> MenuItem(a.menu, sub = placeMenu())
@@ -752,7 +867,8 @@ class RideService : Service() {
         stopLine(); flashJob?.cancel()
         RideHub.log("MENU $title: ${items.joinToString(",") { it.label }}")
         menuJob?.cancel()
-        menuNow = items
+        menuNow = items; menuTitle = title; menuSkip = false
+        if (title == "MENU" && menuStartRain == null) menuStartRain = RideHub.telemetry.value.rainMode
         menuIndex = 0; menuPrev = -1; menuIndexAt = System.currentTimeMillis()
         val stepMs = RideHub.config.value.menuItemMs
         menuJob = scope.launch {
@@ -775,12 +891,35 @@ class RideService : Service() {
                         RideHub.menuShowing.value = item.label
                         val text = "> " + item.label + if (item.sub != null) " >" else ""
                         val end = System.currentTimeMillis() + stepMs
-                        while (System.currentTimeMillis() < end) { send(RoninTx.message(text)); delay(1_000) }
+                        while (System.currentTimeMillis() < end && !menuSkip) {
+                            send(RoninTx.message(text))
+                            val next = System.currentTimeMillis() + 1_000
+                            while (System.currentTimeMillis() < next && !menuSkip) delay(100)
+                        }
+                        if (menuSkip) { menuSkip = false; RideHub.log("MENU next by MODE") }
                     }
                 }
                 RideHub.log("MENU closed (no choice)")
             } finally {
                 RideHub.menuShowing.value = null
+                modeAfterMenu()
+            }
+        }
+    }
+
+    /** MODE presses in the menu also switch Urban/Rain and the app cannot switch it back: say so (M2). */
+    private fun modeAfterMenu() {
+        val before = menuStartRain ?: return
+        scope.launch {
+            delay(1_500)
+            if (menuJob?.isActive == true) return@launch
+            val now = RideHub.telemetry.value.rainMode ?: return@launch
+            menuStartRain = null
+            if (now != before) {
+                val name = if (now) "Rain" else "Urban"
+                RideHub.log("MENU left the ride mode at $name")
+                speaker.say("Ride mode is now $name. Press MODE once to switch back.")
+                flashText("MODE: ${name.uppercase()}", 4)
             }
         }
     }
@@ -817,8 +956,78 @@ class RideService : Service() {
                     (t.odometerKm?.let { " at %.1f km".format(it) } ?: "")
                 Prefs.addMark(this, line); speaker.say("Marked."); true
             }
+            IAction.NAV_INFO -> {
+                val n = RideHub.nav.value
+                if (n == null) { speaker.say("No navigation."); false } else { speaker.say(navInfoText(n)); true }
+            }
+            IAction.STOP_NAV -> Actions.stopNav().also { ok ->
+                if (ok) { RideHub.nav.value = null; speaker.say("Navigation stopped.") } else speaker.say("Stop it in Maps: no exit button found.")
+            }
+            IAction.SHARE_ETA -> {
+                val n = RideHub.nav.value
+                scope.launch {
+                    val ok = kotlinx.coroutines.withContext(Dispatchers.IO) { Actions.shareEta(this@RideService, n?.etaMin, n?.remainingM) }
+                    val who = Actions.shareEtaContact(this@RideService)?.name.orEmpty()
+                    speaker.say(if (ok) "ETA sent${if (who.isNotBlank()) " to $who" else ""}." else "ETA not sent. Add a favourite and allow SMS in the app.")
+                    flashText(if (ok) "ETA SENT" else "ETA FAILED", 3)
+                }
+                return
+            }
+            IAction.FUEL -> {
+                val km = RideHub.telemetry.value.dteKm?.takeIf { it > 0 }
+                speaker.say((km?.let { "Range $it kilometres. " } ?: "") + "Finding the nearest petrol pump.")
+                Actions.nearestFuel(this)
+            }
+            IAction.TRIP -> { speaker.say(tripText()); true }
+            IAction.ENGINE -> { speaker.say(engineText()); true }
+            IAction.ANSWER -> Actions.answerCall(this).also { ok ->
+                if (ok) callEnded() else speaker.say("Allow answering calls in the app first.")
+            }
+            IAction.REJECT -> Actions.rejectCall(this).also { ok ->
+                if (ok) callEnded() else speaker.say("Allow answering calls in the app first.")
+            }
         }
         if (a != IAction.STATUS && a.menu.isNotBlank()) flashText(if (ok) a.menu else "${a.menu} FAILED", 3)
+    }
+
+    /** NAV INFO: "Turn right in 400 metres onto Sample Road. 6.2 kilometres left, arriving 8:42." */
+    private fun navInfoText(n: NavState): String {
+        val where = n.distanceM?.let { d -> if (d >= 1000) "in %.1f kilometres".format(d / 1000.0) else "in $d metres" } ?: "now"
+        val onto = n.street.takeIf { it.isNotBlank() }?.let { " onto $it" }.orEmpty()
+        val parts = mutableListOf("${n.maneuver.label} $where$onto")
+        n.remainingM?.takeIf { it > 0 }?.let { parts += "%.1f kilometres left".format(it / 1000.0) }
+        n.etaMin?.let { m ->
+            val at = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, m) }
+            parts += "arriving " + java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(at.time) + ", $m minutes"
+        }
+        return parts.joinToString(". ") + "."
+    }
+
+    /** TRIP: distance, km/l, fuel used, Smooth score of this ride. */
+    private fun tripText(): String {
+        val f = RideHub.fuelLive.value
+        val parts = mutableListOf<String>()
+        f?.km?.takeIf { it > 0.05 }?.let { parts += "This ride %.1f kilometres".format(it) }
+        f?.rideKmPerL?.let { parts += "%.0f kilometres per litre".format(it) }
+        f?.usedMl?.takeIf { it > 0 }?.let { parts += "%.0f millilitres used".format(it) }
+        RideHub.smoothLive.value?.let { parts += "smooth score $it" }
+        RideHub.telemetry.value.tripAKm?.let { parts += "trip A %.1f".format(it) }
+        return if (parts.isEmpty()) "No ride yet." else parts.joinToString(". ") + "."
+    }
+
+    /** ENGINE: temperature and the warm-up advice. */
+    private fun engineText(): String {
+        val t = RideHub.telemetry.value
+        val c = t.engineC ?: return "Engine temperature not known yet."
+        val advice = when {
+            (t.rpm ?: 0) <= 0 -> "Engine off."
+            c < dev.roninlink.protocol.WarmUp.READY_C -> "Warming up, let it idle."
+            c < dev.roninlink.protocol.WarmUp.EASY_END_C -> "Ride gently, under 4000 rpm."
+            c < dev.roninlink.protocol.WarmUp.WARM_C -> "Ride normally, no redline yet."
+            c >= 105 -> "Hot."
+            else -> "Fully warm."
+        }
+        return "Engine $c degrees. $advice" + (t.intakeC?.let { " Air $it degrees." } ?: "")
     }
 
     /** "8:42. Range 164 kilometres, fuel 5 bars, 43 kilometres per litre this ride. Next: turn right in 400 metres…" */

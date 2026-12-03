@@ -19,6 +19,10 @@ data class RemoteConfig(
     val menuPickGraceMs: Long = 2000,
     /** Wait up to this long for the bike to release the press (its "listening" screen) before the menu starts. */
     val menuReleaseWaitMs: Long = 8000,
+    /** MODE gestures: a gesture ends after the button is quiet this long (double press window). */
+    val modeIdleMs: Long = 1200,
+    /** MODE held (5A10[11] = 3) this long = long hold (back). Only works if the bike keeps reporting the hold. */
+    val modeLongMs: Long = 4000,
     /** Resend a still text this often (the cluster clears it otherwise; also serves as the keep-alive). */
     val textRefreshMs: Long = 3000,
     /** "clamp100": 1–99 m is sent as 100 m (the Ronin shows only the last digit below 100). "exact": as is. */

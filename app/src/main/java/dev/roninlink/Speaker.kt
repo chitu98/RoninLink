@@ -28,6 +28,9 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
         queued.forEach { say(it) }
     }
 
+    /** Stop what is being said (MODE long hold). */
+    fun stop() { if (ready) runCatching { tts.stop() } }
+
     fun say(text: String) {
         if (!ready) { synchronized(pending) { pending += text }; return }
         tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ronin-${System.nanoTime()}")

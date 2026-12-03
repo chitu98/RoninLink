@@ -28,7 +28,15 @@ class RevMatch(
     companion object {
         const val TOLERANCE = 250
         const val ROUND_MS = 12_000L
-        const val MIN_ENGINE_C = 50
+        /** Revving allowed from this engine °C once the fast idle has dropped (rider: 50 °C felt too high, 2 Dec). */
+        const val MIN_ENGINE_C = 40
+        /** From here the fast idle no longer matters. */
+        const val WARM_C = 50
+        /** Idle at or below this = the ECU has ended its cold fast idle (~1700+ cold, ~1500 warm). */
+        const val SETTLED_IDLE_RPM = 1600
+        /** Targets above [GENTLE_MAX_RPM] only once the engine is above this. */
+        const val HIGH_REV_C = 60
+        const val GENTLE_MAX_RPM = 4000
     }
 
     enum class Phase { READY, PLAYING, ROUND_WON, ROUND_MISSED, BLOCKED, FINISHED }
@@ -48,6 +56,8 @@ class RevMatch(
     private var roundStart = 0L
     private var inRange = 0
     private val errors = ArrayList<Int>()
+    private var lastEngineC: Int? = null
+    private var idleSettled = false
 
     fun start(now: Long): State {
         state = State(phase = Phase.PLAYING, round = 0)
@@ -56,7 +66,9 @@ class RevMatch(
     }
 
     private fun nextRound(now: Long) {
-        val t = targets[random.nextInt(targets.size)]
+        val warm = lastEngineC?.let { it > HIGH_REV_C } ?: true
+        val pool = if (warm) targets else targets.filter { it <= GENTLE_MAX_RPM }.ifEmpty { targets }
+        val t = pool[random.nextInt(pool.size)]
         state = state.copy(phase = Phase.PLAYING, round = state.round + 1, target = t, message = "REV $t", hint = "Rev to $t rpm and hold")
         roundStart = now; inRange = 0; errors.clear()
     }
@@ -68,10 +80,22 @@ class RevMatch(
             state = state.copy(phase = Phase.FINISHED, message = "STOP BIKE", hint = "Game stopped: the bike is moving. Rev Match is for parked play only.")
             return state
         }
-        if (engineC != null && engineC < MIN_ENGINE_C) {
-            state = state.copy(phase = Phase.BLOCKED, rpm = s.rpm, message = "WARM UP", hint = "Engine is ${engineC} °C. Let it warm to $MIN_ENGINE_C °C before revving.")
+        if (engineC != null) lastEngineC = engineC
+        if (s.rpm in 1..SETTLED_IDLE_RPM) idleSettled = true
+        val block = when {
+            s.rpm <= 0 -> "START ENGINE" to "Start the engine first: Rev Match needs it running."
+            engineC != null && engineC < MIN_ENGINE_C -> "WARM UP" to "Engine is $engineC °C. Let it idle to $MIN_ENGINE_C °C before revving."
+            engineC != null && engineC < WARM_C && !idleSettled -> "WARM UP" to "Engine is $engineC °C and the fast idle is still high. Wait until it drops to about 1500 rpm."
+            else -> null
+        }
+        if (block != null) {
+            state = state.copy(phase = Phase.BLOCKED, rpm = s.rpm, message = block.first, hint = block.second)
             roundStart = s.atMs
             return state
+        }
+        if (state.phase == Phase.BLOCKED && !warmFor(state.target)) {
+            // first round was picked before the temperature was known: pick a gentle one
+            state = state.copy(round = state.round - 1); nextRound(s.atMs)
         }
         if (state.phase == Phase.BLOCKED) {
             // engine is warm now: restart the same round's clock
@@ -98,6 +122,8 @@ class RevMatch(
         state = state.copy(phase = Phase.PLAYING, rpm = s.rpm, message = "$dir ${state.target}", hint = "Target ${state.target}, now ${s.rpm}")
         return state
     }
+
+    private fun warmFor(target: Int) = target <= GENTLE_MAX_RPM || (lastEngineC?.let { it > HIGH_REV_C } ?: true)
 
     /** After a won or missed round: next round, or finish. */
     fun advance(now: Long): State {
