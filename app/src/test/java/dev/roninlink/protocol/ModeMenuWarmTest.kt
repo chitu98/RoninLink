@@ -169,3 +169,19 @@ class FuelTankTest {
         assertEquals("reserve", t.fixedBy)
     }
 }
+
+class LineArbiterTest {
+    @Test fun prioritiesDecideWhoGetsTheLine() {
+        val P = LineArbiter.Priority.values().associateBy { it.name }
+        // nothing showing: anything goes, except near a turn
+        assertTrue(LineArbiter.canShow(P["SONG"]!!, null, nearTurn = false, callerShowing = false))
+        assertEquals(false, LineArbiter.canShow(P["SONG"]!!, null, nearTurn = true, callerShowing = false))
+        assertTrue(LineArbiter.canShow(P["ALERT"]!!, null, nearTurn = true, callerShowing = false))
+        // the menu is not covered by a song or info, but an alert or another menu step may replace it
+        assertEquals(false, LineArbiter.canShow(P["INFO"]!!, P["MENU"], nearTurn = false, callerShowing = false))
+        assertTrue(LineArbiter.canShow(P["MENU"]!!, P["MENU"], nearTurn = false, callerShowing = false))
+        // while a caller shows, only alerts and the menu (to answer / reject)
+        assertEquals(false, LineArbiter.canShow(P["INFO"]!!, null, nearTurn = false, callerShowing = true))
+        assertTrue(LineArbiter.canShow(P["MENU"]!!, null, nearTurn = false, callerShowing = true))
+    }
+}

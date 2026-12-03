@@ -89,7 +89,7 @@ class NotificationReader : NotificationListenerService() {
                 // the arrow picture's fingerprint: maps turns Maps only shows as an icon (config.json iconManeuvers)
                 RideHub.log("$line icon=${bigFp?.first ?: "none"} street=[${streetHint.orEmpty()}] left=${remaining ?: "-"}")
                 lastMapsLine = line
-                if (title?.startsWith("Rerouting", ignoreCase = true) == true) RideService.instance?.flashText("REROUTING", 4)
+                if (title?.startsWith("Rerouting", ignoreCase = true) == true) RideService.instance?.flashText("REROUTING", 4, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
                 val step = MapsParser.clean(title.orEmpty()).replace(Regex("""^[\d.,]+\s*k?m\s*·\s*"""), "")
                 if (step != lastStep) {
                     // once per step: full pictures (16x16) of the main, chip and second icons, to learn a "then" turn

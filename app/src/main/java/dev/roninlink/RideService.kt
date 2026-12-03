@@ -47,7 +47,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Keeps the bike link alive in the background and drives the cluster. */
-class RideService : Service() {
+class RideService : Service(), dev.roninlink.features.RideHost {
 
     companion object {
         const val ACTION_SCAN = "scan"
@@ -85,11 +85,17 @@ class RideService : Service() {
     private val health = HealthAlerts()
     private val speaker by lazy { Speaker(this) }
 
+    // ---------- features (0.18): each in its own file under features/, fed the same bike data ----------
+    private val warmUp = dev.roninlink.features.WarmUpFeature()
+    private val features: List<dev.roninlink.features.RideFeature> = listOf(warmUp, dev.roninlink.features.TripsFuelFeature())
+    override val context: Context get() = this
+    override fun say(text: String) = speaker.say(text)
+
     /** An alert: spoken in the helmet (if on), shown on the cluster and logged. */
     fun alert(spoken: String, cluster: String, log: String) {
         RideHub.log(log)
         if (Prefs.spokenAlerts(this)) speaker.say(spoken)
-        flashText(cluster, seconds = 6)
+        flashText(cluster, seconds = 6, priority = dev.roninlink.protocol.LineArbiter.Priority.ALERT)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -211,7 +217,7 @@ class RideService : Service() {
         var lastAt = 0L
         var lastLink = RideHub.link.value
         combine(RideHub.telemetry, RideHub.link) { t, l -> t to l }.collect { (t, l) ->
-            if (lastLink == Link.READY && l != Link.READY) { endRide("link lost"); Trips.disconnected() }
+            if (lastLink == Link.READY && l != Link.READY) { endRide("link lost"); features.forEach { it.onLinkLost(this) } }
             lastLink = l
             if (l != Link.READY || t.lastSpeedFrameAt == 0L || t.lastSpeedFrameAt == lastAt) return@collect
             lastAt = t.lastSpeedFrameAt
@@ -225,9 +231,7 @@ class RideService : Service() {
             RideHub.smoothLive.value = smooth.liveScore()
             RideHub.fuelLive.value = smooth.liveFuel()
             stopStats(t)
-            warmTick(t, sample)
-            Trips.feed(this, t, sample.speedKmh, t.lastSpeedFrameAt)
-            runCatching { FuelModel.feedTank(this, t) }
+            for (f in features) runCatching { f.onSample(this, t, sample) }.onFailure { RideHub.log("FEATURE ${f.javaClass.simpleName} failed: ${it.javaClass.simpleName}") }
             revGame?.let { g -> RideHub.rev.value = g.feed(sample, t.engineC) }
             if (Prefs.coach(this) && RideHub.nav.value == null) {
                 RideHub.coachKind.value = coach.feed(sample)
@@ -526,12 +530,28 @@ class RideService : Service() {
 
     private var flashJob: Job? = null
 
-    /** Show [text] on the message line for [seconds], scrolling if it is longer than the line. */
-    fun flashText(text: String, seconds: Int = 10) {
+    private var flashPrio: dev.roninlink.protocol.LineArbiter.Priority? = null
+
+    /**
+     * Show [text] on the message line for [seconds], scrolling if it is longer than the line. [priority] decides
+     * whether it may cover what is showing ([dev.roninlink.protocol.LineArbiter]): the menu wins over info, nothing
+     * below an alert covers a turn under 300 m, and while a caller shows only alerts and the menu use the line.
+     */
+    override fun flashText(text: String, seconds: Int, priority: dev.roninlink.protocol.LineArbiter.Priority) {
         if (RideHub.link.value != Link.READY) return
-        if (callerJob?.isActive == true) return                 // the caller has the line
-        if (menuJob?.isActive == true) return                   // the i-button menu has the line
+        val current = when {
+            menuJob?.isActive == true -> dev.roninlink.protocol.LineArbiter.Priority.MENU
+            flashJob?.isActive == true -> flashPrio
+            else -> null
+        }
+        val n = RideHub.nav.value
+        val nearTurn = n != null && n.maneuver.side != dev.roninlink.protocol.Side.NONE && (n.distanceM ?: 0) <= 300
+        if (!dev.roninlink.protocol.LineArbiter.canShow(priority, current, nearTurn, callerJob?.isActive == true)) {
+            if (RideHub.verbose.value) RideHub.log("LINE skipped $priority \"$text\" (showing ${current ?: "turn/caller"})")
+            return
+        }
         flashJob?.cancel()
+        flashPrio = priority
         val steps = RoninTx.marquee(text, MESSAGE_WIDTH)
         flashJob = scope.launch {
             val end = System.currentTimeMillis() + seconds * 1000L
@@ -552,7 +572,7 @@ class RideService : Service() {
         if (n != null && (n.distanceM ?: 0) < 300) return       // never cover the arrow close to a turn
         val text = RoninTx.englishOnly(title).ifBlank { return }
         RideHub.log("SONG $text")
-        flashText(text, seconds = 10)
+        flashText(text, seconds = 10, priority = dev.roninlink.protocol.LineArbiter.Priority.SONG)
     }
 
     fun callEnded() {
@@ -658,7 +678,7 @@ class RideService : Service() {
         if (coachRideStart == 0L) coachRideStart = now
         // a break after 2 hours of riding, then every hour
         val showBreak = now - coachRideStart > 2 * 3600_000L && now - coachBreakAt > 3600_000L
-        if (showBreak) { coachBreakAt = now; flashText("TAKE A BREAK", 8); RideHub.log("COACH break reminder") }
+        if (showBreak) { coachBreakAt = now; flashText("TAKE A BREAK", 8, dev.roninlink.protocol.LineArbiter.Priority.GUIDE); RideHub.log("COACH break reminder") }
         val code = if (now - coachBreakAt < 8_000) Prefs.icon(this, "COACH_BREAK") ?: 0x4E
             else Prefs.icon(this, "COACH_${kind.name}") ?: kind.code
         if (kind != coachSentKind || now - coachSentAt >= 2_000) {
@@ -669,7 +689,7 @@ class RideService : Service() {
         // live mileage on the text line every 3 minutes
         if (now - coachLastKmplAt > 180_000) {
             coachLastKmplAt = now
-            RideHub.fuelLive.value?.rideKmPerL?.let { flashText("%.0f KM/L".format(it), 5) }
+            RideHub.fuelLive.value?.rideKmPerL?.let { flashText("%.0f KM/L".format(it), 5, dev.roninlink.protocol.LineArbiter.Priority.COACH) }
         }
     }
 
@@ -798,7 +818,7 @@ class RideService : Service() {
             Trips.ride.value?.let { add("LONG %.0fKM".format(it.km)) }
             Trips.fuel.value?.let { add("FILL %.0fKM".format(it.km)) }
             t.tripAKm?.let { add("TRIP A %.1f".format(it)) }
-            add(t.engineC?.let { c -> warm.stage?.takeIf { warm.active }?.let { "ENG ${c}C ${it.name.take(4)}" } ?: "ENGINE ${c}C" } ?: "ENGINE ?")
+            add(t.engineC?.let { c -> warmUp.warm.stage?.takeIf { warmUp.warm.active }?.let { "ENG ${c}C ${it.name.take(4)}" } ?: "ENGINE ${c}C" } ?: "ENGINE ?")
             add(t.batteryV?.let { "BATT %.1fV".format(it) } ?: "BATT ?")
             RideHub.nav.value?.etaMin?.let { m ->
                 val at = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, m) }
@@ -808,30 +828,6 @@ class RideService : Service() {
         val text = items[infoIndex % items.size]; infoIndex++
         RideHub.log("MODE info $text")
         flashText(text, 6)
-    }
-
-    // ---------- warm-up guide ----------
-
-    private val warm = dev.roninlink.protocol.WarmUp()
-    private var warmWasRunning = false
-    private var warmNextFlashAt = 0L
-
-    private fun warmTick(t: dev.roninlink.protocol.Telemetry, s: Sample) {
-        val change = warm.feed(s.atMs, s.rpm, t.engineC, t.intakeC, s.speedKmh)
-        val running = s.rpm > 0
-        if (warmWasRunning && !running) warm.summary(s.atMs)?.let { RideHub.log("$it (engine off)") }
-        warmWasRunning = running
-        if (change != null) {
-            RideHub.log("WARMUP ${change.stage} at ${t.engineC} C")
-            RideHub.warmUp.value = change.phone.takeIf { change.stage != dev.roninlink.protocol.WarmUp.Stage.WARM }
-            if (change.stage == dev.roninlink.protocol.WarmUp.Stage.WARM) warm.summary(s.atMs)?.let { RideHub.log(it) }
-            if (Prefs.warmUpGuide(this)) flashText(change.cluster, 8)
-            warmNextFlashAt = s.atMs + 30_000
-        } else if (warm.active && warm.stage == dev.roninlink.protocol.WarmUp.Stage.WARMING && s.atMs >= warmNextFlashAt && Prefs.warmUpGuide(this)) {
-            t.engineC?.let { flashText("WARMING ${it}C", 6) }       // every 30 s while still cold
-            warmNextFlashAt = s.atMs + 30_000
-        }
-        if (!running && RideHub.warmUp.value != null) RideHub.warmUp.value = null
     }
 
     /** Test bench: open the i-button menu as after two long presses. */
@@ -993,7 +989,7 @@ class RideService : Service() {
                 val name = if (now) "Rain" else "Urban"
                 RideHub.log("MENU left the ride mode at $name")
                 speaker.say("Ride mode is now $name. Press MODE once to switch back.")
-                flashText("MODE: ${name.uppercase()}", 4)
+                flashText("MODE: ${name.uppercase()}", 4, dev.roninlink.protocol.LineArbiter.Priority.GUIDE)
             }
         }
     }
@@ -1339,7 +1335,7 @@ class RideService : Service() {
     fun labShowSong() {
         val t = RideHub.track.value
         if (t.isNullOrBlank()) { RideHub.log("MUSIC no song known yet (play something first)"); return }
-        flashText(RoninTx.englishOnly(t).ifBlank { "SONG" }, seconds = 10)
+        flashText(RoninTx.englishOnly(t).ifBlank { "SONG" }, seconds = 10, priority = dev.roninlink.protocol.LineArbiter.Priority.SONG)
     }
 
     fun labStop() {
