@@ -39,7 +39,7 @@ class ModeMenuWarmTest {
     }
 
     @Test fun longHoldFiresOnceAndNoSingleAfter() {
-        val g = ModeGestures(longMs = 4000)
+        val g = ModeGestures(longMs = 2600)
         val ev = g.run(
             Triple(0, 0, false), Triple(1000, 3, false), Triple(3000, 3, false), Triple(5100, 3, false),
             Triple(6000, 0, false), Triple(9000, 0, false),
@@ -74,6 +74,7 @@ class ModeMenuWarmTest {
         val w = WarmUp()
         assertNull(w.feed(0, 1500, 85, 40, 0))
         assertEquals(false, w.active)
+        assertNull(w.summary(10_000))
     }
 
     @Test fun revMatchNeedsEngineRunningAndGentleTargetsWhenCool() {
@@ -121,5 +122,19 @@ class TripCatchUpTest {
         assertEquals(12.3, TripMeter.catchUp(98.5, 14000.0, 110.8, 14012.0), 0.001)
         assertEquals(5.0, TripMeter.catchUp(98.5, 14000.0, 0.0, 14005.0), 0.001)   // B was reset meanwhile: odometer
         assertEquals(0.0, TripMeter.catchUp(98.5, 14000.0, 99.0, 13990.0), 0.001)
+    }
+}
+
+class MenuLearnTest {
+    @Test fun eveningHomeMorningWork() {
+        val m = MenuLearn()
+        repeat(4) { m.record("PLACE:Work", 10); m.record("PLACE:Home", 19) }
+        m.record("PLACE:Home", 18)
+        val rider = listOf("STATUS", "CALL", "PLACE:Home", "PLACE:Work", "TRIP")
+        assertEquals(listOf("PLACE:Work", "STATUS", "CALL", "PLACE:Home", "TRIP"), m.order(rider, 9))
+        assertEquals(listOf("PLACE:Home", "STATUS", "CALL", "PLACE:Work", "TRIP"), m.order(rider, 18))
+        assertEquals(rider, m.order(rider, 14))                                   // no habit at 2 pm
+        val back = MenuLearn.decode(m.encode())
+        assertEquals(m.order(rider, 18), back.order(rider, 18))
     }
 }

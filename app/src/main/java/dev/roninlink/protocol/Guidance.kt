@@ -22,7 +22,11 @@ data class RemoteConfig(
     /** MODE gestures: a gesture ends after the button is quiet this long (double press window). */
     val modeIdleMs: Long = 1200,
     /** MODE held (5A10[11] = 3) this long = long hold (back). Only works if the bike keeps reporting the hold. */
-    val modeLongMs: Long = 4000,
+    val modeLongMs: Long = 2600,
+    /** i-menu item key (IAction name, "PLACE", "FAV") -> arrow-area picture shown while it is on the text line and no
+     *  navigation runs. The Ronin has no home/phone/music pictures: 08 flag, 07 ahead, 28 no entry, 51 fuel. */
+    val menuIcons: Map<String, Int> = mapOf("PLACE" to 0x08, "HOME" to 0x08, "NAV_INFO" to 0x07, "STOP_NAV" to 0x28,
+        "FUEL" to 0x51, "SHARE_ETA" to 0x08, "MARK" to 0x08),
     /** Resend a still text this often (the cluster clears it otherwise; also serves as the keep-alive). */
     val textRefreshMs: Long = 3000,
     /** "clamp100": 1–99 m is sent as 100 m (the Ronin shows only the last digit below 100). "exact": as is. */

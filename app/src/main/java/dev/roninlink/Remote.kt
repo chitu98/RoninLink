@@ -127,6 +127,7 @@ object Remote {
             menuReleaseWaitMs = j.optLong("menuReleaseWaitMs", d.menuReleaseWaitMs).coerceIn(0, 15_000),
             modeIdleMs = j.optLong("modeIdleMs", d.modeIdleMs).coerceIn(400, 4_000),
             modeLongMs = j.optLong("modeLongMs", d.modeLongMs).coerceIn(1_500, 15_000),
+            menuIcons = if (j.has("menuIcons")) map("menuIcons").mapValues { (it.value as Number).toInt() } else d.menuIcons,
             shortDistanceMode = j.optString("shortDistanceMode", d.shortDistanceMode),
             hintWindowM = j.optInt("hintWindowM", d.hintWindowM),
             textArrowBelowM = j.optInt("textArrowBelowM", d.textArrowBelowM),

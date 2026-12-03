@@ -8,7 +8,7 @@ package dev.roninlink.protocol
  * Events: [Event.Press] right away (menu: next item), then one of [Event.Single], [Event.Double], [Event.Many]
  * once the button has been quiet for [idleMs], or [Event.Long] when the code stays 3 for [longMs].
  */
-class ModeGestures(var idleMs: Long = 1200, var longMs: Long = 4000) {
+class ModeGestures(var idleMs: Long = 1200, var longMs: Long = 2600) {
     sealed class Event {
         object Press : Event()
         /** [modeChanged]: the ride mode differs from before the gesture (false = net unchanged). */

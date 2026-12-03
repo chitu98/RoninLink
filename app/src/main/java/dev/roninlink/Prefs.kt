@@ -183,6 +183,17 @@ object Prefs {
     fun setModeGestures(c: Context, v: Boolean) = p(c).edit().putBoolean("modeGestures", v).apply()
     fun modeDouble(c: Context) = runCatching { IAction.valueOf(p(c).getString("modeDouble", "NAV_INFO")!!) }.getOrDefault(IAction.NAV_INFO)
     fun setModeDouble(c: Context, v: IAction) = p(c).edit().putString("modeDouble", v.name).apply()
+    /** MODE in the i-menu: true = back one item (rider 3 Dec), false = next item. */
+    fun modeMenuBack(c: Context) = p(c).getBoolean("modeMenuBack", true)
+    fun setModeMenuBack(c: Context, v: Boolean) = p(c).edit().putBoolean("modeMenuBack", v).apply()
+    /** Learn menu order from picks per time of day. */
+    fun menuLearning(c: Context) = p(c).getBoolean("menuLearning", true)
+    fun setMenuLearning(c: Context, v: Boolean) = p(c).edit().putBoolean("menuLearning", v).apply()
+    fun menuLearn(c: Context): String? = p(c).getString("menuLearn", null)
+    fun setMenuLearn(c: Context, v: String?) = p(c).edit().putString("menuLearn", v).apply()
+    /** Beeps in the helmet when the bike registers a press (i-button and MODE). */
+    fun buttonCues(c: Context) = p(c).getBoolean("buttonCues", true)
+    fun setButtonCues(c: Context, v: Boolean) = p(c).edit().putBoolean("buttonCues", v).apply()
     /** Warm-up guide on the cluster text line after each cold start. */
     fun warmUpGuide(c: Context) = p(c).getBoolean("warmUpGuide", true)
     fun setWarmUpGuide(c: Context, v: Boolean) = p(c).edit().putBoolean("warmUpGuide", v).apply()

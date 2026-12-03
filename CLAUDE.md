@@ -71,6 +71,10 @@ Remote bench scenarios: mode-hold, mode-double, mode-parked-info, mode-menu, men
 "since refuel" meters from Trip B increments (5A19 trips wrap at 999.9 in the frame), catch-up from ODO/Trip B
 after riding without the phone, auto snapshot when a bike trip drops. No trip/ODO write exists: never add one.
 Rider tried the Disha app before 1 Dec: it changed the clock and trip data.
+0.17.2 (3 Dec ride: 6/7 NAV picks and ASSIST failed with the phone locked, screen off): `WakeActivity` (show when
+locked + turn screen on + requestDismissKeyguard, then start Maps/assistant; hands-free voice search when locked).
+Places flat in the main menu, `MenuLearn` (picks per hour, decay 0.97), MODE in menu = back one item, hold 2.6 s
+= up/close (3.3 s hold did not toggle the mode), helmet beeps for presses, `menuIcons` in config (no home icon exists).
 
 ## Next build (after the rider's TVS Connect HCI snoop log)
 Agreed with the rider on 1 Dec 2026:

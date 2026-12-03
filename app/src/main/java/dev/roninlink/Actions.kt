@@ -38,7 +38,8 @@ object Actions {
         val uri = Uri.parse("google.navigation:q=${Uri.encode(place.value)}&mode=l")   // l = two-wheeler
         val i = Intent(Intent.ACTION_VIEW, uri).setPackage(MapsParser.MAPS_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            c.startActivity(i); RideHub.log("NAV to ${place.name} started (${state(c)})"); true
+            RideHub.log("NAV to ${place.name} (${state(c)})")
+            if (needsWake(c)) WakeActivity.launch(c, i, "Maps") else { c.startActivity(i); true }
         } catch (e: Exception) {
             RideHub.log("HOME could not start Maps: ${e.javaClass.simpleName}"); false
         }
@@ -63,6 +64,13 @@ object Actions {
     /** "Display over other apps": without it Android silently drops activity starts from the background. */
     fun canOpenFromBackground(c: Context) = android.provider.Settings.canDrawOverlays(c)
 
+    /** Screen off or lock screen showing: start through [WakeActivity]. */
+    fun needsWake(c: Context): Boolean {
+        val km = c.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        val pm = c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        return km.isKeyguardLocked || !pm.isInteractive
+    }
+
     private fun state(c: Context): String {
         val km = c.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
         val pm = c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
@@ -74,9 +82,20 @@ object Actions {
             RideHub.log("ASSIST not allowed from background (${state(c)})")
             return false
         }
+        if (needsWake(c)) {
+            // locked in a pocket: the hands-free voice search is made for headsets and works on a secure lock screen
+            val hf = Intent(android.speech.RecognizerIntent.ACTION_VOICE_SEARCH_HANDS_FREE)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_SECURE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (hf.resolveActivity(c.packageManager) != null) {
+                RideHub.log("ASSIST hands-free (${state(c)})")
+                return WakeActivity.launch(c, hf, "assistant")
+            }
+        }
         for (action in listOf(Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST)) {
             try {
-                c.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                val i = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (i.resolveActivity(c.packageManager) == null) continue
+                if (needsWake(c)) WakeActivity.launch(c, i, "assistant") else c.startActivity(i)
                 RideHub.log("ASSIST opened ($action, ${state(c)})"); return true
             } catch (e: ActivityNotFoundException) {
                 continue
@@ -188,7 +207,7 @@ object Actions {
     fun nearestFuel(c: Context): Boolean {
         val i = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${Uri.encode("petrol pump")}&mode=l"))
             .setPackage(MapsParser.MAPS_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try { c.startActivity(i); RideHub.log("FUEL nav to nearest petrol pump (${state(c)})"); true }
+        return try { RideHub.log("FUEL nav to nearest petrol pump (${state(c)})"); if (needsWake(c)) WakeActivity.launch(c, i, "Maps") else { c.startActivity(i); true } }
         catch (e: Exception) { RideHub.log("FUEL could not start Maps: ${e.javaClass.simpleName}"); false }
     }
 

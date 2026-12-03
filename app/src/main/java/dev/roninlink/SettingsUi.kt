@@ -422,6 +422,32 @@ private fun ModeButtonSettings() {
             fontSize = 12.sp, color = muted,
         )
     }
+    var back by remember { mutableStateOf(Prefs.modeMenuBack(ctx)) }
+    var cues by remember { mutableStateOf(Prefs.buttonCues(ctx)) }
+    var learnOn by remember { mutableStateOf(Prefs.menuLearning(ctx)) }
+    if (on) {
+        Text("MODE while the menu shows", fontSize = 13.sp)
+        Choice("Back one item (the menu moves forward by itself)", back) { back = true; Prefs.setModeMenuBack(ctx, true) }
+        Choice("Next item", !back) { back = false; Prefs.setModeMenuBack(ctx, false) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(checked = cues, onCheckedChange = { cues = it; Prefs.setButtonCues(ctx, it) })
+        Spacer(Modifier.padding(4.dp))
+        Text(
+            "Beeps in the helmet. i-button: hold ~1 s until the beep, let go; wait for the \"ready\" chime (5–6 s) before " +
+                "the next press. MODE: a short pip = press seen; keep holding ~3 s until the double beep = back / close.",
+            fontSize = 12.sp, color = muted,
+        )
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(checked = learnOn, onCheckedChange = { learnOn = it; Prefs.setMenuLearning(ctx, it) })
+        Spacer(Modifier.padding(4.dp))
+        Column {
+            Text("Learn menu order", fontSize = 14.sp)
+            Text("What you pick at this time of day comes first (e.g. WORK in the morning, HOME after 6 pm).", fontSize = 12.sp, color = muted)
+        }
+    }
+    if (learnOn) OutlinedButton(shape = Corner, onClick = { Prefs.setMenuLearn(ctx, null) }) { Text("Forget learned order") }
     if (on) {
         Text("Double press does", fontSize = 13.sp)
         listOf(IAction.NAV_INFO, IAction.STATUS, IAction.TRIP, IAction.ENGINE, IAction.SHARE_ETA, IAction.NEXT, IAction.PLAY_PAUSE, IAction.MARK, IAction.MENU, IAction.OFF)

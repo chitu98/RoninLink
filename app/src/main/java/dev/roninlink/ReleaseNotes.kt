@@ -5,6 +5,16 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.17.2", listOf(
+            "i-button with the phone locked in your pocket: Maps and the voice assistant now open over the lock screen (screen turns on). With a secure lock, set your helmet intercom as a trusted device (Settings → Lock screen → Smart Lock / Extend Unlock) so nothing needs touching; otherwise you are told to unlock once.",
+            "Voice assistant when locked uses Android's hands-free voice search (made for headsets).",
+            "Menu: saved places (HOME, WORK) are directly in the main menu, no NAV submenu (one 5–6 s wait less).",
+            "Menu learns from your picks per time of day: e.g. WORK first in the morning, HOME first after 6 pm. Ride tab → i-button → Learn menu order (and Forget).",
+            "MODE in the menu: press = back one item (the menu moves forward by itself), hold ~3 s = back to the main menu / close. Option: press = next item.",
+            "Beeps in the helmet: i-button one beep = press registered (let go), chime = bike ready for the next press; MODE pip = press seen, double beep = long hold registered.",
+            "Pictures in the arrow area for menu items when not navigating: flag for places, fuel pump for FUEL, no-entry for STOP NAV, arrow for NAV INFO.",
+            "MODE long hold now ~2.6 s (a 3.3 s hold did not switch Urban/Rain on 3 Dec). Warm-up summary skipped after a hot restart.",
+        )),
         Notes("0.17.1", listOf(
             "Ride tab → Trips: the bike's Trip A, Trip B and ODO, with \"Save now\" (optional note) and a list of saved values. One is saved each day when the bike connects.",
             "If the bike's Trip A or B drops (reset on the bike or by another app), the old value is saved automatically.",

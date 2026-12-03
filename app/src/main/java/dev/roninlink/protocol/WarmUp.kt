@@ -42,6 +42,7 @@ class WarmUp {
     private var fastIdleRpm = 0
     private val reachedAt = mutableMapOf<Int, Long>()
     private var running = false
+    private var hot = false
 
     /** True between an engine start (rpm > 0) and the guide ending at [Stage.WARM] or the engine stopping. */
     val active get() = running && stage != null && stage != Stage.WARM
@@ -56,7 +57,8 @@ class WarmUp {
             running = true; startAt = now; startC = engineC; idleSince = now; fastIdleRpm = 0; reachedAt.clear()
             if (airC == null) airC = intakeC
             stage = null
-            if (engineC != null && engineC >= WARM_C) { stage = Stage.WARM; return null }
+            hot = engineC != null && engineC >= WARM_C
+            if (hot) { stage = Stage.WARM; return null }
         }
         if (!running) return null
         if (rpm <= 0) { running = false; return null }
@@ -78,7 +80,7 @@ class WarmUp {
 
     /** "WARMUP air 24C start 31C to40 1m50s to70 6m10s to80 - fastIdle 1660" for the log; null before a start. */
     fun summary(now: Long): String? {
-        if (startAt == 0L) return null
+        if (startAt == 0L || hot) return null          // hot restart: nothing to learn (3 Dec log said "start 102C")
         fun at(c: Int) = reachedAt[c]?.let { t -> val s = (t - startAt) / 1000; "${s / 60}m${"%02d".format(s % 60)}s" } ?: "-"
         return "WARMUP air ${airC?.let { "${it}C" } ?: "?"} start ${startC?.let { "${it}C" } ?: "?"} " +
             "to40 ${at(40)} to70 ${at(EASY_END_C)} to80 ${at(WARM_C)} fastIdle ${if (fastIdleRpm > 0) fastIdleRpm else "?"} " +

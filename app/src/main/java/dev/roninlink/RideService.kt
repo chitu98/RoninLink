@@ -678,12 +678,22 @@ class RideService : Service() {
     private var menuIndexAt = 0L
     private var menuNow: List<MenuItem> = emptyList()
     private var menuTitle = ""
-    /** MODE pressed in the menu: show the next item now (M2). */
-    @Volatile private var menuSkip = false
+    /** MODE pressed in the menu: -1 = back one item (default), +1 = next item. */
+    @Volatile private var menuStep = 0
+    private var iconShown = false
+    private var learnCache: dev.roninlink.protocol.MenuLearn? = null
+    private var learnSrc: String? = "\u0000"
+    /** Reloaded when the saved data changes ("Forget learned order" on the Ride tab). */
+    private val learn: dev.roninlink.protocol.MenuLearn
+        get() {
+            val s = Prefs.menuLearn(this)
+            if (s != learnSrc || learnCache == null) { learnCache = dev.roninlink.protocol.MenuLearn.decode(s); learnSrc = s }
+            return learnCache!!
+        }
     private var lastLongAt = 0L
 
     /** A menu line: picking it runs [run], or opens [sub] (CALL with several favourites, NAV with several places). */
-    private class MenuItem(val label: String, val sub: List<MenuItem>? = null, val run: (() -> Unit)? = null)
+    private class MenuItem(val label: String, val sub: List<MenuItem>? = null, val key: String = label, val run: (() -> Unit)? = null)
 
     /** The bike reports a long press as 5A10[11] = 4 and holds it until the phone answers (status [16] 0x20, 0x50). */
     private suspend fun iButtonWatch() {
@@ -693,7 +703,8 @@ class RideService : Service() {
         scope.launch { while (isActive) { delay(250); onModeEvents(modeGestures.tick(System.currentTimeMillis())) } }
         RideHub.telemetry.collect { t ->
             val now = System.currentTimeMillis()
-            if (t.switchCode == 4 && last != 4) onIButtonLong(simulated = false)
+            if (t.switchCode == 4 && last != 4) { cue(android.media.ToneGenerator.TONE_PROP_BEEP, 150); onIButtonLong(simulated = false) }
+            if (t.switchCode != 4 && last == 4) cue(android.media.ToneGenerator.TONE_PROP_ACK, 200)     // bike ready for the next press
             if (t.switchCode == 3 && last != 3) { pressAt = now; RideHub.log("MODE button pressed (speed ${t.speedKmh ?: 0})") }
             if (t.switchCode != 3 && last == 3) RideHub.log("MODE button released after ${now - pressAt} ms")
             if (t.rainMode != null && lastRain != null && t.rainMode != lastRain) RideHub.log("RIDE MODE now ${if (t.rainMode == true) "Rain" else "Urban"}")
@@ -702,6 +713,20 @@ class RideService : Service() {
             RideHub.config.value.let { c -> modeGestures.idleMs = c.modeIdleMs; modeGestures.longMs = c.modeLongMs }
             onModeEvents(modeGestures.onSample(now, t.switchCode, t.rainMode))
         }
+    }
+
+    // ---------- press cues (rider 3 Dec: "I am doing guess work") ----------
+
+    /**
+     * Beeps through the phone's media audio (the helmet intercom when connected):
+     *  i-button: one beep = long press registered (let go), "ack" = the bike is ready for the next press.
+     *  MODE: short pip = press seen, double beep = long hold registered (let go).
+     */
+    private val tones by lazy { runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90) }.getOrNull() }
+
+    private fun cue(tone: Int, ms: Int) {
+        if (!Prefs.buttonCues(this)) return
+        runCatching { tones?.startTone(tone, ms) }
     }
 
     // ---------- MODE button (rider's picks M1 M2 M3 M5, 3 Dec 2026) ----------
@@ -715,6 +740,8 @@ class RideService : Service() {
     private fun onModeEvents(events: List<dev.roninlink.protocol.ModeGestures.Event>) {
         for (e in events) {
             if (e !is dev.roninlink.protocol.ModeGestures.Event.Press) RideHub.log("MODE gesture $e")
+            if (e is dev.roninlink.protocol.ModeGestures.Event.Press) cue(android.media.ToneGenerator.TONE_PROP_BEEP, 80)
+            if (e is dev.roninlink.protocol.ModeGestures.Event.Long) cue(android.media.ToneGenerator.TONE_PROP_BEEP2, 300)
             if (!Prefs.modeGestures(this)) continue
             val inMenu = menuJob?.isActive == true
             // a gesture that started in the menu only moves the menu (or goes back on a long hold)
@@ -725,7 +752,7 @@ class RideService : Service() {
             }
             when (e) {
                 // M2: in the menu each press shows the next item at once
-                is dev.roninlink.protocol.ModeGestures.Event.Press -> if (inMenu) { menuSkip = true; modeUsedByMenu = true }
+                is dev.roninlink.protocol.ModeGestures.Event.Press -> if (inMenu) { menuStep = if (Prefs.modeMenuBack(this)) -1 else 1; modeUsedByMenu = true }
                 // M5: long hold = back / cancel
                 is dev.roninlink.protocol.ModeGestures.Event.Long -> {
                     RideHub.log("MODE long hold ${e.heldMs} ms: back (mode ${if (e.modeChanged) "changed" else "unchanged"})")
@@ -821,6 +848,10 @@ class RideService : Service() {
                 menuJob?.cancel(); RideHub.menuShowing.value = null
                 if (pick != null) {
                     RideHub.log("MENU picked ${pick.label}")
+                    if (Prefs.menuLearning(this)) {
+                        learn.record(pick.key, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+                        Prefs.setMenuLearn(this, learn.encode())
+                    }
                     if (pick.sub != null) openMenu(pick.sub, pick.label, waitRelease = !simulated) else pick.run?.invoke()
                 }
             }
@@ -838,25 +869,43 @@ class RideService : Service() {
     /** Name as the text line can show it: English letters only, 9 characters after the "> " marker. */
     private fun menuName(name: String, fallback: String) = RoninTx.englishOnly(name).uppercase().take(9).ifBlank { fallback }
 
-    private fun callMenu(): List<MenuItem> = Prefs.favourites(this).mapIndexed { i, f ->
-        MenuItem(menuName(f.name, "CONTACT ${i + 1}"), run = {
+    private fun hour() = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    private fun <T> learned(items: List<T>, key: (T) -> String): List<T> =
+        if (!Prefs.menuLearning(this)) items else learn.order(items.map(key), hour()).map { k -> items.first { key(it) == k } }
+
+    private fun callMenu(): List<MenuItem> = learned(Prefs.favourites(this).distinctBy { it.name }) { "FAV:${it.name}" }.mapIndexed { i, f ->
+        MenuItem(menuName(f.name, "CONTACT ${i + 1}"), key = "FAV:${f.name}", run = {
             val ok = Actions.call(this, f)
             if (!ok) speaker.say(if (Actions.canCall(this)) "The call could not start." else "Allow phone calls in the app first.")
         })
     }
 
-    private fun placeMenu(): List<MenuItem> = Prefs.places(this).mapIndexed { i, pl ->
-        MenuItem(menuName(pl.name, "PLACE ${i + 1}"), run = { if (!Actions.navigateTo(this, pl)) speaker.say("Maps could not start.") })
-    }
+    private fun placeItem(i: Int, pl: Prefs.Entry) =
+        MenuItem(menuName(pl.name, "PLACE ${i + 1}"), key = "PLACE:${pl.name}", run = { if (!Actions.navigateTo(this, pl)) speaker.say("Maps could not start.") })
 
-    private fun topMenu(): List<MenuItem> = dev.roninlink.protocol.MenuOrder.order(
-        Prefs.menuItems(this).map { it.name }, ringing = ringing && callerJob?.isActive == true,
-        navigating = RideHub.nav.value != null, music = Actions.musicPlaying(this), smart = Prefs.smartMenu(this),
-    ).mapNotNull { n -> runCatching { IAction.valueOf(n) }.getOrNull() }.map { a ->
-        when {
-            a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu())
-            a == IAction.HOME && Prefs.places(this).size > 1 -> MenuItem(a.menu, sub = placeMenu())
-            else -> MenuItem(a.menu, run = { runAction(a) })
+    private fun placeMenu(): List<MenuItem> = learned(Prefs.places(this).distinctBy { it.name }) { "PLACE:${it.name}" }.mapIndexed { i, pl -> placeItem(i, pl) }
+
+    /**
+     * Main menu: the rider's items, saved places straight in it (HOME, WORK; no NAV submenu, which cost a second 5-6 s
+     * wait, 3 Dec), habits by time of day first ([MenuLearn]), then what is happening now first ([MenuOrder]).
+     */
+    private fun topMenu(): List<MenuItem> {
+        val places = Prefs.places(this).distinctBy { it.name }
+        val flat = places.size in 2..4
+        val keys = Prefs.menuItems(this).flatMap { a -> if (a == IAction.HOME && flat) places.map { "PLACE:${it.name}" } else listOf(a.name) }
+        val ordered = dev.roninlink.protocol.MenuOrder.order(
+            if (Prefs.menuLearning(this)) learn.order(keys, hour()) else keys, ringing = ringing && callerJob?.isActive == true,
+            navigating = RideHub.nav.value != null, music = Actions.musicPlaying(this), smart = Prefs.smartMenu(this),
+        )
+        return ordered.mapNotNull { k ->
+            if (k.startsWith("PLACE:")) places.indexOfFirst { "PLACE:${it.name}" == k }.takeIf { it >= 0 }?.let { placeItem(it, places[it]) }
+            else runCatching { IAction.valueOf(k) }.getOrNull()?.let { a ->
+                when {
+                    a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu(), key = a.name)
+                    a == IAction.HOME && places.size > 1 -> MenuItem(a.menu, sub = placeMenu(), key = a.name)
+                    else -> MenuItem(a.menu, key = a.name, run = { runAction(a) })
+                }
+            }
         }
     }
 
@@ -869,7 +918,7 @@ class RideService : Service() {
         stopLine(); flashJob?.cancel()
         RideHub.log("MENU $title: ${items.joinToString(",") { it.label }}")
         menuJob?.cancel()
-        menuNow = items; menuTitle = title; menuSkip = false
+        menuNow = items; menuTitle = title; menuStep = 0
         if (title == "MENU" && menuStartRain == null) menuStartRain = RideHub.telemetry.value.rainMode
         menuIndex = 0; menuPrev = -1; menuIndexAt = System.currentTimeMillis()
         val stepMs = RideHub.config.value.menuItemMs
@@ -886,24 +935,40 @@ class RideService : Service() {
                     delay(500)
                 }
                 var shown = -1
-                repeat(2) {
-                    for ((i, item) in items.withIndex()) {
-                        menuPrev = shown; shown = i
-                        menuIndex = i; menuIndexAt = System.currentTimeMillis()
-                        RideHub.menuShowing.value = item.label
-                        val text = "> " + item.label + if (item.sub != null) " >" else ""
-                        val end = System.currentTimeMillis() + stepMs
-                        while (System.currentTimeMillis() < end && !menuSkip) {
-                            send(RoninTx.message(text))
-                            val next = System.currentTimeMillis() + 1_000
-                            while (System.currentTimeMillis() < next && !menuSkip) delay(100)
+                var i = 0
+                var rounds = 0                        // items shown; the menu closes after two rounds
+                while (rounds < items.size * 2) {
+                    val item = items[i]
+                    menuPrev = shown; shown = i
+                    menuIndex = i; menuIndexAt = System.currentTimeMillis()
+                    RideHub.menuShowing.value = item.label
+                    val text = "> " + item.label + if (item.sub != null) " >" else ""
+                    val end = System.currentTimeMillis() + stepMs
+                    // a picture in the arrow area when it helps (flag for places, fuel pump …), only without navigation
+                    val icon = RideHub.config.value.menuIcons[item.key.substringBefore(':')]
+                    var tick = 0
+                    while (System.currentTimeMillis() < end && menuStep == 0) {
+                        send(RoninTx.message(text))
+                        if (RideHub.nav.value == null && (icon != null || iconShown) && tick++ % 3 == 0) {
+                            send(RoninTx.nav(0, 0, icon ?: TurnCodes.BLANK, 5), needsChecksum = true); iconShown = icon != null
                         }
-                        if (menuSkip) { menuSkip = false; RideHub.log("MENU next by MODE") }
+                        val next = System.currentTimeMillis() + 1_000
+                        while (System.currentTimeMillis() < next && menuStep == 0) delay(100)
+                    }
+                    val step = menuStep; menuStep = 0
+                    if (step < 0) {
+                        i = (i - 1 + items.size) % items.size; rounds = maxOf(0, rounds - 1)
+                        RideHub.log("MENU back by MODE")
+                    } else {
+                        if (step > 0) RideHub.log("MENU next by MODE")
+                        i = (i + 1) % items.size; rounds++
                     }
                 }
                 RideHub.log("MENU closed (no choice)")
             } finally {
                 RideHub.menuShowing.value = null
+                if (iconShown && RideHub.nav.value == null) scope.launch { send(RoninTx.nav(0, 0, TurnCodes.BLANK, 5), needsChecksum = true) }
+                iconShown = false
                 modeAfterMenu()
             }
         }
@@ -924,6 +989,12 @@ class RideService : Service() {
                 flashText("MODE: ${name.uppercase()}", 4)
             }
         }
+    }
+
+    /** WakeActivity: the phone has a secure lock that Smart Lock did not lift. */
+    fun speakLocked(what: String) {
+        RideHub.log("WAKE $what waits behind the lock screen")
+        speaker.say("$what is open behind the lock screen. Unlock once, or add your helmet as a trusted device in Smart Lock.")
     }
 
     fun runAction(a: IAction) {

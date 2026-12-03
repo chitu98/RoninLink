@@ -41,6 +41,13 @@
         <package android:name="com.google.android.apps.maps" />
     </queries>
 
+    <!-- voice assistants the i-button can open (hands-free search works on the lock screen) -->
+    <queries>
+        <intent><action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" /></intent>
+        <intent><action android:name="android.intent.action.VOICE_COMMAND" /></intent>
+        <intent><action android:name="android.intent.action.ASSIST" /></intent>
+    </queries>
+
     <!-- music apps that accept play/pause, for the "start music" choice (package visibility, Android 11+) -->
     <queries>
         <intent>
@@ -57,6 +64,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.RoninLink">
 
+        <!-- opens Maps / the assistant over the lock screen for the i-button (no touch needed) -->
+        <activity
+            android:name=".WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
