@@ -6354,6 +6354,504 @@
      "holdS": 10
     }
    ]
+  },
+  {
+   "id": "icon-levels",
+   "title": "NEW · Signal and battery icon levels",
+   "help": "Parked, ~100 s. Each step sets the phone-signal or battery icon to one raw value (0-F) for 3 s. Type ONE note after the test: which battery values show 0, 1, 2, 3, 4 bars / blank / flashing, and the same for the signal bars. The clock shows 11:10 during the test and corrects itself after. For the engine-ready cue on the battery icon and the turn countdown on the signal bars.",
+   "steps": [
+    {
+     "label": "battery nibble 0 (signal 4)",
+     "frames": [
+      "5B 4A 40 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 1 (signal 4)",
+     "frames": [
+      "5B 4A 41 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 2 (signal 4)",
+     "frames": [
+      "5B 4A 42 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 3 (signal 4)",
+     "frames": [
+      "5B 4A 43 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 4 (signal 4)",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 5 (signal 4)",
+     "frames": [
+      "5B 4A 45 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 6 (signal 4)",
+     "frames": [
+      "5B 4A 46 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 7 (signal 4)",
+     "frames": [
+      "5B 4A 47 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 8 (signal 4)",
+     "frames": [
+      "5B 4A 48 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble 9 (signal 4)",
+     "frames": [
+      "5B 4A 49 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble A (signal 4)",
+     "frames": [
+      "5B 4A 4A 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble B (signal 4)",
+     "frames": [
+      "5B 4A 4B 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble C (signal 4)",
+     "frames": [
+      "5B 4A 4C 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble D (signal 4)",
+     "frames": [
+      "5B 4A 4D 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble E (signal 4)",
+     "frames": [
+      "5B 4A 4E 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "battery nibble F (signal 4)",
+     "frames": [
+      "5B 4A 4F 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 0 (battery 4)",
+     "frames": [
+      "5B 4A 04 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 1 (battery 4)",
+     "frames": [
+      "5B 4A 14 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 2 (battery 4)",
+     "frames": [
+      "5B 4A 24 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 3 (battery 4)",
+     "frames": [
+      "5B 4A 34 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 4 (battery 4)",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 5 (battery 4)",
+     "frames": [
+      "5B 4A 54 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 6 (battery 4)",
+     "frames": [
+      "5B 4A 64 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 7 (battery 4)",
+     "frames": [
+      "5B 4A 74 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 8 (battery 4)",
+     "frames": [
+      "5B 4A 84 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble 9 (battery 4)",
+     "frames": [
+      "5B 4A 94 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble A (battery 4)",
+     "frames": [
+      "5B 4A A4 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble B (battery 4)",
+     "frames": [
+      "5B 4A B4 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble C (battery 4)",
+     "frames": [
+      "5B 4A C4 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble D (battery 4)",
+     "frames": [
+      "5B 4A D4 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble E (battery 4)",
+     "frames": [
+      "5B 4A E4 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    },
+    {
+     "label": "signal nibble F (battery 4)",
+     "frames": [
+      "5B 4A F4 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    }
+   ]
+  },
+  {
+   "id": "phone-numbers",
+   "title": "NEW · Missed-call and message numbers",
+   "help": "Parked, ~40 s. Looks at the two small numbers on the phone panel (missed calls / messages). Type ONE note after: for each step label, the two numbers you saw (e.g. '[3]=11: 11 and 11; calls 42: 42 and -'). Finishes the number displays and shows if READ MSG / CALL BACK counts can be shown.",
+   "steps": [
+    {
+     "label": "baseline: [3]=00, calls 0, msgs 0",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 4
+    },
+    {
+     "label": "[3]=11",
+     "frames": [
+      "5B 4A 44 0B 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "[3]=22",
+     "frames": [
+      "5B 4A 44 16 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "[3]=120",
+     "frames": [
+      "5B 4A 44 78 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "calls 42 (byte 10), msgs 0",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0A 00 01 2A 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "calls 0, msgs 42 (byte 15)",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0A 00 01 00 00 04 0C 1A 2A 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "calls 99, msgs 99",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0A 00 01 63 00 04 0C 1A 63 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "[3]=0x50 (TVS), calls 7, msgs 9",
+     "frames": [
+      "5B 4A 44 50 00 00 0B 0A 00 01 07 00 04 0C 1A 09 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 5
+    },
+    {
+     "label": "back to normal",
+     "frames": [
+      "5B 4A 44 00 00 00 0B 0A 00 01 00 00 04 0C 1A 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 1000,
+     "holdS": 3
+    }
+   ]
+  },
+  {
+   "id": "brightness-pulse",
+   "title": "NEW · Brightness pulse (alert idea)",
+   "help": "Parked, ~12 s. The cluster dims and brightens 3 quick times, a pause, then 2 slow times, then goes back to level 3. Type ONE note: could you see it clearly from the corner of your eye, which pattern, any flicker or odd behaviour. If you use another brightness level, reset it in Settings afterwards.",
+   "steps": [
+    {
+     "label": "pulse 1 dim",
+     "frames": [
+      "5A F1 02 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 300,
+     "holdS": 0.6
+    },
+    {
+     "label": "pulse 1 bright",
+     "frames": [
+      "5A F1 06 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 300,
+     "holdS": 0.6
+    },
+    {
+     "label": "pulse 2 dim",
+     "frames": [
+      "5A F1 02 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 300,
+     "holdS": 0.6
+    },
+    {
+     "label": "pulse 2 bright",
+     "frames": [
+      "5A F1 06 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 300,
+     "holdS": 0.6
+    },
+    {
+     "label": "pulse 3 dim",
+     "frames": [
+      "5A F1 02 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 300,
+     "holdS": 0.6
+    },
+    {
+     "label": "pulse 3 bright",
+     "frames": [
+      "5A F1 06 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 300,
+     "holdS": 0.6
+    },
+    {
+     "label": "pause",
+     "frames": [
+      "5A F1 03 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 500,
+     "holdS": 1.5
+    },
+    {
+     "label": "slow 1 dim",
+     "frames": [
+      "5A F1 02 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 400,
+     "holdS": 1.2
+    },
+    {
+     "label": "slow 1 bright",
+     "frames": [
+      "5A F1 06 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 400,
+     "holdS": 1.2
+    },
+    {
+     "label": "slow 2 dim",
+     "frames": [
+      "5A F1 02 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 400,
+     "holdS": 1.2
+    },
+    {
+     "label": "slow 2 bright",
+     "frames": [
+      "5A F1 06 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 400,
+     "holdS": 1.2
+    },
+    {
+     "label": "back to level 3",
+     "frames": [
+      "5A F1 03 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 FF"
+     ],
+     "checksum": false,
+     "everyMs": 500,
+     "holdS": 2
+    }
+   ]
   }
  ]
 }
