@@ -24,7 +24,8 @@
  },
  "_codes": "1 Dec full sweep: pictures only at 00-19, 22-25, 28-29, 32-39, 41-47, 4D-58; 25 is an arch (tunnel?), so a plain roundabout uses 32",
  "modeIdleMs": 1200,
- "modeLongMs": 4000,
+ "modeLongMs": 2600,
  "menuResendMs": 2000,
- "_menuResendMs": "3 Dec test: menu resend 2 s instead of 1 s, to see if the bike's 3-6 s frame gaps drop"
+ "_menuResendMs": "3 Dec test: menu resend 2 s instead of 1 s, to see if the bike's 3-6 s frame gaps drop",
+ "_modeLongMs": "MODE hold for back/close: 2.6 s (was 4 s here by mistake, 4 Dec: holds of 1.2-2.8 s never counted)"
 }
