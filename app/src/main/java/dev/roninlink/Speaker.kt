@@ -54,17 +54,38 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
             }
     }.getOrDefault(emptyList())
 
+    /**
+     * Speak only when one of the chosen Bluetooth devices (Settings → Voice) is connected; none chosen = always
+     * (rider 4 Dec 2026: without the helmet the phone speaker talked).
+     */
+    fun allowed(): Boolean {
+        val want = Prefs.voiceDevices(app)
+        if (want.isEmpty()) return true
+        return runCatching {
+            val am = app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { d ->
+                d.type in BT_TYPES && d.productName?.toString()?.trim().let { n -> n != null && n in want }
+            }
+        }.getOrDefault(true)
+    }
+
+    private val BT_TYPES = setOf(
+        android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        26 /* TYPE_BLE_HEADSET */, 27 /* TYPE_BLE_SPEAKER */,
+    )
+
     /** Stop what is being said (MODE long hold). */
     fun stop() { if (ready) runCatching { tts.stop() } }
 
     fun say(text: String) {
+        if (!allowed()) return
         if (!ready) { synchronized(pending) { pending += text }; return }
         tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ronin-${System.nanoTime()}")
     }
 
     /** Say [text] now, cutting off what is being said (spoken menu: each item replaces the last). */
     fun sayNow(text: String) {
-        if (!ready) return
+        if (!ready || !allowed()) return
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ronin-${System.nanoTime()}")
     }
 
@@ -73,6 +94,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
      * sleeping Bluetooth headset wakes up before the tone (0.17.2's short ToneGenerator beeps were not heard).
      */
     fun beep(freqHz: Int = 1200, ms: Int = 220, count: Int = 1, leadMs: Int = 300) {
+        if (!allowed()) return
         Thread {
             runCatching {
                 val rate = 16_000

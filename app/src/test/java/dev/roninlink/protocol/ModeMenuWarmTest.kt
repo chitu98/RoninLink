@@ -51,7 +51,7 @@ class ModeMenuWarmTest {
 
     @Test fun smartMenuPutsRingingAndNavFirst() {
         val rider = listOf("CALL", "PLAY_PAUSE", "NEXT", "NAV_INFO", "STOP_NAV", "SHARE_ETA", "FUEL", "TRIP")
-        assertEquals(listOf("CALL", "PLAY_PAUSE", "NEXT", "SHARE_ETA", "FUEL", "TRIP"), MenuOrder.order(rider, false, false, false))
+        assertEquals(listOf("CALL", "PLAY_PAUSE", "NEXT", "FUEL", "TRIP"), MenuOrder.order(rider, false, false, false))   // SHARE ETA only with nav (4 Dec)
         val ring = MenuOrder.order(rider, ringing = true, navigating = true, music = true)
         assertEquals(listOf("ANSWER", "REJECT", "NAV_INFO", "SHARE_ETA", "FUEL", "STOP_NAV", "NEXT", "PLAY_PAUSE", "CALL", "TRIP"), ring)
         assertEquals(rider, MenuOrder.order(rider, false, true, true, smart = false))
@@ -218,5 +218,38 @@ class BikeFinderTest {
         b.feed(frame(0x19, 13 to 0x1F, 14 to 0x1D))
         assertTrue(b.findValue(32.0).any { it.startsWith("5A10[7] = 32") })
         assertTrue(b.findValue(7965.0).any { it.startsWith("5A19[13..14] = 7965") })
+    }
+}
+
+class Build20Test {
+    @Test fun warmBarsFollowEngineTemperature() {
+        assertEquals(0, ClusterSlots.warmBars(30)); assertEquals(1, ClusterSlots.warmBars(40))
+        assertEquals(3, ClusterSlots.warmBars(72)); assertEquals(4, ClusterSlots.warmBars(85))
+    }
+
+    @Test fun refuelReminderKeepsThreeRidesPlusTwoLitres() {
+        val rides = (1..10).map { Fuel.RideFuel(it.toLong(), 9.0, 200.0) }
+        val (need, due) = Fuel.refuelNeeded(2.5, rides)
+        assertEquals(2.6, need, 0.001); assertTrue(due)
+        assertEquals(false, Fuel.refuelNeeded(3.0, rides).second)
+    }
+
+    @Test fun shareEtaOnlyWhileNavigatingUnlessAllowed() {
+        val rider = listOf("SHARE_ETA", "TRIP")
+        assertEquals(listOf("TRIP"), MenuOrder.order(rider, false, false, false))
+        assertEquals(rider, MenuOrder.order(rider, false, false, false, shareEtaWithoutNav = true))
+    }
+
+    @Test fun newBytesFromTheBikeFinder() {
+        fun frame(id: Int, vararg set: Pair<Int, Int>): ByteArray {
+            val p = ByteArray(16); for ((i, v) in set) p[i - 2] = v.toByte()
+            return Frame.xor(Frame.plain(Frame.START_A, id, p, withChecksum = true))
+        }
+        var t = Telemetry()
+        t = t.merge(frame(0x11, 13 to 0x03, 2 to 0x10, 6 to 0x01))
+        assertEquals(true, t.indicatorLeft); assertEquals(false, t.indicatorRight)
+        assertEquals(true, t.sideStandDown); assertEquals(true, t.runFlag)
+        t = t.merge(frame(0x19, 14 to 28))
+        assertEquals(28, t.tripAvgKmh)
     }
 }

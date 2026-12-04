@@ -424,6 +424,8 @@ class SmoothScore {
 
     /** Live score so far (for the phone screen). */
     fun liveScore(): Int? = if (!active) null else score(points(), km())
+    /** (harsh brakes, harsh accelerations, throttle jerks) so far this ride; null when no ride runs. */
+    fun liveCounts(): Triple<Int, Int, Int>? = if (!active) null else Triple(brakes, accels, jerks)
 
     private fun reset() {
         active = false; prev = null; startOdo = null; lastOdo = null; recent.clear()

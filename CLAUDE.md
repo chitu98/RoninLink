@@ -96,6 +96,12 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   "Calling X" 2 s, MODE cancels), E fast connect (direct connect retries instead of autoConnect only: RETRY took
   5 min on 3 Dec), F+I value/bike finder (Lab), G fewer writes test (remote), H audible cues (spoken ok/ready or
   longer beep on the TTS audio path). SHARE ETA unchanged (rider likes it).
+* 0.20.0 (4 Dec): Bike finder results: 5A11[13] indicators (bit1 L, bit2 R, hazard both), 5A11[2] bit4 side stand,
+  5A11[6] bit0 run flag (kill switch; the 3 Dec 20:24 stop = kill switch next to MODE), 5A11[3] 64/65 clutch or horn,
+  5A11[14] info page, 5A19[14] = cluster average speed. Not sent by the bike: engine hours, brakes, high beam (engine
+  off; retest engine on). No missed-call/message counters on the Ronin, 5B5C city text shows nothing, battery icon
+  0-4 only (5+ blank), signal max 4, brightness pulse clearly visible. Pending rider tests: i-button hold length, MODE
+  fast switching (bench). Reports in reports.jsonl (menu REPORT, SpeechRecognizer, RECORD_AUDIO).
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

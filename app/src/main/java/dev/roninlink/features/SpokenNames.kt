@@ -18,6 +18,9 @@ object SpokenNames {
         IAction.FUEL -> "fuel"
         IAction.TRIP -> "trip"
         IAction.ENGINE -> "engine"
+        IAction.DASH -> "dash"
+        IAction.SMOOTH -> "smooth score"
+        IAction.REPORT -> "report issue"
         IAction.ANSWER -> "answer"
         IAction.REJECT -> "reject"
         IAction.OFF, IAction.MENU -> a.label

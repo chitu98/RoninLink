@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -1099,51 +1100,92 @@ internal fun LogTab() {
     val scope = rememberCoroutineScope()
     val lines by RideHub.log.collectAsState()
     val verbose by RideHub.verbose.collectAsState()
+    val reportsVer by Reports.version.collectAsState()
     var note by remember { mutableStateOf("") }
     var exporting by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("All") }
     val crashes = remember(lines.size) { Diagnostics.crashCount(ctx) }
     val sizeKb = remember(lines.size) { Diagnostics.logSizeKb() }
-
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(shape = Corner, enabled = !exporting, onClick = {
-                exporting = true
-                scope.launch {
-                    val zip = withContext(Dispatchers.IO) { runCatching { Diagnostics.exportBundle(ctx) }.getOrNull() }
-                    exporting = false
-                    if (zip != null) shareFile(ctx, zip)
+    val reports = remember(reportsVer) { Reports.load(ctx).asReversed() }
+    // 0.20: the whole page scrolls as one (4 Dec: the cards left only a small strip for the log)
+    val filters = linkedMapOf<String, (String) -> Boolean>(
+        "All" to { _ -> true },
+        "Menu" to { l -> l.contains("MENU") || l.contains("IBUTTON") || l.contains("ACTION") },
+        "MODE" to { l -> l.contains("MODE") },
+        "Nav" to { l -> l.contains(" NAV ") || l.contains("MAPS") || l.contains("WAKE") },
+        "Reports" to { l -> l.contains("REPORT") || l.contains("NOTE") || l.contains("TEST ") || l.contains("FINDER") },
+        "Errors" to { l -> Regex("fail|error|rejected|could not|disconnected|frozen", RegexOption.IGNORE_CASE).containsMatchIn(l) },
+    )
+    val shown = remember(lines.size, filter) {
+        val f = filters[filter] ?: { _: String -> true }
+        lines.asReversed().filter { l -> (verbose || !l.contains(" FROM BIKE ") && !l.contains(" TO BIKE ")) || filter == "All" }.filter(f)
+    }
+    androidx.compose.foundation.lazy.LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    note, { note = it }, label = { Text("What did the cluster show?") }, singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(shape = Corner, enabled = note.isNotBlank(), onClick = { RideHub.note(note); note = "" }) { Text("Note") }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(shape = Corner, enabled = !exporting, onClick = {
+                    exporting = true
+                    scope.launch {
+                        val zip = withContext(Dispatchers.IO) { runCatching { Diagnostics.exportBundle(ctx) }.getOrNull() }
+                        exporting = false
+                        if (zip != null) shareFile(ctx, zip)
+                    }
+                }) { Text(if (exporting) "Collecting…" else "Export") }
+                OutlinedButton(shape = Corner, onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
+                OutlinedButton(shape = Corner, onClick = { RideHub.clearLogs() }) { Text("Clear") }
+            }
+            Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
+        }
+        item { LiveShareCard() }
+        item { WhatsNewCard() }
+        item { BackupCard() }
+        if (reports.isNotEmpty()) item {
+            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Your reports (${reports.size})", fontWeight = FontWeight.Bold)
+                    val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
+                    reports.take(5).forEach { r ->
+                        Text("${fmt.format(java.util.Date(r.timeMs))} · ${r.text.ifBlank { "(marked, no words)" }}", fontSize = 13.sp)
+                    }
                 }
-            }) { Text(if (exporting) "Collecting…" else "Export diagnostics") }
-            OutlinedButton(shape = Corner, onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
-            OutlinedButton(shape = Corner, onClick = { RideHub.clearLogs() }) { Text("Clear") }
+            }
         }
-        Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
-        WhatsNewCard()
-        LiveShareCard()
-        BackupCard()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = verbose, onCheckedChange = { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) })
-            Spacer(Modifier.padding(4.dp)); Text("Verbose (every Maps field, Bluetooth callbacks)", fontSize = 13.sp)
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = verbose, onCheckedChange = { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) })
+                Spacer(Modifier.padding(4.dp)); Text("Verbose (every Maps field, Bluetooth frames)", fontSize = 13.sp)
+            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                note, { note = it }, label = { Text("What did the cluster show?") }, singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            Button(shape = Corner, enabled = note.isNotBlank(), onClick = { RideHub.note(note); note = "" }) { Text("Note") }
-        }
-        if (showReport) {
+        if (showReport) item {
             val report = remember(lines.size) { Diagnostics.report(ctx) }
             Text(
                 report, fontFamily = FontFamily.Monospace, fontSize = 10.sp,
                 modifier = Modifier.fillMaxWidth().height(260.dp).verticalScroll(rememberScrollState()),
             )
         }
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(lines.asReversed()) { l ->
-                Text(l, fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.padding(vertical = 1.dp))
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                filters.keys.forEach { k ->
+                    if (k == filter) Button(shape = Corner, onClick = { filter = k }) { Text(k, fontSize = 13.sp) }
+                    else OutlinedButton(shape = Corner, onClick = { filter = k }) { Text(k, fontSize = 13.sp) }
+                }
             }
+        }
+        items(shown.size) { i ->
+            Text(shown[i], fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.padding(vertical = 1.dp))
         }
     }
 }

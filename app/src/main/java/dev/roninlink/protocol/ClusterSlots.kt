@@ -50,6 +50,19 @@ object ClusterSlots {
         else -> 0
     }
 
+    /**
+     * Engine warm-up on the battery icon (rider 4 Dec 2026: "cue of engine ready"): 0 bars cold, 1 = ready to ride
+     * gently (38 °C), 2 = 55 °C, 3 = 70 °C (no redline yet), 4 = 80 °C fully warm. The icon shows 0..4 only.
+     */
+    fun warmBars(engineC: Int?): Int = when {
+        engineC == null -> 0
+        engineC >= 80 -> 4
+        engineC >= 70 -> 3
+        engineC >= 55 -> 2
+        engineC >= 38 -> 1
+        else -> 0
+    }
+
     /** Bike battery as 0..4 bars: 14.0+ charging, 12.6+ full, 12.3+, 12.0+, below. */
     fun bikeBatteryLevel(v: Double?): Int = when {
         v == null -> 0

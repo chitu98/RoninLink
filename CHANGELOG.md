@@ -1,6 +1,18 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.20.0
+* MODE gestures only when stopped (Settings, on by default): the kill switch sits next to MODE, and on 3 Dec the engine stopped right after MODE presses while slowing down.
+* Refuel reminder: "Refuel soon" (spoken, on the cluster, notification, brightness pulse) when the tank holds less than 3 rides + 2 L; both numbers in Settings → Fuel.
+* New menu items: DASH (the text line cycles km/l now, average speed, ride km, engine °C until you pick DASH again), SMOOTH (score and what cost points), REPORT (say what went wrong; saved with speed, gear, nav and menu state, listed on the Log page).
+* Voice only on your helmet: Settings → Voice → tick the Bluetooth device; without it the phone stays quiet (nothing ticked = always).
+* Engine warm-up on the battery icon: 0 bars cold, 1 = ride gently (38 °C), 3 = 70 °C, 4 = warm (80 °C).
+* Brightness pulse for turn now, incoming call and refuel soon (Settings → Voice & features).
+* SHARE ETA only while navigating (it needs Maps' arrival time); option to allow "On my way" without navigation.
+* Submenus (CALL, places) go back to the main menu after 3 rounds instead of closing. MODE hold back to the main menu: 2.6 s.
+* Log page scrolls as one page, the note box is on top, filters (Menu, MODE, Nav, Reports, Errors).
+* Average speed from the cluster (found with the Value finder); indicators, side stand and kill switch are now read too.
+
 ## 0.19.0
 * Voice: Settings → Voice in the helmet: pick any English voice on your phone, speed and pitch, with Test voice.
 * Spoken menu: each i-menu item is read in the helmet as it shows ("Home… Work… Share arrival time…"), submenus too; switch it off in Settings → Voice & features.

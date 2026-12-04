@@ -25,6 +25,8 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- i-button "call favourite" (asked only when the rider picks a favourite) -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- menu REPORT: speech to text of the rider's issue report (asked in Settings → Voice) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- i-menu ANSWER / REJECT while the phone rings (asked when the rider allows it) -->
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <!-- lets the i-button open the voice assistant / Maps while the app is in the background (Android blocks
@@ -46,6 +48,7 @@
         <intent><action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" /></intent>
         <intent><action android:name="android.intent.action.VOICE_COMMAND" /></intent>
         <intent><action android:name="android.intent.action.ASSIST" /></intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
 
     <!-- music apps that accept play/pause, for the "start music" choice (package visibility, Android 11+) -->

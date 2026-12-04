@@ -28,6 +28,15 @@ data class Telemetry(
     val dteKm: Int? = null,
     /** 5A11 [14]: which info page the cluster shows (0 = average speed, 3 = DTE seen). */
     val infoPage: Int? = null,
+    /** 5A19 [14]: the cluster's average speed, km/h (Value finder 4 Dec 2026: cluster 28 = 28). */
+    val tripAvgKmh: Int? = null,
+    /** 5A11 [13]: bit 1 left, bit 2 right indicator (hazard = both), blinking with the lamp (Bike finder 4 Dec). */
+    val indicatorLeft: Boolean? = null,
+    val indicatorRight: Boolean? = null,
+    /** 5A11 [2] bit 4: side stand down (Bike finder 4 Dec). */
+    val sideStandDown: Boolean? = null,
+    /** 5A11 [6] bit 0: engine run flag; 0 when the kill switch is off (Bike finder 4 Dec; the 3 Dec stall). */
+    val runFlag: Boolean? = null,
     /** 5A10 [11]: 4 while the i-button is long-pressed (until the phone answers), 3 while MODE is pressed. */
     val switchCode: Int = 0,
     val framesOk: Long = 0,
@@ -63,6 +72,10 @@ data class Telemetry(
                 gear = u(5) and 0x0F,
                 rainMode = when (u(17) and 0x0F) { 1 -> false; 3 -> true; else -> rainMode },
                 infoPage = u(14),
+                indicatorLeft = (u(13) and 0x02) != 0,
+                indicatorRight = (u(13) and 0x04) != 0,
+                sideStandDown = (u(2) and 0x10) != 0,
+                runFlag = (u(6) and 0x01) != 0,
             )
             0x18 -> base.copy(
                 intakeC = u(7) - 40,
@@ -71,7 +84,7 @@ data class Telemetry(
                 batteryV = u(11) / 10.0,
                 fuelCounter = u16(16),
             )
-            0x19 -> base.copy(tripAKm = u16(5) / 10.0, tripBKm = u16(8) / 10.0, dteKm = u16(11))
+            0x19 -> base.copy(tripAKm = u16(5) / 10.0, tripBKm = u16(8) / 10.0, dteKm = u16(11), tripAvgKmh = u(14))
             else -> base
         }
     }

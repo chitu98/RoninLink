@@ -51,6 +51,18 @@ object Fuel {
         }
     }
 
+    /**
+     * Refuel reminder (rider 4 Dec 2026: keep fuel for 3 more rides + 2 L, good for the fuel pump and injector).
+     * Returns (litres wanted, true when [leftL] is below that). A ride's fuel = the average of the last 10 measured
+     * rides (at least 0.1 L each, so very short rides do not shrink the margin).
+     */
+    fun refuelNeeded(leftL: Double?, rides: List<RideFuel>, ridesAhead: Int = 3, reserveL: Double = 2.0): Pair<Double, Boolean> {
+        val recent = rides.filter { it.fuelMl > 0 }.sortedByDescending { it.startMs }.take(10)
+        val perRide = if (recent.isEmpty()) 0.25 else maxOf(0.1, recent.sumOf { it.fuelMl } / recent.size / 1000.0)
+        val need = perRide * ridesAhead + reserveL
+        return need to (leftL != null && leftL < need)
+    }
+
     /** km/l of the most recent riding (up to [km] of measured rides), so range follows how you ride now. */
     fun recentKmPerL(rides: List<RideFuel>, km: Double = 300.0): Double? {
         var k = 0.0; var ml = 0.0

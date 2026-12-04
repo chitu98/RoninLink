@@ -10,8 +10,13 @@ package dev.roninlink.protocol
 object MenuOrder {
     val NAV_ONLY = setOf("NAV_INFO", "STOP_NAV")
 
-    fun order(riderOrder: List<String>, ringing: Boolean, navigating: Boolean, music: Boolean, smart: Boolean = true): List<String> {
-        val base = if (navigating) riderOrder else riderOrder.filter { it !in NAV_ONLY }
+    /**
+     * [shareEtaWithoutNav]: SHARE ETA also without navigation (then it has no arrival time: "On my way").
+     * Off by default (rider 4 Dec 2026: the ETA only exists while Maps navigates).
+     */
+    fun order(riderOrder: List<String>, ringing: Boolean, navigating: Boolean, music: Boolean, smart: Boolean = true, shareEtaWithoutNav: Boolean = false): List<String> {
+        val navOnly = if (shareEtaWithoutNav) NAV_ONLY else NAV_ONLY + "SHARE_ETA"
+        val base = if (navigating) riderOrder else riderOrder.filter { it !in navOnly }
         if (!smart) return (if (ringing) listOf("ANSWER", "REJECT") else emptyList()) + base
         val first = buildList {
             if (ringing) { add("ANSWER"); add("REJECT") }

@@ -21,7 +21,7 @@ import java.util.Locale
 object Backup {
     private const val PREFS = "ronin"
     private val NEVER = setOf("shareToken", "shareRepo")
-    private val DATA_FILES = listOf("rides.jsonl", "refuels.jsonl", "trips.jsonl")
+    private val DATA_FILES = listOf("rides.jsonl", "refuels.jsonl", "trips.jsonl", "reports.jsonl")
     const val DIR = "backups"
 
     data class Status(val busy: Boolean = false, val message: String? = null, val ok: Boolean = true)

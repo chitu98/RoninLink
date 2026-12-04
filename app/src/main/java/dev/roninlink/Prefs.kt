@@ -135,6 +135,14 @@ object Prefs {
     fun setMediaAction(c: Context, v: IAction) = p(c).edit().putString("mediaAction", v.name).apply()
     fun menuItems(c: Context): List<IAction> {
         // 0.17: the rider's new picks (I1–I6) are added once to a menu saved by an older version
+        // 0.20: DASH, SMOOTH, REPORT added once
+        if (!p(c).getBoolean("menuV20", false)) {
+            p(c).getString("menuItems", null)?.let { old ->
+                val add = listOf("DASH", "SMOOTH", "REPORT").filter { it !in old.split(",") }
+                p(c).edit().putString("menuItems", (old.split(",") + add).joinToString(",")).apply()
+            }
+            p(c).edit().putBoolean("menuV20", true).apply()
+        }
         if (!p(c).getBoolean("menuV17", false)) {
             p(c).getString("menuItems", null)?.let { old ->
                 val add = listOf("NAV_INFO", "STOP_NAV", "SHARE_ETA", "FUEL", "TRIP", "ENGINE").filter { it !in old.split(",") }
@@ -214,6 +222,24 @@ object Prefs {
     fun cueStyle(c: Context): String = p(c).getString("cueStyle", "voice") ?: "voice"
     fun setCueStyle(c: Context, v: String) = p(c).edit().putString("cueStyle", v).apply()
 
+    /** 0.20: MODE gestures only when stopped (the kill switch sits next to MODE: 3 Dec stall). */
+    fun modeOnlyStopped(c: Context) = p(c).getBoolean("modeOnlyStopped", true)
+    /** 0.20: SHARE ETA also without navigation (then just "On my way"). */
+    fun shareEtaNoNav(c: Context) = p(c).getBoolean("shareEtaNoNav", false)
+    /** 0.20: refuel reminder: keep fuel for [refuelRides] more rides + [refuelReserveL] litres. */
+    fun refuelReminder(c: Context) = p(c).getBoolean("refuelReminder", true)
+    fun refuelRides(c: Context) = p(c).getInt("refuelRides", 3)
+    fun setRefuelRides(c: Context, v: Int) = p(c).edit().putInt("refuelRides", v).apply()
+    fun refuelReserveL(c: Context) = p(c).getFloat("refuelReserveL", 2.0f)
+    fun setRefuelReserveL(c: Context, v: Float) = p(c).edit().putFloat("refuelReserveL", v).apply()
+    /** 0.20: battery icon shows engine warm-up until warm. */
+    fun warmIconCue(c: Context) = p(c).getBoolean("warmIconCue", true)
+    /** 0.20: brightness pulse for "turn now", incoming call and refuel soon. */
+    fun brightPulse(c: Context) = p(c).getBoolean("brightPulse", true)
+    /** 0.20: speak only when one of these Bluetooth devices is connected (names); empty = always. */
+    fun voiceDevices(c: Context): Set<String> = p(c).getStringSet("voiceDevices", emptySet()) ?: emptySet()
+    fun setVoiceDevices(c: Context, v: Set<String>) = p(c).edit().putStringSet("voiceDevices", v).apply()
+
     /** Warm-up guide on the cluster text line after each cold start. */
     fun warmUpGuide(c: Context) = p(c).getBoolean("warmUpGuide", true)
     fun setWarmUpGuide(c: Context, v: Boolean) = p(c).edit().putBoolean("warmUpGuide", v).apply()
@@ -246,6 +272,9 @@ enum class IAction(val label: String, val menu: String, val inMenu: Boolean = tr
     TRIP("Speak this ride's stats", "TRIP"),
     ENGINE("Speak engine temperature / warm-up", "ENGINE"),
     // only while the phone rings (smart menu, and a long press while ringing)
+    DASH("Live numbers on the text line (on/off)", "DASH"),
+    SMOOTH("Speak the Smooth score", "SMOOTH"),
+    REPORT("Report an issue by voice", "REPORT"),
     ANSWER("Answer the ringing call", "ANSWER", inMenu = false, pickable = false),
     REJECT("Reject the ringing call", "REJECT", inMenu = false, pickable = false),
 }

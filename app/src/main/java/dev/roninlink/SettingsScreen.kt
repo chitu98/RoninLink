@@ -52,6 +52,11 @@ object SettingsRegistry {
         Toggle("songOnCluster", "Song title on cluster", "10 s when the track changes (not near a turn)", true, FEATURES),
         Toggle("warmUpGuide", "Warm-up guide", "After a cold start: WARMING UP, then EASY <4000 until 70 °C, NO REDLINE until 80 °C", true, FEATURES),
         Toggle("spokenAlerts", "Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", true, FEATURES),
+        Toggle("modeOnlyStopped", "MODE gestures only when stopped", "While moving the app ignores MODE (menu steps, double press, hold). The kill switch sits next to MODE", true, FEATURES),
+        Toggle("refuelReminder", "Refuel reminder", "\"Refuel soon\" when the tank has less than 3 rides + 2 L (spoken, on the cluster, notification)", true, FEATURES),
+        Toggle("warmIconCue", "Engine warm-up on the battery icon", "0 bars cold, 1 ready to ride gently (38 °C), 3 at 70 °C, 4 bars warm (80 °C); then the icon is normal again", true, FEATURES),
+        Toggle("brightPulse", "Brightness pulse alerts", "The cluster dims and brightens for: turn now, incoming call, refuel soon", true, FEATURES),
+        Toggle("shareEtaNoNav", "SHARE ETA without navigation", "Off: SHARE ETA only shows while Maps navigates (it has the arrival time). On: it can also send \"On my way\"", false, FEATURES),
         Toggle("spokenMenu", "Read the menu in the helmet", "Each i-menu item is spoken as it shows (\"Home… Work…\"), and the pick is confirmed", true, FEATURES),
     )
 
@@ -76,9 +81,9 @@ fun SettingsTab() {
             IButtonSettings()
         },
         Section("Cluster icons", "icons pictures arrow coach menu flag fuel") { IconSettings() },
-        Section("Voice in the helmet", "voice speed pitch male female accent test press cues beep ok ready") { VoiceSettings() },
+        Section("Voice in the helmet", "voice speed pitch male female accent test press cues beep ok ready helmet device connected microphone report") { VoiceSettings() },
         Section(SettingsRegistry.FEATURES, "voice song title warm-up spoken alerts auto-reply sms missed calls") { q -> FeatureToggles(q) },
-        Section("Fuel", "petrol price cost litre") { FuelSettings() },
+        Section("Fuel", "petrol price cost litre refuel reminder rides reserve") { FuelSettings() },
     )
     val words = query.lowercase().split(' ').filter { it.isNotBlank() }
     fun hit(s: Section) = words.all { w -> (s.title + " " + s.keywords).lowercase().contains(w) } ||
@@ -143,6 +148,15 @@ private fun FuelSettings() {
                 label = { Text("Petrol price ₹/litre (for ride cost)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
+            var rides by remember { mutableStateOf(Prefs.refuelRides(ctx).toString()) }
+            var reserve by remember { mutableStateOf(Prefs.refuelReserveL(ctx).toString()) }
+            Text("Refuel reminder: keep fuel for", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(rides, { v -> rides = v.filter { it.isDigit() }.take(2); rides.toIntOrNull()?.takeIf { it in 1..20 }?.let { Prefs.setRefuelRides(ctx, it) } },
+                    label = { Text("rides") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(reserve, { v -> reserve = v.filter { it.isDigit() || it == '.' }.take(4); reserve.toFloatOrNull()?.takeIf { it in 0f..10f }?.let { Prefs.setRefuelReserveL(ctx, it) } },
+                    label = { Text("+ litres") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
         }
     }
 }
@@ -221,6 +235,7 @@ private fun VoiceSettings() {
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(shape = Corner, enabled = svc != null, onClick = { svc?.applyVoice(sample = true) }) { Text("Test voice") }
+            VoiceDevices()
             if (svc == null) Text("Connect the bike once (the ride service runs) to list the voices.", fontSize = 12.sp, color = muted)
             Text("Voice", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             val pick = { id: String -> voice = id; Prefs.setVoiceName(ctx, id); svc?.applyVoice(sample = true) }
@@ -247,4 +262,35 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
         androidx.compose.material3.RadioButton(selected = selected, onClick = onClick)
         Text(label, fontSize = 14.sp)
     }
+}
+
+
+/** Speak only when the helmet (or another chosen Bluetooth device) is connected; mic permission for REPORT. */
+@Composable
+private fun VoiceDevices() {
+    val ctx = LocalContext.current
+    var chosen by remember { mutableStateOf(Prefs.voiceDevices(ctx)) }
+    var mic by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { mic = it }
+    val paired = remember {
+        runCatching {
+            val bm = ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)
+            @Suppress("MissingPermission")
+            bm.adapter.bondedDevices.filter { d ->
+                d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO
+            }.mapNotNull { it.name?.trim() }.distinct().sorted()
+        }.getOrDefault(emptyList())
+    }
+    Text("Speak only when connected to", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Text("Nothing ticked = always, also on the phone speaker. Tick your helmet intercom to keep the phone quiet without it.", fontSize = 12.sp, color = muted)
+    if (paired.isEmpty()) Text("No paired Bluetooth audio devices found.", fontSize = 12.sp, color = muted)
+    paired.forEach { name ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Checkbox(checked = name in chosen, onCheckedChange = { on ->
+                chosen = if (on) chosen + name else chosen - name; Prefs.setVoiceDevices(ctx, chosen)
+            })
+            Text(name, fontSize = 14.sp)
+        }
+    }
+    if (!mic) OutlinedButton(shape = Corner, onClick = { askMic.launch(android.Manifest.permission.RECORD_AUDIO) }) { Text("Allow microphone (menu REPORT)") }
 }

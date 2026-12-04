@@ -308,6 +308,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         Rides.save(this, r)
         RideHub.rides.value = RideHub.rides.value + r
         notifyRide(r)
+        scope.launch { delay(2_000); refuelCheck("ride end") }
         RideHub.log("RIDE score=${r.score} km=${r.distanceKm} brakes=${r.harshBrakes} accels=${r.harshAccels} jerks=${r.throttleJerks} " +
             "fuel=%.0fml idle=%.0fml kmpl=%s".format(r.fuelMl, r.idleMl, r.kmPerL?.let { "%.1f".format(it) } ?: "-"))
         if (RideHub.link.value == Link.READY) {
@@ -379,6 +380,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         RideHub.log("READY")
         Prefs.setLastConnectedAt(this, System.currentTimeMillis())
         scope.launch { chainCheck() }
+        scope.launch { delay(20_000); refuelCheck("connect") }
         statusJob?.cancel()
         statusJob = scope.launch {
             val name = Prefs.riderName(this@RideService)
@@ -436,6 +438,8 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 extra[it] = ClusterSlots.value(Prefs.slotMsg(this), RideHub.phoneUnread.value, smooth, t)
             }
         }
+        // engine warm-up on the battery icon until warm (rider 4 Dec 2026: "cue of engine ready")
+        if (Prefs.warmIconCue(this) && warmUp.warm.active) battLevel = ClusterSlots.warmBars(t.engineC)
         // navigation: the icons become turn hints (empty unless a turn is coming)
         hints?.let { (sg, bt) -> signal = sg; battLevel = bt }
         val icons = RideHub.iconOverride.value
@@ -514,6 +518,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         val steps = RoninTx.marquee(name, RoninTx.CALLER_WIDTH)
         RideHub.log("CALLER $name (${steps.size} step(s))")
         ringing = true
+        pulse(3, "call")
         callerJob = scope.launch {
             val end = System.currentTimeMillis() + maxSeconds * 1000L
             while (isActive && System.currentTimeMillis() < end) {
@@ -622,6 +627,11 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             // side icons: empty unless a turn is coming, then that side counts down and blinks
             val h = if (Prefs.sideHints(this)) TurnHints.icons(n, now, cfg.hintWindowM) else null
             if (h != hints) { hints = h; sendStatus() }
+            // turn now: one brightness pulse per turn (0.20)
+            val stepKey = "${n.maneuver}|${n.street}"
+            if (n.maneuver.side != dev.roninlink.protocol.Side.NONE && (n.distanceM ?: 0) <= 50 && stepKey != pulsedStep) {
+                pulsedStep = stepKey; pulse(2, "turn now")
+            }
             // text line: the road you are on, then the road you turn onto
             if (Prefs.streetText(this)) {
                 showLine(Guidance.line(Prefs.textMode(this), roads.current, n, RideHub.telemetry.value.speedKmh, cfg, now))
@@ -777,6 +787,11 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             if (e is dev.roninlink.protocol.ModeGestures.Event.Long) cue(android.media.ToneGenerator.TONE_PROP_BEEP2, 300)
             if (e is dev.roninlink.protocol.ModeGestures.Event.Press && cancelPendingCall()) { modeUsedByMenu = true; continue }
             if (!Prefs.modeGestures(this)) continue
+            // the kill switch sits next to MODE (3 Dec stall): while moving, MODE does nothing in the app
+            if (Prefs.modeOnlyStopped(this) && (RideHub.telemetry.value.speedKmh ?: 0) > 0) {
+                if (e !is dev.roninlink.protocol.ModeGestures.Event.Press) RideHub.log("MODE ignored while moving")
+                continue
+            }
             val inMenu = menuJob?.isActive == true
             // a gesture that started in the menu only moves the menu (or goes back on a long hold)
             val used = modeUsedByMenu
@@ -911,6 +926,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         val ordered = dev.roninlink.protocol.MenuOrder.order(
             if (Prefs.menuLearning(this)) learn.order(keys, hour()) else keys, ringing = ringing && callerJob?.isActive == true,
             navigating = RideHub.nav.value != null, music = Actions.musicPlaying(this), smart = Prefs.smartMenu(this),
+            shareEtaWithoutNav = Prefs.shareEtaNoNav(this),
         )
         return ordered.mapNotNull { k ->
             if (k.startsWith("PLACE:")) places.indexOfFirst { "PLACE:${it.name}" == k }.takeIf { it >= 0 }?.let { placeItem(it, places[it]) }
@@ -952,8 +968,9 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 }
                 var shown = -1
                 var i = 0
-                var rounds = 0                        // items shown; the menu closes after two rounds
-                while (rounds < items.size * 2) {
+                var rounds = 0                        // items shown: main menu closes after 2 rounds, a submenu after 3
+                val maxRounds = if (title == "MENU") 2 else 3
+                while (rounds < items.size * maxRounds) {
                     val item = items[i]
                     menuPrev = shown; shown = i
                     menuIndex = i; menuIndexAt = System.currentTimeMillis()
@@ -984,6 +1001,8 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                     }
                 }
                 RideHub.log("MENU closed (no choice)")
+                // a submenu (CALL, NAV …) goes back to the main menu instead of closing (rider 4 Dec 2026)
+                if (title != "MENU") scope.launch { delay(300); openMenu(topMenu(), "MENU") }
             } finally {
                 RideHub.menuShowing.value = null
                 if (iconShown && RideHub.nav.value == null) scope.launch { send(RoninTx.nav(0, 0, TurnCodes.BLANK, 5), needsChecksum = true) }
@@ -1097,6 +1116,9 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 Actions.nearestFuel(this)
             }
             IAction.TRIP -> { speaker.say(tripText()); true }
+            IAction.DASH -> { toggleDash(); true }
+            IAction.SMOOTH -> { speaker.say(smoothText()); true }
+            IAction.REPORT -> { startReport(); true }
             IAction.ENGINE -> { speaker.say(engineText()); true }
             IAction.ANSWER -> Actions.answerCall(this).also { ok ->
                 if (ok) callEnded() else speaker.say("Allow answering calls in the app first.")
@@ -1167,6 +1189,139 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             }
         }
         return parts.joinToString(". ") + "."
+    }
+
+    // ---------- brightness pulse alerts (0.20; the Lab test on 4 Dec was clearly visible) ----------
+
+    private var pulseJob: Job? = null
+    private var pulsedStep: String? = null
+
+    /** Dim and brighten [times] (short), then back to the rider's level. */
+    fun pulse(times: Int, why: String) {
+        if (!Prefs.brightPulse(this) || RideHub.link.value != Link.READY || pulseJob?.isActive == true) return
+        val back = Prefs.brightness(this).takeIf { it in 1..10 } ?: 10
+        RideHub.log("PULSE $why")
+        pulseJob = scope.launch {
+            repeat(times) { send(RoninTx.brightness(2)); delay(600); send(RoninTx.brightness(6)); delay(600) }
+            send(RoninTx.brightness(back))
+        }
+    }
+
+    // ---------- refuel reminder (0.20) ----------
+
+    private var refuelToldAt = 0L
+
+    /** At connect and after each ride: "Refuel soon" when the tank holds less than 3 rides + 2 L. */
+    private fun refuelCheck(why: String) {
+        if (!Prefs.refuelReminder(this)) return
+        val now = System.currentTimeMillis()
+        if (now - refuelToldAt < 30 * 60_000) return
+        val left = FuelModel.range(this)?.leftL ?: return
+        val (need, due) = dev.roninlink.protocol.Fuel.refuelNeeded(left, FuelModel.rides(), Prefs.refuelRides(this), Prefs.refuelReserveL(this).toDouble())
+        RideHub.log("REFUEL check ($why): %.1f L left, want %.1f L -> %s".format(left, need, if (due) "remind" else "ok"))
+        if (!due) return
+        refuelToldAt = now
+        alert("Refuel soon. About %.1f litres left.".format(left), "REFUEL SOON", "REFUEL reminder: %.1f L left".format(left))
+        pulse(2, "refuel")
+        runCatching {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(4, NotificationCompat.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Refuel soon").setContentText("About %.1f L left: less than %d rides + %.0f L".format(left, Prefs.refuelRides(this), Prefs.refuelReserveL(this)))
+                .setAutoCancel(true).build())
+        }
+    }
+
+    // ---------- DASH, SMOOTH, REPORT (0.20) ----------
+
+    private var dashJob: Job? = null
+
+    /** DASH: the text line cycles live numbers while riding until DASH is picked again (or the link drops). */
+    private fun toggleDash() {
+        if (dashJob?.isActive == true) { dashJob?.cancel(); speaker.say("Dash off"); RideHub.log("DASH off"); return }
+        speaker.say("Dash on"); RideHub.log("DASH on")
+        dashJob = scope.launch {
+            var i = 0
+            while (isActive && RideHub.link.value == Link.READY) {
+                val t = RideHub.telemetry.value
+                val f = RideHub.fuelLive.value
+                val items = listOfNotNull(
+                    f?.instantKmPerL?.let { "NOW %.0fKM/L".format(it) },
+                    t.tripAvgKmh?.takeIf { it > 0 }?.let { "AVG ${it}KM/H" },
+                    f?.km?.takeIf { it >= 0.1 }?.let { "RIDE %.1fKM".format(it) },
+                    t.engineC?.let { "ENG ${it}C" },
+                    f?.rideKmPerL?.let { "RIDE %.0fKM/L".format(it) },
+                )
+                if (items.isNotEmpty()) flashText(items[i++ % items.size], 4, dev.roninlink.protocol.LineArbiter.Priority.INFO)
+                delay(4_000)
+            }
+        }
+    }
+
+    /** SMOOTH: the score so far and what cost points. */
+    private fun smoothText(): String {
+        val score = RideHub.smoothLive.value ?: return "No ride yet."
+        val (b, a, j) = smooth.liveCounts() ?: Triple(0, 0, 0)
+        val parts = listOfNotNull(
+            b.takeIf { it > 0 }?.let { "$it hard brake" + if (it > 1) "s" else "" },
+            a.takeIf { it > 0 }?.let { "$it hard acceleration" + if (it > 1) "s" else "" },
+            j.takeIf { it > 0 }?.let { "$it throttle jerk" + if (it > 1) "s" else "" },
+        )
+        return "Smooth score $score." + if (parts.isEmpty()) " Nothing harsh so far." else " " + parts.joinToString(", ") + "."
+    }
+
+    private var reporter: android.speech.SpeechRecognizer? = null
+
+    /** REPORT: "Report, speak now", up to ~20 s of speech to text on the phone, saved with what the bike was doing. */
+    private fun startReport() {
+        val t = RideHub.telemetry.value
+        val n = RideHub.nav.value
+        val ctxLine = "speed=${t.speedKmh ?: "-"} gear=${t.gear ?: "-"} rpm=${t.rpm ?: "-"} engine=${t.engineC ?: "-"}C " +
+            "nav=${n?.maneuver ?: "none"}/${n?.distanceM ?: "-"} menu=${RideHub.menuShowing.value ?: "-"} link=${RideHub.link.value}"
+        RideHub.log("REPORT started: $ctxLine")
+        if (!speaker.allowed()) { Reports.add(this, ctxLine, ""); RideHub.log("REPORT marked (voice device not connected)"); return }
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            !android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            speaker.say("Report marked. Allow the microphone in the app to add words.")
+            Reports.add(this, ctxLine, "")
+            return
+        }
+        speaker.sayNow("Report. Speak now.")
+        scope.launch {
+            delay(1_600)                                 // let the prompt finish before listening
+            runCatching {
+                reporter?.destroy()
+                val r = android.speech.SpeechRecognizer.createSpeechRecognizer(this@RideService)
+                reporter = r
+                r.setRecognitionListener(object : android.speech.RecognitionListener {
+                    override fun onResults(b: android.os.Bundle?) {
+                        val text = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                        Reports.add(this@RideService, ctxLine, text)
+                        RideHub.log("REPORT: ${text.ifBlank { "(no words)" }}")
+                        speaker.say(if (text.isBlank()) "Report marked, no words heard." else "Saved: $text")
+                        r.destroy(); reporter = null
+                    }
+                    override fun onError(error: Int) {
+                        Reports.add(this@RideService, ctxLine, "")
+                        RideHub.log("REPORT no words (speech error $error)")
+                        speaker.say("Report marked, no words heard.")
+                        r.destroy(); reporter = null
+                    }
+                    override fun onReadyForSpeech(p: android.os.Bundle?) {}
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(v: Float) {}
+                    override fun onBufferReceived(b: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onPartialResults(b: android.os.Bundle?) {}
+                    override fun onEvent(t: Int, b: android.os.Bundle?) {}
+                })
+                r.startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2_500L)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4_000L))
+            }.onFailure { Reports.add(this@RideService, ctxLine, ""); RideHub.log("REPORT speech failed: ${it.javaClass.simpleName}") }
+        }
     }
 
     // ---------- brightness ----------
