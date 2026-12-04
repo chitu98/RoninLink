@@ -878,7 +878,9 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 menuJob?.cancel(); RideHub.menuShowing.value = null
                 if (pick != null) {
                     RideHub.log("MENU picked ${pick.label}")
-                    if (Prefs.menuLearning(this)) {
+                    if (pick.sub == null) { lastPickKey = pick.key; lastPickAt = now }
+                    // a pick in the late-press window may be the wrong item: do not learn from it (0.21)
+                    if (Prefs.menuLearning(this) && !late && pick.key != dev.roninlink.protocol.MenuPlan.MORE) {
                         learn.record(pick.key, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
                         Prefs.setMenuLearn(this, learn.encode())
                     }
@@ -928,17 +930,38 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             navigating = RideHub.nav.value != null, music = Actions.musicPlaying(this), smart = Prefs.smartMenu(this),
             shareEtaWithoutNav = Prefs.shareEtaNoNav(this),
         )
-        return ordered.mapNotNull { k ->
+        // 0.21: what the moment needs first, short while moving (rest behind MORE)
+        val t = RideHub.telemetry.value
+        val now = System.currentTimeMillis()
+        val fuelLow = runCatching {
+            val r = FuelModel.range(this)
+            (r?.km ?: 999.0) < 60 || dev.roninlink.protocol.Fuel.refuelNeeded(r?.leftL, FuelModel.rides(), Prefs.refuelRides(this), Prefs.refuelReserveL(this).toDouble()).second
+        }.getOrDefault(false)
+        val (main, more) = dev.roninlink.protocol.MenuPlan.plan(ordered, dev.roninlink.protocol.MenuPlan.Now(
+            moving = (t.speedKmh ?: 0) > 0,
+            warmingUp = warmUp.warm.active && warmUp.warm.stage != dev.roninlink.protocol.WarmUp.Stage.WARM,
+            fuelLow = fuelLow,
+            justStopped = (t.speedKmh ?: 0) == 0 && RideHub.lastMovingAt > 0 && now - RideHub.lastMovingAt < 5 * 60_000,
+            music = Actions.musicPlaying(this),
+            lastPick = lastPickKey?.takeIf { now - lastPickAt < 2 * 60_000 },
+        ))
+        fun item(k: String): MenuItem? =
             if (k.startsWith("PLACE:")) places.indexOfFirst { "PLACE:${it.name}" == k }.takeIf { it >= 0 }?.let { placeItem(it, places[it]) }
             else runCatching { IAction.valueOf(k) }.getOrNull()?.let { a ->
+                val label = if (a == IAction.DASH && dashJob?.isActive == true) "DASH OFF" else a.menu
                 when {
                     a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
                     a == IAction.HOME && places.size > 1 -> MenuItem(a.menu, sub = placeMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
-                    else -> MenuItem(a.menu, key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a), run = { runAction(a) })
+                    else -> MenuItem(label, key = a.name, spoken = if (label == "DASH OFF") "dash off" else dev.roninlink.features.SpokenNames.of(a), run = { runAction(a) })
                 }
             }
-        }
+        val shown = main.mapNotNull { item(it) }
+        val rest = more.mapNotNull { item(it) }
+        return if (rest.isEmpty()) shown else shown + MenuItem(dev.roninlink.protocol.MenuPlan.MORE, sub = rest, key = dev.roninlink.protocol.MenuPlan.MORE, spoken = "more")
     }
+
+    private var lastPickKey: String? = null
+    private var lastPickAt = 0L
 
     /**
      * One-button menu on the text line: each item shows for [RemoteConfig.menuItemMs] (4 s; 2 s was too fast,
@@ -977,7 +1000,8 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                     RideHub.menuShowing.value = item.label
                     if (Prefs.spokenMenu(this@RideService)) speaker.sayNow(item.spoken)
                     val text = "> " + item.label + if (item.sub != null) " >" else ""
-                    val end = System.currentTimeMillis() + stepMs
+                    // first item +1 s: the rider is still hearing "ok" (0.21)
+                    val end = System.currentTimeMillis() + stepMs + if (rounds == 0 && i == 0) 1_000L else 0L
                     // a picture in the arrow area when it helps (flag for places, fuel pump …), only without navigation
                     val iconKey = item.key.substringBefore(':')
                     val icon = (Prefs.icon(this@RideService, "MENU_$iconKey") ?: RideHub.config.value.menuIcons[iconKey])

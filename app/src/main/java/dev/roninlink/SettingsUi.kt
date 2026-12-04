@@ -66,6 +66,33 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * A choice from a long list as a dropdown (0.21, rider 4 Dec 2026: radio lists were too long). [options] =
+ * (value, label); the button shows the selected label.
+ */
+@Composable
+fun Dropdown(title: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val current = options.firstOrNull { it.first == selected }?.second ?: options.firstOrNull()?.second.orEmpty()
+    Column(Modifier.fillMaxWidth()) {
+        Text(title, fontSize = 13.sp, color = muted)
+        androidx.compose.foundation.layout.Box {
+            OutlinedButton(shape = Corner, onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(current, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(" ▾")
+            }
+            androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                options.forEach { (v, label) ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text((if (v == selected) "✓ " else "") + label, fontSize = 14.sp) },
+                        onClick = { open = false; onSelect(v) },
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Ride tab: navigation text line, side-icon hints, coach mode, brightness. */
 @Composable
 fun NavigationSettings() {
@@ -187,8 +214,8 @@ fun IButtonSettings() {
                     "on the text line one by one, every few seconds; long-press again to pick the one showing.",
                 fontSize = 12.sp, color = muted,
             )
-            IAction.entries.filter { it != IAction.OFF && it.pickable }.forEach { a ->
-                Choice(a.label, action == a) { action = a; Prefs.setIAction(ctx, a) }
+            Dropdown("One long press does", IAction.entries.filter { it != IAction.OFF && it.pickable }.map { it.name to it.label }, action.name) {
+                action = IAction.valueOf(it); Prefs.setIAction(ctx, action)
             }
             Text("Menu items", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             Text("Shown on the cluster in this order. Tick to include, ▲ ▼ to move.", fontSize = 12.sp, color = muted)
@@ -247,8 +274,9 @@ fun IButtonSettings() {
                 }
             }
             Text("Music app to start when nothing is playing", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-            Choice("Last one that played (${Prefs.lastMusicApp(ctx).ifBlank { "none yet" }})", music.isBlank()) { music = ""; Prefs.setMusicApp(ctx, "") }
-            apps.forEach { (pkg, label) -> Choice(label, music == pkg) { music = pkg; Prefs.setMusicApp(ctx, pkg) } }
+            Dropdown("Music app", listOf("" to "Last one that played (${Prefs.lastMusicApp(ctx).ifBlank { "none yet" }})") + apps, music) {
+                music = it; Prefs.setMusicApp(ctx, it)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(shape = Corner, onClick = { RideService.instance?.onIButtonLong(simulated = true) }) { Text("Try it (as a long press)") }
             }
@@ -449,9 +477,10 @@ private fun ModeButtonSettings() {
     }
     if (learnOn) OutlinedButton(shape = Corner, onClick = { Prefs.setMenuLearn(ctx, null) }) { Text("Forget learned order") }
     if (on) {
-        Text("Double press does", fontSize = 13.sp)
-        listOf(IAction.NAV_INFO, IAction.STATUS, IAction.TRIP, IAction.ENGINE, IAction.SHARE_ETA, IAction.NEXT, IAction.PLAY_PAUSE, IAction.MARK, IAction.MENU, IAction.OFF)
-            .forEach { a -> Choice(a.label, dbl == a) { dbl = a; Prefs.setModeDouble(ctx, a) } }
+        Dropdown("Double press does", listOf(IAction.NAV_INFO, IAction.STATUS, IAction.TRIP, IAction.ENGINE, IAction.SMOOTH, IAction.DASH, IAction.SHARE_ETA,
+            IAction.NEXT, IAction.PLAY_PAUSE, IAction.MARK, IAction.REPORT, IAction.MENU, IAction.OFF).map { it.name to it.label }, dbl.name) {
+            dbl = IAction.valueOf(it); Prefs.setModeDouble(ctx, dbl)
+        }
     }
 }
 
@@ -480,10 +509,7 @@ private fun NewItemPermissions(favs: List<Prefs.Entry>) {
     }
     if (favs.isEmpty()) Text("Add a favourite contact below for SHARE ETA.", fontSize = 12.sp, color = accent)
     else if (favs.size > 1) {
-        Text("SHARE ETA goes to", fontSize = 13.sp)
-        favs.forEachIndexed { i, f ->
-            Choice(f.name, (to.isBlank() && i == 0) || to == f.value) { to = f.value; Prefs.setShareEtaTo(ctx, f.value) }
-        }
+        Dropdown("SHARE ETA goes to", favs.map { it.value to it.name }, to.ifBlank { favs.first().value }) { to = it; Prefs.setShareEtaTo(ctx, it) }
     }
 }
 
@@ -524,12 +550,11 @@ fun IconSettings() {
                         OutlinedButton(shape = Corner, enabled = now != dev.roninlink.protocol.TurnCodes.BLANK, onClick = { msg = RideService.instance?.previewIcon(now) }) { Text("Show on bike") }
                         OutlinedButton(shape = Corner, onClick = { Prefs.setIcon(ctx, key, null); ver++ }) { Text("Default") }
                     }
-                    Choice("Blank (no picture)", now == dev.roninlink.protocol.TurnCodes.BLANK) { Prefs.setIcon(ctx, key, dev.roninlink.protocol.TurnCodes.BLANK); ver++ }
-                    dev.roninlink.protocol.Icons.all.forEach { ic ->
-                        Choice("%02X · %s".format(ic.code, ic.name), now == ic.code) {
-                            Prefs.setIcon(ctx, key, ic.code); ver++
-                            msg = RideService.instance?.previewIcon(ic.code)
-                        }
+                    Dropdown("Picture", listOf(dev.roninlink.protocol.TurnCodes.BLANK.toString() to "Blank (no picture)") +
+                        dev.roninlink.protocol.Icons.all.map { it.code.toString() to "%02X · %s".format(it.code, it.name) }, now.toString()) { v ->
+                        val code = v.toInt()
+                        Prefs.setIcon(ctx, key, code); ver++
+                        if (code != dev.roninlink.protocol.TurnCodes.BLANK) msg = RideService.instance?.previewIcon(code)
                     }
                 }
             }

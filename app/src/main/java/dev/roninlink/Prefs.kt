@@ -58,6 +58,12 @@ object Prefs {
         return saved + all.filter { it !in saved }
     }
     fun setCardOrder(c: Context, v: List<String>) = p(c).edit().putString("cardOrder", v.joinToString(",")).apply()
+    /** Card order per tab or page (0.21: every tab's cards can be dragged). New cards are added at the end. */
+    fun cardOrderFor(c: Context, page: String, all: List<String>): List<String> {
+        val saved = p(c).getString("cardOrder_$page", "")!!.split(',').filter { it in all }
+        return saved + all.filter { it !in saved }
+    }
+    fun setCardOrderFor(c: Context, page: String, v: List<String>) = p(c).edit().putString("cardOrder_$page", v.joinToString(",")).apply()
 
     /** Lab tests the rider moved to Done or deleted (ids). */
     fun testsDone(c: Context): Set<String> = p(c).getStringSet("testsDone", emptySet())!!.toSet()

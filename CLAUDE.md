@@ -102,6 +102,9 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   off; retest engine on). No missed-call/message counters on the Ronin, 5B5C city text shows nothing, battery icon
   0-4 only (5+ blank), signal max 4, brightness pulse clearly visible. Pending rider tests: i-button hold length, MODE
   fast switching (bench). Reports in reports.jsonl (menu REPORT, SpeechRecognizer, RECORD_AUDIO).
+* 0.21.0: `protocol/MenuPlan.kt` (boosts: last pick 2 min, ENGINE warming, FUEL low, TRIP/SMOOTH just stopped; NEXT only
+  with music; moving = max 5 + MORE submenu), late-window picks not learned, first item +1 s; `Dropdown` in SettingsUi
+  for long choice lists; every tab reorderable via `ReorderColumn` + `Prefs.cardOrderFor(page)`.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

@@ -253,3 +253,23 @@ class Build20Test {
         assertEquals(28, t.tripAvgKmh)
     }
 }
+
+class MenuPlanTest {
+    private val base = listOf("STATUS", "CALL", "PLACE:Home", "PLACE:Work", "ASSIST", "TRIP", "ENGINE", "FUEL", "NEXT", "SMOOTH", "DASH")
+
+    @Test fun stoppedShowsAllWithoutNextSongWhenNoMusic() {
+        val (main, more) = MenuPlan.plan(base, MenuPlan.Now())
+        assertEquals(base - "NEXT", main); assertTrue(more.isEmpty())
+    }
+
+    @Test fun movingShowsFiveWithMoreAndBoostsFirst() {
+        val (main, more) = MenuPlan.plan(base, MenuPlan.Now(moving = true, warmingUp = true, fuelLow = true, lastPick = "PLACE:Work"))
+        assertEquals(listOf("PLACE:Work", "ENGINE", "FUEL", "STATUS"), main)
+        assertEquals(listOf("CALL", "PLACE:Home", "ASSIST", "TRIP", "SMOOTH", "DASH"), more)
+    }
+
+    @Test fun ringingStaysFirstAndJustStoppedBringsTripAndSmooth() {
+        val (main, _) = MenuPlan.plan(listOf("ANSWER", "REJECT") + base, MenuPlan.Now(justStopped = true, music = true))
+        assertEquals(listOf("ANSWER", "REJECT", "TRIP", "SMOOTH", "STATUS"), main.take(5))
+    }
+}

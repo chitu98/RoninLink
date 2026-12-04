@@ -1,6 +1,13 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.21.0
+* Smarter menu: what the moment needs comes first: the last pick (for 2 min), ENGINE while warming up, FUEL when fuel is low, TRIP and SMOOTH just after you stop; NEXT SONG only while music plays; DASH shows as DASH OFF while on.
+* While moving the menu shows at most 5 items; the rest are under MORE (less waiting while riding). Stopped: everything.
+* Picks that come in the late-press window no longer teach the menu (no more self-promoting accidental picks). The first item shows 1 s longer.
+* Dropdowns instead of long lists: voice, long-press action, double-press shortcut, music app, SHARE ETA contact, cluster icons.
+* Every tab's cards can be rearranged: hold and drag (Ride, Bike, Settings sections, Lab, Log).
+
 ## 0.20.0
 * MODE gestures only when stopped (Settings, on by default): the kill switch sits next to MODE, and on 3 Dec the engine stopped right after MODE presses while slowing down.
 * Refuel reminder: "Refuel soon" (spoken, on the cluster, notification, brightness pulse) when the tank holds less than 3 rides + 2 L; both numbers in Settings → Fuel.

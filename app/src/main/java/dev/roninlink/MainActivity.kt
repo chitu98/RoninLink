@@ -184,8 +184,12 @@ private fun BikeTab() {
         SubTabs(listOf("Bike data", "Cluster"), page) { page = it }
         if (page == "Cluster") ClusterTab()
         else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TelemetryCard(t)
-            ChainCard(t.odometerKm)
+            val ctx = LocalContext.current
+            val keys = remember { Prefs.cardOrderFor(ctx, "bike", listOf("data", "chain")) }
+            ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "bike", it) }) { k ->
+                when (k) { "data" -> TelemetryCard(t); "chain" -> ChainCard(t.odometerKm) }
+            }
+            Text("Tip: hold a card and drag it to move it.", fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -888,134 +892,156 @@ internal fun LabTab() {
             )
             Button(shape = Corner, enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
         }
-        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Button finder", fontWeight = FontWeight.Bold)
-                Text(
-                    "Bike stopped. Turn Watching on, add a note, then press the i-button once (short), wait 10 s, " +
-                        "long-press it, wait 10 s, then add a note again. If nothing shows, turn on the voice assistant " +
-                        "switch below and repeat.",
-                    fontSize = 13.sp,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = watching, onCheckedChange = {
-                        RideHub.watcher.reset(); RideHub.watchLines.value = emptyList()
-                        RideHub.buttonWatch.value = it
-                        RideHub.log(if (it) "FIELD watch on" else "FIELD watch off")
-                    })
-                    Spacer(Modifier.padding(4.dp)); Text(if (watching) "Watching" else "Off")
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = voice, enabled = ready, onCheckedChange = {
-                        RideHub.voiceFlag.value = it
-                        RideHub.log("VOICE flag ${if (it) "on" else "off"}")
-                        svc?.sendStatus()
-                    })
-                    Spacer(Modifier.padding(4.dp))
-                    Text("Tell the bike a voice assistant is available", fontSize = 13.sp)
-                }
-                watchLines.takeLast(12).asReversed().forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
-            }
-        }
-        BikeFinderCard(ready)
-        LabExtras(ready, busy)
-
-        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Clock and text", fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(true) }) { Text("Time 24 h") }
-                    Button(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(false) }) { Text("Time 12 h") }
-                }
-                OutlinedTextField(msg, { msg = it.take(40) }, label = { Text("Text (caller scrolls if long)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(shape = Corner, enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
-                    OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
-                    OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.flashText(msg, seconds = 15) }) { Text("Message") }
-                }
-            }
-        }
-
-        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Signal and battery icons", fontWeight = FontWeight.Bold)
-                Text("Normal range is 0–4 bars. Try 0 and 15 to see if the cluster hides an icon.", fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(sig, { sig = it }, "Signal 0–15", Modifier.weight(1f), number = true)
-                    Field(bat, { bat = it }, "Battery 0–15", Modifier.weight(1f), number = true)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(shape = Corner, enabled = ready, onClick = {
-                        val a = sig.toIntOrNull(); val b = bat.toIntOrNull()
-                        if (a == null || b == null) note = "Check the numbers" else { note = ""; svc?.setIcons(a, b) }
-                    }) { Text("Send icons") }
-                    OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.setIcons(null, null) }) { Text("Phone values") }
-                }
-                Text("Now: ${icons?.let { "signal ${it.first}, battery ${it.second}" } ?: "phone values"}", fontSize = 12.sp, color = muted)
-            }
-        }
-
-        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Turn arrow test", fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(code, { code = it }, "Code (hex)", Modifier.weight(1f))
-                    Field(dist, { dist = it }, "Metres", Modifier.weight(1f), number = true)
-                    Field(stage, { stage = it }, "Stage", Modifier.weight(1f), number = true)
-                }
-                OutlinedTextField(navText, { navText = it.take(16) }, label = { Text("Text line") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(shape = Corner, enabled = ready, onClick = {
-                        val c = hex(code); val d = dist.toIntOrNull(); val s = stage.toIntOrNull()
-                        if (c == null || d == null || s == null) note = "Check the numbers" else { note = ""; svc?.labNav(c, d, s, navText, 10) }
-                    }) { Text("Hold 10 s") }
-                    OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-                }
-                Text("Stage: 1 turn ahead · 3 left close · 4 right close · 5 straight · 8 arrived", fontSize = 12.sp, color = muted)
-            }
-        }
-
-        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Short distance test", fontWeight = FontWeight.Bold)
-                Text(
-                    "Below 100 m the cluster shows only the last digit. This sends the same distance 17 ways (A–Q), " +
-                        "5 s each, about 90 s. Film the cluster: the arrival time moves by 1 minute for each letter, " +
-                        "so A = now + 1 min, B = + 2 min … Note which letter shows the right metres.",
-                    fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Field(shortDist, { shortDist = it }, "Metres", Modifier.weight(1f), number = true)
-                    Button(shape = Corner, enabled = ready && !busy, onClick = {
-                        val d = shortDist.trim().toIntOrNull()
-                        if (d == null || d !in 1..999) note = "Metres: 1 to 999" else { note = ""; svc?.labDistanceVariants(d) }
-                    }) { Text("Start A–Q") }
-                    OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-                }
-            }
-        }
-
-        Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Arrow code sweep", fontWeight = FontWeight.Bold)
-                Text("Film the cluster. The text line shows the code being tried.", fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(from, { from = it }, "From (hex)", Modifier.weight(1f))
-                    Field(to, { to = it }, "To (hex)", Modifier.weight(1f))
-                    Field(secs, { secs = it }, "Sec each", Modifier.weight(1f), number = true)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(shape = Corner, enabled = ready && !busy, onClick = {
-                        val a = hex(from); val b = hex(to); val s = seconds(secs)
-                        note = when {
-                            a == null -> "From: type a hex code like 1A"
-                            b == null -> "To: type a hex code like 7F"
-                            s == null -> "Sec each: 1 or more (1.5 is fine)"
-                            a > b -> "From must be smaller than To"
-                            else -> { svc?.labSweep(a, b, s); "" }
+        // 0.21: hold a card and drag it to move it (order saved)
+        val labKeys = remember { Prefs.cardOrderFor(ctx, "lab", listOf("lab0", "lab1", "lab2", "lab3", "lab4", "lab5", "lab6", "lab7")) }
+        ReorderColumn(labKeys, onOrder = { Prefs.setCardOrderFor(ctx, "lab", it) }) { k ->
+            when (k) {
+                "lab0" -> {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Button finder", fontWeight = FontWeight.Bold)
+                        Text(
+                            "Bike stopped. Turn Watching on, add a note, then press the i-button once (short), wait 10 s, " +
+                                "long-press it, wait 10 s, then add a note again. If nothing shows, turn on the voice assistant " +
+                                "switch below and repeat.",
+                            fontSize = 13.sp,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(checked = watching, onCheckedChange = {
+                                RideHub.watcher.reset(); RideHub.watchLines.value = emptyList()
+                                RideHub.buttonWatch.value = it
+                                RideHub.log(if (it) "FIELD watch on" else "FIELD watch off")
+                            })
+                            Spacer(Modifier.padding(4.dp)); Text(if (watching) "Watching" else "Off")
                         }
-                    }) { Text("Start sweep") }
-                    OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(checked = voice, enabled = ready, onCheckedChange = {
+                                RideHub.voiceFlag.value = it
+                                RideHub.log("VOICE flag ${if (it) "on" else "off"}")
+                                svc?.sendStatus()
+                            })
+                            Spacer(Modifier.padding(4.dp))
+                            Text("Tell the bike a voice assistant is available", fontSize = 13.sp)
+                        }
+                        watchLines.takeLast(12).asReversed().forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
+                    }
+                }
+                }
+                "lab1" -> {
+                BikeFinderCard(ready)
+                }
+                "lab2" -> {
+                LabExtras(ready, busy)
+
+                }
+                "lab3" -> {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Clock and text", fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(true) }) { Text("Time 24 h") }
+                            Button(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(false) }) { Text("Time 12 h") }
+                        }
+                        OutlinedTextField(msg, { msg = it.take(40) }, label = { Text("Text (caller scrolls if long)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(shape = Corner, enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
+                            OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
+                            OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.flashText(msg, seconds = 15) }) { Text("Message") }
+                        }
+                    }
+                }
+
+                }
+                "lab4" -> {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Signal and battery icons", fontWeight = FontWeight.Bold)
+                        Text("Normal range is 0–4 bars. Try 0 and 15 to see if the cluster hides an icon.", fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field(sig, { sig = it }, "Signal 0–15", Modifier.weight(1f), number = true)
+                            Field(bat, { bat = it }, "Battery 0–15", Modifier.weight(1f), number = true)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(shape = Corner, enabled = ready, onClick = {
+                                val a = sig.toIntOrNull(); val b = bat.toIntOrNull()
+                                if (a == null || b == null) note = "Check the numbers" else { note = ""; svc?.setIcons(a, b) }
+                            }) { Text("Send icons") }
+                            OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.setIcons(null, null) }) { Text("Phone values") }
+                        }
+                        Text("Now: ${icons?.let { "signal ${it.first}, battery ${it.second}" } ?: "phone values"}", fontSize = 12.sp, color = muted)
+                    }
+                }
+
+                }
+                "lab5" -> {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Turn arrow test", fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field(code, { code = it }, "Code (hex)", Modifier.weight(1f))
+                            Field(dist, { dist = it }, "Metres", Modifier.weight(1f), number = true)
+                            Field(stage, { stage = it }, "Stage", Modifier.weight(1f), number = true)
+                        }
+                        OutlinedTextField(navText, { navText = it.take(16) }, label = { Text("Text line") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(shape = Corner, enabled = ready, onClick = {
+                                val c = hex(code); val d = dist.toIntOrNull(); val s = stage.toIntOrNull()
+                                if (c == null || d == null || s == null) note = "Check the numbers" else { note = ""; svc?.labNav(c, d, s, navText, 10) }
+                            }) { Text("Hold 10 s") }
+                            OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                        }
+                        Text("Stage: 1 turn ahead · 3 left close · 4 right close · 5 straight · 8 arrived", fontSize = 12.sp, color = muted)
+                    }
+                }
+
+                }
+                "lab6" -> {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Short distance test", fontWeight = FontWeight.Bold)
+                        Text(
+                            "Below 100 m the cluster shows only the last digit. This sends the same distance 17 ways (A–Q), " +
+                                "5 s each, about 90 s. Film the cluster: the arrival time moves by 1 minute for each letter, " +
+                                "so A = now + 1 min, B = + 2 min … Note which letter shows the right metres.",
+                            fontSize = 13.sp,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Field(shortDist, { shortDist = it }, "Metres", Modifier.weight(1f), number = true)
+                            Button(shape = Corner, enabled = ready && !busy, onClick = {
+                                val d = shortDist.trim().toIntOrNull()
+                                if (d == null || d !in 1..999) note = "Metres: 1 to 999" else { note = ""; svc?.labDistanceVariants(d) }
+                            }) { Text("Start A–Q") }
+                            OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                        }
+                    }
+                }
+
+                }
+                "lab7" -> {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Arrow code sweep", fontWeight = FontWeight.Bold)
+                        Text("Film the cluster. The text line shows the code being tried.", fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field(from, { from = it }, "From (hex)", Modifier.weight(1f))
+                            Field(to, { to = it }, "To (hex)", Modifier.weight(1f))
+                            Field(secs, { secs = it }, "Sec each", Modifier.weight(1f), number = true)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(shape = Corner, enabled = ready && !busy, onClick = {
+                                val a = hex(from); val b = hex(to); val s = seconds(secs)
+                                note = when {
+                                    a == null -> "From: type a hex code like 1A"
+                                    b == null -> "To: type a hex code like 7F"
+                                    s == null -> "Sec each: 1 or more (1.5 is fine)"
+                                    a > b -> "From must be smaller than To"
+                                    else -> { svc?.labSweep(a, b, s); "" }
+                                }
+                            }) { Text("Start sweep") }
+                            OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                        }
+                    }
+                }
                 }
             }
         }
@@ -1149,16 +1175,22 @@ internal fun LogTab() {
             }
             Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
         }
-        item { LiveShareCard() }
-        item { WhatsNewCard() }
-        item { BackupCard() }
-        if (reports.isNotEmpty()) item {
-            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Your reports (${reports.size})", fontWeight = FontWeight.Bold)
-                    val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
-                    reports.take(5).forEach { r ->
-                        Text("${fmt.format(java.util.Date(r.timeMs))} · ${r.text.ifBlank { "(marked, no words)" }}", fontSize = 13.sp)
+        item {
+            // 0.21: hold a card and drag it to move it
+            val keys = remember { Prefs.cardOrderFor(ctx, "log", listOf("share", "reports", "news", "backup")) }
+            ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "log", it) }) { k ->
+                when (k) {
+                    "share" -> LiveShareCard()
+                    "news" -> WhatsNewCard()
+                    "backup" -> BackupCard()
+                    "reports" -> if (reports.isNotEmpty()) Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Your reports (${reports.size})", fontWeight = FontWeight.Bold)
+                            val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
+                            reports.take(5).forEach { r ->
+                                Text("${fmt.format(java.util.Date(r.timeMs))} · ${r.text.ifBlank { "(marked, no words)" }}", fontSize = 13.sp)
+                            }
+                        }
                     }
                 }
             }

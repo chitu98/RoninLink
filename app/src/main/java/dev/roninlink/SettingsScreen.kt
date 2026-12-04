@@ -94,18 +94,29 @@ fun SettingsTab() {
         )
         val shown = sections.filter { words.isEmpty() || hit(it) }
         if (shown.isEmpty()) Text("Nothing found for \"$query\".", fontSize = 13.sp, color = muted)
-        shown.forEach { s ->
+        @Composable
+        fun SectionView(s: Section) {
             val expanded = words.isNotEmpty() || open == s.title
-            Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-                Row(
-                    Modifier.fillMaxWidth().clickable { open = if (open == s.title) "" else s.title }.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(s.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text(if (expanded) "▲" else "▼", color = muted)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { open = if (open == s.title) "" else s.title }.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(s.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(if (expanded) "▲" else "▼", color = muted)
+                    }
                 }
+                if (expanded) s.content(query)
             }
-            if (expanded) s.content(query)
+        }
+        if (words.isNotEmpty()) shown.forEach { SectionView(it) }
+        else {
+            // 0.21: hold a section and drag it to move it (order saved)
+            val ctx = LocalContext.current
+            val keys = remember { Prefs.cardOrderFor(ctx, "settings", sections.map { it.title }) }
+            ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "settings", it) }) { k -> sections.firstOrNull { it.title == k }?.let { SectionView(it) } }
+            Text("Tip: hold a section and drag it to move it.", fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -231,7 +242,6 @@ private fun VoiceSettings() {
     var rate by remember { mutableStateOf(Prefs.voiceRate(ctx)) }
     var pitch by remember { mutableStateOf(Prefs.voicePitch(ctx)) }
     var cue by remember { mutableStateOf(Prefs.cueStyle(ctx)) }
-    var showAll by remember { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(shape = Corner, enabled = svc != null, onClick = { svc?.applyVoice(sample = true) }) { Text("Test voice") }
@@ -239,9 +249,7 @@ private fun VoiceSettings() {
             if (svc == null) Text("Connect the bike once (the ride service runs) to list the voices.", fontSize = 12.sp, color = muted)
             Text("Voice", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             val pick = { id: String -> voice = id; Prefs.setVoiceName(ctx, id); svc?.applyVoice(sample = true) }
-            ChoiceRow("Phone default", voice.isBlank()) { pick("") }
-            (if (showAll) voices else voices.take(8)).forEach { (id, label) -> ChoiceRow(label, voice == id) { pick(id) } }
-            if (voices.size > 8) OutlinedButton(shape = Corner, onClick = { showAll = !showAll }) { Text(if (showAll) "Fewer voices" else "All ${voices.size} voices") }
+            Dropdown("Voice (${voices.size} on this phone)", listOf("" to "Phone default") + voices, voice) { pick(it) }
             Text("More voices: phone Settings → Text-to-speech → Google → Install voice data.", fontSize = 12.sp, color = muted)
             Text("Speed %.1f×".format(rate), fontSize = 14.sp)
             androidx.compose.material3.Slider(value = rate, onValueChange = { rate = it }, valueRange = 0.7f..1.6f,
