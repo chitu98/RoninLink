@@ -57,6 +57,7 @@ object SettingsRegistry {
         Toggle("warmIconCue", "Engine warm-up on the battery icon", "0 bars cold, 1 ready to ride gently (38 °C), 3 at 70 °C, 4 bars warm (80 °C); then the icon is normal again", true, FEATURES),
         Toggle("brightPulse", "Brightness pulse alerts", "The cluster dims and brightens for: turn now, incoming call, refuel soon", true, FEATURES),
         Toggle("shareEtaNoNav", "SHARE ETA without navigation", "Off: SHARE ETA only shows while Maps navigates (it has the arrival time). On: it can also send \"On my way\"", false, FEATURES),
+        Toggle("connectNotice", "Notice when the bike connects", "A notification \"Bike connected · tap to open\" when the app is not open", true, FEATURES),
         Toggle("spokenMenu", "Read the menu in the helmet", "Each i-menu item is spoken as it shows (\"Home… Work…\"), and the pick is confirmed", true, FEATURES),
     )
 
@@ -140,6 +141,7 @@ private fun BikeBasics() {
                 Spacer(Modifier.padding(4.dp))
                 Text("24-hour clock on cluster")
             }
+            if (saved != null && BikePresence.supported) NearBike()
             if (saved != null) OutlinedButton(shape = Corner, onClick = {
                 RideService.start(ctx, RideService.ACTION_DISCONNECT)
                 Prefs.forgetBike(ctx); saved = null; RideHub.prefsVersion.value++
@@ -301,4 +303,34 @@ private fun VoiceDevices() {
         }
     }
     if (!mic) OutlinedButton(shape = Corner, onClick = { askMic.launch(android.Manifest.permission.RECORD_AUDIO) }) { Text("Allow microphone (menu REPORT)") }
+}
+
+
+/** "Wake up when near the bike" (0.22): Android's companion-device presence for the saved bike. */
+@Composable
+private fun NearBike() {
+    val ctx = LocalContext.current
+    val act = ctx as? android.app.Activity
+    var on by remember { mutableStateOf(BikePresence.isOn(ctx)) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK && android.os.Build.VERSION.SDK_INT >= 31) {
+            BikePresence.observe(ctx); on = BikePresence.isOn(ctx); msg = if (on) "On: Android now wakes the app when the bike appears." else "Not saved, try again."
+        } else msg = "Not changed."
+    }
+    Text("Wake up when near the bike", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        "Android itself watches for the bike's Bluetooth and starts the app when you switch the ignition on nearby. " +
+            "At home nothing runs, so almost no battery is used. Switch the ignition on before tapping, so Android can find the bike.",
+        fontSize = 12.sp, color = muted,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!on) androidx.compose.material3.Button(shape = Corner, enabled = act != null, onClick = {
+            msg = "Looking for the bike…"
+            act?.let { a -> BikePresence.associate(a, { sender -> launcher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }, { e -> msg = e }) }
+        }) { Text("Turn on") }
+        else OutlinedButton(shape = Corner, onClick = { BikePresence.off(ctx); on = false; msg = "Off: the app connects only when it runs." }) { Text("Turn off") }
+    }
+    Text(if (on) "On" else "Off", fontSize = 12.sp, color = if (on) dev.roninlink.ui.theme.RoninTheme.ext.good else muted)
+    msg?.let { Text(it, fontSize = 12.sp, color = accent) }
 }

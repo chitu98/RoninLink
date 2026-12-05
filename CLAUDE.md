@@ -105,6 +105,10 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
 * 0.21.0: `protocol/MenuPlan.kt` (boosts: last pick 2 min, ENGINE warming, FUEL low, TRIP/SMOOTH just stopped; NEXT only
   with music; moving = max 5 + MORE submenu), late-window picks not learned, first item +1 s; `Dropdown` in SettingsUi
   for long choice lists; every tab reorderable via `ReorderColumn` + `Prefs.cardOrderFor(page)`.
+* 0.22.0: `BikePresence.kt` (CompanionDeviceManager association of the saved bike + startObservingDevicePresence;
+  `BikePresenceService` starts RideService on onDeviceAppeared), `RoninBle.giveUp` stops after the 10 direct tries
+  when presence is on, `HelmetReceiver` (ACL_CONNECTED of a voice device starts the connect), connect notice.
+  Rider declined (5 Dec): JioTag Air (Apple Find My only), parked-location pin.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

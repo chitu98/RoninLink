@@ -49,6 +49,8 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
     /** Direct connect attempts since the last good link; after [DIRECT_TRIES] Android's slow background connect takes over. */
     private var directTries = 0
     private var directNow = false
+    /** Asked after the direct tries failed: true = stop (Android will wake the app), false = background connect. */
+    var giveUp: (() -> Boolean)? = null
     private var scanning = false
 
     // ---------- scanning ----------
@@ -105,6 +107,9 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         // bike showed RETRY. After DIRECT_TRIES failed tries (bike really off) fall back to autoConnect to save battery.
         directNow = directTries < DIRECT_TRIES
         if (directNow) directTries++
+        // 0.22: when Android watches for the bike (companion presence), stop here instead of a background connect that
+        // keeps the radio busy at home; Android wakes the app when the bike appears
+        if (!directNow && giveUp?.invoke() == true) return
         RideHub.log("CONNECT $address (${if (directNow) "direct, try $directTries" else "background"})")
         gatt = device.connectGatt(context, !directNow, gattCb, BluetoothDevice.TRANSPORT_LE)
     }

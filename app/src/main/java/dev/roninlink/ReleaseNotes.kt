@@ -5,6 +5,12 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.22.0", listOf(
+            "Wake up when near the bike (Settings → Bike & cluster → Turn on, with the ignition on once): Android itself watches for the bike and starts the app when it appears. At home nothing runs, so almost no battery is used.",
+            "With it on, the app stops after its quick connect tries when the bike is not around, instead of searching in the background all day.",
+            "Helmet trigger: when your helmet (the device ticked under Settings → Voice) connects to the phone, the app starts looking for the bike.",
+            "\"Bike connected · tap to open\" notification when the app is not open (switch in Settings → Voice & features).",
+        )),
         Notes("0.21.0", listOf(
             "Smarter menu: what the moment needs comes first: the last pick (for 2 min), ENGINE while warming up, FUEL when fuel is low, TRIP and SMOOTH just after you stop; NEXT SONG only while music plays; DASH shows as DASH OFF while on.",
             "While moving the menu shows at most 5 items; the rest are under MORE (less waiting while riding). Stopped: everything.",

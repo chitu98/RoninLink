@@ -109,6 +109,15 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         instance = this
         RideHub.init(this)
         ble = RoninBle(this) { onBikeReady() }
+        // 0.22: with "Wake up when near the bike" on, stop after the quick tries; Android wakes us when the bike appears
+        ble.giveUp = {
+            if (BikePresence.isOn(this)) {
+                RideHub.log("PRESENCE bike not around: stopping until Android sees it")
+                scope.launch { ble.disconnect(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+                true
+            } else false
+        }
+        if (BikePresence.supported && BikePresence.isOn(this)) BikePresence.observe(this)
         createChannel()
         goForeground("Starting")
         scope.launch { navLoop() }
@@ -378,6 +387,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     private fun onBikeReady() {
         RideHub.log("READY")
+        connectNotice()
         Prefs.setLastConnectedAt(this, System.currentTimeMillis())
         scope.launch { chainCheck() }
         scope.launch { delay(20_000); refuelCheck("connect") }
@@ -1213,6 +1223,21 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             }
         }
         return parts.joinToString(". ") + "."
+    }
+
+    // ---------- "bike connected" notice (0.22) ----------
+
+    private fun connectNotice() {
+        if (RideHub.appVisible || !Prefs.bool(this, "connectNotice", true)) return
+        runCatching {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("events", "Bike events", NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(this, 5, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            nm.notify(5, NotificationCompat.Builder(this, "events").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setContentTitle("Bike connected").setContentText("Tap to open RoninLink").setContentIntent(open)
+                .setAutoCancel(true).setTimeoutAfter(60_000).build())
+        }
     }
 
     // ---------- brightness pulse alerts (0.20; the Lab test on 4 Dec was clearly visible) ----------
