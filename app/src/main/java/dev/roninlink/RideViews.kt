@@ -4,13 +4,16 @@ import dev.roninlink.ui.theme.ExtendedColors
 import dev.roninlink.ui.theme.RoninTheme
 import dev.roninlink.ui.theme.muted
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -87,8 +90,10 @@ fun RideTimelineView(slices: List<Slice>, startMs: Long) {
 }
 
 /**
- * A column whose items are rearranged by holding one and dragging it (rider 2 Dec 2026). [onOrder] gets the new
- * order when the drag ends.
+ * A column whose items are rearranged by dragging the small ≡ handle in each item's top-right corner. [onOrder] gets
+ * the new order when the drag ends. 0.22.2 (rider 5 Dec 2026, Lab cards stuck on top of each other): before, a long
+ * press anywhere on a card started the drag, so scrolling or holding a button could move a card, and a drag that was
+ * cut off (scroll, tab swipe) left it floating. Now only the handle drags, and the drag always ends cleanly.
  */
 @Composable
 fun ReorderColumn(keys: List<String>, onOrder: (List<String>) -> Unit, item: @Composable (String) -> Unit) {
@@ -97,6 +102,7 @@ fun ReorderColumn(keys: List<String>, onOrder: (List<String>) -> Unit, item: @Co
     var dragKey by remember { mutableStateOf<String?>(null) }
     var dragY by remember { mutableStateOf(0f) }
     val gap = with(LocalDensity.current) { 12.dp.toPx() }
+    fun end() { if (dragKey != null) { dragKey = null; dragY = 0f; onOrder(order) } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         order.forEach { k ->
             key(k) {
@@ -108,29 +114,37 @@ fun ReorderColumn(keys: List<String>, onOrder: (List<String>) -> Unit, item: @Co
                         .graphicsLayer {
                             translationY = if (dragging) dragY else 0f
                             if (dragging) { scaleX = 1.02f; scaleY = 1.02f; alpha = 0.92f; shadowElevation = 12.dp.toPx() }
-                        }
-                        .pointerInput(k) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { dragKey = k; dragY = 0f },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    dragY += amount.y
-                                    val i = order.indexOf(k)
-                                    val next = order.getOrNull(i + 1)
-                                    val prev = order.getOrNull(i - 1)
-                                    if (next != null && dragY > (heights[next] ?: 0) / 2f + gap) {
-                                        order = order.toMutableList().apply { add(i + 1, removeAt(i)) }
-                                        dragY -= (heights[next] ?: 0) + gap
-                                    } else if (prev != null && dragY < -((heights[prev] ?: 0) / 2f + gap)) {
-                                        order = order.toMutableList().apply { add(i - 1, removeAt(i)) }
-                                        dragY += (heights[prev] ?: 0) + gap
-                                    }
-                                },
-                                onDragEnd = { dragKey = null; dragY = 0f; onOrder(order) },
-                                onDragCancel = { dragKey = null; dragY = 0f; onOrder(order) },
-                            )
                         },
-                ) { item(k) }
+                ) {
+                    item(k)
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(4.dp).size(36.dp)
+                            .pointerInput(k) {
+                                try {
+                                    detectDragGestures(
+                                        onDragStart = { dragKey = k; dragY = 0f },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            dragY += amount.y
+                                            val i = order.indexOf(k)
+                                            val next = order.getOrNull(i + 1)
+                                            val prev = order.getOrNull(i - 1)
+                                            if (next != null && dragY > (heights[next] ?: 0) / 2f + gap) {
+                                                order = order.toMutableList().apply { add(i + 1, removeAt(i)) }
+                                                dragY -= (heights[next] ?: 0) + gap
+                                            } else if (prev != null && dragY < -((heights[prev] ?: 0) / 2f + gap)) {
+                                                order = order.toMutableList().apply { add(i - 1, removeAt(i)) }
+                                                dragY += (heights[prev] ?: 0) + gap
+                                            }
+                                        },
+                                        onDragEnd = { end() },
+                                        onDragCancel = { end() },
+                                    )
+                                } finally { if (dragKey == k) end() }      // gesture cut off: never leave a card floating
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("≡", fontSize = 20.sp, color = muted) }
+                }
             }
         }
     }

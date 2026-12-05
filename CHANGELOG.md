@@ -1,6 +1,11 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.22.2
+* Cards move only by their ≡ handle (top-right corner). Holding a card or scrolling no longer moves it, and a cut-off drag can no longer leave a card floating over others (Lab glitch on 5 Dec).
+* Lab → To run at the top: every test not run yet, with Run (Lab tests) or Open (bench tests: jumps to Bike → Cluster → Test bench).
+* Deleting a downloaded test shows Undo for 8 s.
+
 ## 0.22.1
 * ENGINE, TRIP, STATUS and SMOOTH now show their answer on the cluster's text line, 3 s per page (e.g. ENGINE 54C · EASY <4000 · UP 4M10S), also when the helmet is not connected and the voice stays silent.
 * ENGINE shows the warm-up time: UP 4M10S while warming, WARM 6M57S once the engine reached 80 °C. When it gets warm the cluster shows WARM 6M57S instead of only ENGINE WARM.

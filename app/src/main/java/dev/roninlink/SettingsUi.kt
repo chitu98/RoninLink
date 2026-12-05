@@ -357,6 +357,14 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             var done by remember { mutableStateOf(Prefs.testsDone(ctx)) }
             var deleted by remember { mutableStateOf(Prefs.testsDeleted(ctx)) }
             var showDone by remember { mutableStateOf(false) }
+            var undo by remember { mutableStateOf<Remote.Recipe?>(null) }       // 0.22.2: Delete can be undone
+            androidx.compose.runtime.LaunchedEffect(undo) { if (undo != null) { kotlinx.coroutines.delay(8_000); undo = null } }
+            undo?.let { u ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Deleted: ${u.title.take(30)}", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Button(shape = Corner, onClick = { deleted = deleted - u.id; Prefs.setTestsDeleted(ctx, deleted); undo = null }) { Text("Undo") }
+                }
+            }
             val visible = recipes.filter { it.id !in deleted }
             val (finished, open) = visible.partition { it.id in done }
 
@@ -381,7 +389,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                         } else {
                             OutlinedButton(shape = Corner, onClick = { done = done - r.id; Prefs.setTestsDone(ctx, done) }) { Text("Back to list") }
                         }
-                        OutlinedButton(shape = Corner, onClick = { deleted = deleted + r.id; Prefs.setTestsDeleted(ctx, deleted) }) { Text("Delete") }
+                        OutlinedButton(shape = Corner, onClick = { deleted = deleted + r.id; Prefs.setTestsDeleted(ctx, deleted); undo = r }) { Text("Delete") }
                     }
                 }
             }

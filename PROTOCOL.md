@@ -40,6 +40,7 @@ The bike sends all-zero frames before it starts streaming; ignore them.
 | | 10 | throttle, raw (plausible) |
 | | 16–17 | rpm |
 | `5A 11` | 5 | gear in low nibble, 0 = neutral |
+| `5A 11` | 13 | lamps: bit0 on with ignition/engine (low beam?), bit1 left, bit2 right indicator (both = hazard), bit3 high beam (5 Dec 2026, engine idling). Brakes and PASS are not sent |
 | `5A 18` | 16–17 | **fuel used, microlitres**, 16-bit wrapping counter (39.2 and 42.0 km/l on two rides) |
 | | 7 | intake air °C + 40 |
 | | 8 | engine °C + 40 |

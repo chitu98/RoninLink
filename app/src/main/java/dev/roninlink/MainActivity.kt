@@ -153,6 +153,9 @@ private fun RoninApp() {
         text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { notes.items.forEach { Text("• $it", fontSize = 14.sp) } } },
         confirmButton = { Button(shape = Corner, onClick = { showNotes = false; Prefs.setNotesSeen(ctx, notes.version) }) { Text("OK") } },
     )
+    // 0.22.2: Lab "To run" opens a bench test on Bike → Cluster
+    val goTo by RideHub.goTo.collectAsState()
+    LaunchedEffect(goTo) { if (goTo?.startsWith("bench:") == true) pager.animateScrollToPage(1) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabRow(selectedTabIndex = pager.currentPage) {
             tabs.forEachIndexed { i, t ->
@@ -180,6 +183,8 @@ private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "coach")
 private fun BikeTab() {
     var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Bike data") }
     val t by RideHub.telemetry.collectAsState()
+    val goTo by RideHub.goTo.collectAsState()
+    LaunchedEffect(goTo) { if (goTo?.startsWith("bench:") == true) page = "Cluster" }
     Column(Modifier.fillMaxSize()) {
         SubTabs(listOf("Bike data", "Cluster"), page) { page = it }
         if (page == "Cluster") ClusterTab()
@@ -189,7 +194,7 @@ private fun BikeTab() {
             ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "bike", it) }) { k ->
                 when (k) { "data" -> TelemetryCard(t); "chain" -> ChainCard(t.odometerKm) }
             }
-            Text("Tip: hold a card and drag it to move it.", fontSize = 12.sp, color = muted)
+            Text("Tip: drag a card by its ≡ handle to move it.", fontSize = 12.sp, color = muted)
         }
     }
 }
@@ -314,7 +319,7 @@ private fun RideTab() {
             }
         }
 
-        // hold a card and drag it to rearrange (rider 2 Dec 2026)
+        // drag a card by its ≡ handle to rearrange (rider 2 Dec 2026; handle 0.22.2)
         val cardKeys = remember { Prefs.cardOrder(ctx, RIDE_CARDS) }
         ReorderColumn(cardKeys, onOrder = { Prefs.setCardOrder(ctx, it) }) { k ->
             when (k) {
@@ -325,7 +330,7 @@ private fun RideTab() {
                 "coach" -> CoachLive()
             }
         }
-        Text("Tip: hold a card and drag it to move it. Settings are in the Settings tab.", fontSize = 12.sp, color = muted)
+        Text("Tip: drag a card by its ≡ handle to move it. Settings are in the Settings tab.", fontSize = 12.sp, color = muted)
     }
 }
 
@@ -892,7 +897,7 @@ internal fun LabTab() {
             )
             Button(shape = Corner, enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
         }
-        // 0.21: hold a card and drag it to move it (order saved)
+        // 0.21: drag a card by its ≡ handle to move it (0.22.2) (order saved)
         val labKeys = remember { Prefs.cardOrderFor(ctx, "lab", listOf("lab0", "lab1", "lab2", "lab3", "lab4", "lab5", "lab6", "lab7")) }
         ReorderColumn(labKeys, onOrder = { Prefs.setCardOrderFor(ctx, "lab", it) }) { k ->
             when (k) {
@@ -1176,7 +1181,7 @@ internal fun LogTab() {
             Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
         }
         item {
-            // 0.21: hold a card and drag it to move it
+            // 0.21: drag a card by its ≡ handle to move it (0.22.2)
             val keys = remember { Prefs.cardOrderFor(ctx, "log", listOf("share", "reports", "news", "backup")) }
             ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "log", it) }) { k ->
                 when (k) {

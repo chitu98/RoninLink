@@ -157,6 +157,16 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
     val blocked = remember(now / 1000) { Bench.blocked() }
 
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Bench.release(); onView(null) } }
+    // 0.22.2: opened from Lab → To run
+    val goTo by RideHub.goTo.collectAsState()
+    LaunchedEffect(goTo) {
+        val id = goTo?.removePrefix("bench:")?.takeIf { goTo?.startsWith("bench:") == true } ?: return@LaunchedEffect
+        Bench.all().firstOrNull { it.id == id }?.let { s ->
+            tab = 0; scenario = s; idx = 0; playing = false
+            Prefs.setBool(ctx, benchRanKey(s.id), true); RideHub.log("TEST start ${s.id} (from To run)")
+        }
+        RideHub.goTo.value = null
+    }
     LaunchedEffect(t.speedKmh) { if ((t.speedKmh ?: 0) > 0) { Bench.release(); playing = false } }
 
     // the step being shown, whichever mode
@@ -228,7 +238,7 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
             when (tab) {
                 0 -> if (sc == null) {
                     Bench.all().forEach { s ->
-                        OutlinedButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = { scenario = s; idx = 0; RideHub.log("TEST start ${s.id}") }) {
+                        OutlinedButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = { scenario = s; idx = 0; Prefs.setBool(ctx, benchRanKey(s.id), true); RideHub.log("TEST start ${s.id}") }) {
                             Text(s.title + if (s.remote) "  · remote" else "", fontSize = 13.sp)
                         }
                     }

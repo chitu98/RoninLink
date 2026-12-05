@@ -39,6 +39,8 @@ object RideHub {
     val tx = MutableStateFlow(TxOptions())
     /** Lab is driving the cluster: automatic nav frames pause. */
     val labBusy = MutableStateFlow(false)
+    /** A screen to open ("bench:<scenario id>"), set by Lab's To run card; cleared by whoever opens it. */
+    val goTo = MutableStateFlow<String?>(null)
     /** Button finder: log every change of the bike's switch bytes. */
     val buttonWatch = MutableStateFlow(false)
     val watchLines = MutableStateFlow<List<String>>(emptyList())
