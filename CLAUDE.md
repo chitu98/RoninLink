@@ -109,6 +109,9 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   `BikePresenceService` starts RideService on onDeviceAppeared), `RoninBle.giveUp` stops after the 10 direct tries
   when presence is on, `HelmetReceiver` (ACL_CONNECTED of a voice device starts the connect), connect notice.
   Rider declined (5 Dec): JioTag Air (Apple Find My only), parked-location pin.
+* 0.22.1 (5 Dec ride: ENGINE/TRIP/STATUS only spoke; helmet not connected = silent): `protocol/ActionPages.kt` pages on
+  the text line (GUIDE priority, 3 s each) for ENGINE/TRIP/STATUS/SMOOTH; warm-up time (UP / WARM 6M57S) from
+  `WarmUp.sinceStartS/secondsTo`; log line when TTS is muted by the voice-device gate.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

@@ -77,8 +77,14 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     /** Stop what is being said (MODE long hold). */
     fun stop() { if (ready) runCatching { tts.stop() } }
 
+    private var mutedLogAt = 0L
+
     fun say(text: String) {
-        if (!allowed()) return
+        if (!allowed()) {
+            val now = System.currentTimeMillis()      // 0.22.1: say why nothing was heard (at most once a minute)
+            if (now - mutedLogAt > 60_000) { mutedLogAt = now; RideHub.log("TTS muted: no chosen voice device connected (Settings → Voice)") }
+            return
+        }
         if (!ready) { synchronized(pending) { pending += text }; return }
         tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ronin-${System.nanoTime()}")
     }

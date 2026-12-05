@@ -1099,7 +1099,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         RideHub.log("ACTION ${a.name}")
         val ok = when (a) {
             IAction.OFF, IAction.MENU -> true
-            IAction.STATUS -> { speaker.say(statusText()); true }
+            IAction.STATUS -> { speaker.say(statusText()); showPages("STATUS", statusPages()); true }
             IAction.ASSIST -> Actions.assistant(this).also {
                 if (!it) speaker.say(if (Actions.canOpenFromBackground(this)) "The assistant could not open." else "Allow display over other apps in RoninLink first.")
             }
@@ -1149,11 +1149,11 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 speaker.say((km?.let { "Range about %.0f kilometres. ".format(it) } ?: "") + "Finding the nearest petrol pump.")
                 Actions.nearestFuel(this)
             }
-            IAction.TRIP -> { speaker.say(tripText()); true }
+            IAction.TRIP -> { speaker.say(tripText()); showPages("TRIP", tripPages()); true }
             IAction.DASH -> { toggleDash(); true }
-            IAction.SMOOTH -> { speaker.say(smoothText()); true }
+            IAction.SMOOTH -> { speaker.say(smoothText()); showPages("SMOOTH", smoothPages()); true }
             IAction.REPORT -> { startReport(); true }
-            IAction.ENGINE -> { speaker.say(engineText()); true }
+            IAction.ENGINE -> { speaker.say(engineText()); showPages("ENGINE", enginePages()); true }
             IAction.ANSWER -> Actions.answerCall(this).also { ok ->
                 if (ok) callEnded() else speaker.say("Allow answering calls in the app first.")
             }
@@ -1161,7 +1161,48 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 if (ok) callEnded() else speaker.say("Allow answering calls in the app first.")
             }
         }
-        if (a != IAction.STATUS && a.menu.isNotBlank()) flashText(if (ok) a.menu else "${a.menu} FAILED", 3)
+        if (a !in PAGED && a.menu.isNotBlank()) flashText(if (ok) a.menu else "${a.menu} FAILED", 3)
+    }
+
+    // ---------- answers on the cluster (0.22.1, rider 5 Dec 2026: ENGINE/TRIP/STATUS only spoke; helmet off = nothing) ----------
+
+    private val PAGED = setOf(IAction.STATUS, IAction.TRIP, IAction.SMOOTH, IAction.ENGINE)
+    private var pagesJob: kotlinx.coroutines.Job? = null
+
+    /** Each page on the text line for 3 s (above song/coach/info, below turns, alerts and the menu). */
+    private fun showPages(what: String, pages: List<String>) {
+        RideHub.log("PAGES $what: ${pages.joinToString(" | ")}")
+        pagesJob?.cancel()
+        pagesJob = scope.launch {
+            delay(300)                                    // let the menu job end first
+            for (p in pages) { flashText(p, 3, dev.roninlink.protocol.LineArbiter.Priority.GUIDE); delay(3_000) }
+        }
+    }
+
+    private fun enginePages(): List<String> {
+        val t = RideHub.telemetry.value
+        val w = warmUp.warm
+        return dev.roninlink.protocol.ActionPages.engine(t.engineC, t.rpm ?: 0, w.sinceStartS(), w.secondsTo(dev.roninlink.protocol.WarmUp.WARM_C))
+    }
+
+    private fun tripPages(): List<String> {
+        val f = RideHub.fuelLive.value
+        return dev.roninlink.protocol.ActionPages.trip(f?.km, f?.rideKmPerL, f?.usedMl, RideHub.smoothLive.value, Trips.ride.value?.km, Trips.fuel.value?.km)
+    }
+
+    private fun statusPages(): List<String> {
+        val eta = RideHub.nav.value?.etaMin?.let { m ->
+            java.text.SimpleDateFormat("H:mm", java.util.Locale.US).format(java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, m) }.time)
+        }
+        return dev.roninlink.protocol.ActionPages.status(
+            java.text.SimpleDateFormat("H:mm", java.util.Locale.US).format(java.util.Date()),
+            rangeKm(), RideHub.telemetry.value.fuelRaw, RideHub.fuelLive.value?.rideKmPerL, eta,
+        )
+    }
+
+    private fun smoothPages(): List<String> {
+        val (b, a, j) = smooth.liveCounts() ?: Triple(0, 0, 0)
+        return dev.roninlink.protocol.ActionPages.smooth(RideHub.smoothLive.value, b, a, j)
     }
 
     /** NAV INFO: "Turn right in 400 metres onto Sample Road. 6.2 kilometres left, arriving 8:42." */

@@ -43,6 +43,13 @@ class WarmUp {
     private val reachedAt = mutableMapOf<Int, Long>()
     private var running = false
     private var hot = false
+    private var lastNow = 0L
+
+    /** Seconds since this engine start while it runs; null on a hot start or with the engine off. */
+    fun sinceStartS(): Long? = if (!running || hot || startAt == 0L) null else (lastNow - startAt) / 1000
+
+    /** Seconds this start took to reach [c] °C (40, 70, 80); null if not reached or a hot start. */
+    fun secondsTo(c: Int): Long? = if (hot || startAt == 0L) null else reachedAt[c]?.let { (it - startAt) / 1000 }
 
     /** True between an engine start (rpm > 0) and the guide ending at [Stage.WARM] or the engine stopping. */
     val active get() = running && stage != null && stage != Stage.WARM
@@ -52,6 +59,7 @@ class WarmUp {
      * A start at or above [WARM_C] is ignored (no guide when already warm).
      */
     fun feed(now: Long, rpm: Int, engineC: Int?, intakeC: Int?, speedKmh: Int): Change? {
+        lastNow = now
         if (!running && rpm <= 0 && intakeC != null) airC = intakeC        // ignition on, engine off: air temp
         if (!running && rpm > 0) {
             running = true; startAt = now; startC = engineC; idleSince = now; fastIdleRpm = 0; reachedAt.clear()

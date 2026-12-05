@@ -1,6 +1,11 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.22.1
+* ENGINE, TRIP, STATUS and SMOOTH now show their answer on the cluster's text line, 3 s per page (e.g. ENGINE 54C · EASY <4000 · UP 4M10S), also when the helmet is not connected and the voice stays silent.
+* ENGINE shows the warm-up time: UP 4M10S while warming, WARM 6M57S once the engine reached 80 °C. When it gets warm the cluster shows WARM 6M57S instead of only ENGINE WARM.
+* The log now says when speech was muted because no chosen voice device was connected.
+
 ## 0.22.0
 * Wake up when near the bike (Settings → Bike & cluster → Turn on, with the ignition on once): Android itself watches for the bike and starts the app when it appears. At home nothing runs, so almost no battery is used.
 * With it on, the app stops after its quick connect tries when the bike is not around, instead of searching in the background all day.
