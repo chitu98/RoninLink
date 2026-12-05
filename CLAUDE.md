@@ -115,6 +115,11 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
 * 0.22.2: `ReorderColumn` drags only by the ≡ handle (try/finally ends cut-off drags); `LabToRun.kt` To run card
   (`RideHub.goTo` = "bench:<id>" opens the bench scenario; Prefs `bench_ran_<id>`); delete Undo. 5 Dec finder (engine
   idling): 5A11[13] bit3 = high beam; front brake and PASS not sent.
+* 0.22.3: `ReorderColumn` wraps each slot in a Column (Lab extras emits several cards: they were stacked in the Box);
+  character test removed; `ClusterSlots.warmCue` on battery + signal (blink every 2 s while warming, 4 bars 60 s after
+  80 °C; status every 2 s only then); brightness pulse at a real i-button long press (bike's listening screen covers
+  text); signal = strongest cell, 0 -> 4; voice device = Dropdown; presence Turn on disconnects first + TVS name filter;
+  `UpdateReceiver` (MY_PACKAGE_REPLACED reconnects); 3 s settle after connect (`ModeGestures.reset`); stall watch from READY.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

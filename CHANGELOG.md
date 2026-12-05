@@ -1,6 +1,16 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.22.3
+* Lab fixed: the downloaded tests, i-button tools and (removed) character test were stacked on top of each other since 0.21; cards now sit below each other. Character test removed.
+* Engine warm-up on the battery and signal icons is easier to see: they blink between the stage and one bar more every 2 s while warming, then a steady 4 bars for 1 minute at 80 °C.
+* i-button: one brightness pulse the moment a long press arrives (the bike's own listening screen covers the text line for 5–6 s).
+* Signal icon: the strongest of the phone's cells; never an empty 'no signal' icon (shows full bars if the phone reports 0).
+* Settings → Voice in the helmet: the device choice is a dropdown (Any, or your helmet).
+* Wake up when near the bike: Turn on first lets go of the bike (a connected bike cannot be found by Android), searches by address and by TVS name, then connects again. Each step is logged.
+* After an update the app connects to the bike again by itself.
+* At connect: the bike's ride mode is no longer taken as a MODE press, and no needless reconnect from old data.
+
 ## 0.22.2
 * Cards move only by their ≡ handle (top-right corner). Holding a card or scrolling no longer moves it, and a cut-off drag can no longer leave a card floating over others (Lab glitch on 5 Dec).
 * Lab → To run at the top: every test not run yet, with Run (Lab tests) or Open (bench tests: jumps to Bike → Cluster → Test bench).

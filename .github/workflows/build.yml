@@ -49,7 +49,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk RoninLink-debug.apk
           # same numbers as app/build.gradle.kts (1000 + run number); the in-app updater compares versionCode
           CODE=$((1000 + GITHUB_RUN_NUMBER))
-          printf '{"versionCode":%d,"versionName":"0.22.2 (build %d)","sha":"%s","size":%d}\n' \
+          printf '{"versionCode":%d,"versionName":"0.22.3 (build %d)","sha":"%s","size":%d}\n' \
             "$CODE" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$(stat -c%s RoninLink-debug.apk)" > version.json
           cat version.json
 

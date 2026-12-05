@@ -32,6 +32,9 @@ class ModeGestures(var idleMs: Long = 1200, var longMs: Long = 2600) {
     /** Presses counted in the gesture so far. */
     val presses get() = maxOf(edges, toggles)
 
+    /** Forget everything (new connection): [rain] = the mode the bike reports now, so it is not taken as a press. */
+    fun reset(rain: Boolean?) { lastCode = 0; lastRain = rain; active = false; edges = 0; toggles = 0; heldSince = 0; longSent = false }
+
     /** Feed every bike status sample (switch code 5A10[11] and ride mode, null when unknown). */
     fun onSample(now: Long, switchCode: Int, rain: Boolean?): List<Event> {
         val out = mutableListOf<Event>()

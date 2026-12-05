@@ -48,6 +48,9 @@ class WarmUp {
     /** Seconds since this engine start while it runs; null on a hot start or with the engine off. */
     fun sinceStartS(): Long? = if (!running || hot || startAt == 0L) null else (lastNow - startAt) / 1000
 
+    /** Time (same clock as [feed]) this start reached [WARM_C]; null if not yet or a hot start. */
+    fun warmAtMs(): Long? = if (hot || startAt == 0L) null else reachedAt[WARM_C]
+
     /** Seconds this start took to reach [c] °C (40, 70, 80); null if not reached or a hot start. */
     fun secondsTo(c: Int): Long? = if (hot || startAt == 0L) null else reachedAt[c]?.let { (it - startAt) / 1000 }
 

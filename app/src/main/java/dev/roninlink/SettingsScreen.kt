@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import kotlinx.coroutines.launch
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -291,17 +292,14 @@ private fun VoiceDevices() {
             }.mapNotNull { it.name?.trim() }.distinct().sorted()
         }.getOrDefault(emptyList())
     }
-    Text("Speak only when connected to", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-    Text("Nothing ticked = always, also on the phone speaker. Tick your helmet intercom to keep the phone quiet without it.", fontSize = 12.sp, color = muted)
-    if (paired.isEmpty()) Text("No paired Bluetooth audio devices found.", fontSize = 12.sp, color = muted)
-    paired.forEach { name ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Checkbox(checked = name in chosen, onCheckedChange = { on ->
-                chosen = if (on) chosen + name else chosen - name; Prefs.setVoiceDevices(ctx, chosen)
-            })
-            Text(name, fontSize = 14.sp)
-        }
+    // 0.22.3 (rider 5 Dec 2026): one choice, made once, so a dropdown instead of tick boxes
+    val options = listOf("" to "Any (also the phone speaker)") + (paired + chosen).distinct().map { it to it }
+    Dropdown("Speak only when connected to", options, chosen.firstOrNull().orEmpty()) { pick ->
+        chosen = if (pick.isEmpty()) emptySet() else setOf(pick); Prefs.setVoiceDevices(ctx, chosen)
+        RideHub.log("VOICE device: ${pick.ifEmpty { "any" }}")
     }
+    Text("Pick your helmet intercom to keep the phone quiet without it. Any = always, also on the phone speaker.", fontSize = 12.sp, color = muted)
+    if (paired.isEmpty()) Text("No paired Bluetooth audio devices found.", fontSize = 12.sp, color = muted)
     if (!mic) OutlinedButton(shape = Corner, onClick = { askMic.launch(android.Manifest.permission.RECORD_AUDIO) }) { Text("Allow microphone (menu REPORT)") }
 }
 
@@ -313,10 +311,16 @@ private fun NearBike() {
     val act = ctx as? android.app.Activity
     var on by remember { mutableStateOf(BikePresence.isOn(ctx)) }
     var msg by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // 0.22.3: the app lets go of the bike first (a connected bike stops advertising, so Android found nothing on
+    // 5 Dec 19:31) and connects again when the dialog ends
+    fun reconnect() { Prefs.address(ctx)?.let { RideService.start(ctx, RideService.ACTION_CONNECT, it) } }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         if (r.resultCode == android.app.Activity.RESULT_OK && android.os.Build.VERSION.SDK_INT >= 31) {
             BikePresence.observe(ctx); on = BikePresence.isOn(ctx); msg = if (on) "On: Android now wakes the app when the bike appears." else "Not saved, try again."
-        } else msg = "Not changed."
+            RideHub.log("PRESENCE dialog accepted, saved=$on")
+        } else { msg = "Not changed."; RideHub.log("PRESENCE dialog closed without a choice (result ${r.resultCode})") }
+        reconnect()
     }
     Text("Wake up when near the bike", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
     Text(
@@ -326,8 +330,18 @@ private fun NearBike() {
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!on) androidx.compose.material3.Button(shape = Corner, enabled = act != null, onClick = {
-            msg = "Looking for the bike…"
-            act?.let { a -> BikePresence.associate(a, { sender -> launcher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }, { e -> msg = e }) }
+            msg = "Letting go of the bike so Android can find it… (ignition on)"
+            RideHub.log("PRESENCE pairing: app disconnects so the bike advertises again")
+            RideService.start(ctx, RideService.ACTION_DISCONNECT)
+            act?.let { a ->
+                scope.launch {
+                    kotlinx.coroutines.delay(2_000)
+                    msg = "Looking for the bike…"
+                    BikePresence.associate(a, { sender -> RideHub.log("PRESENCE bike found, showing Android's dialog"); launcher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }) { e ->
+                        msg = e; RideHub.log("PRESENCE not found: $e"); reconnect()
+                    }
+                }
+            }
         }) { Text("Turn on") }
         else OutlinedButton(shape = Corner, onClick = { BikePresence.off(ctx); on = false; msg = "Off: the app connects only when it runs." }) { Text("Turn off") }
     }

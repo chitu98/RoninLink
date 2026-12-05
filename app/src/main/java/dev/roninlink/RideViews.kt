@@ -116,7 +116,8 @@ fun ReorderColumn(keys: List<String>, onOrder: (List<String>) -> Unit, item: @Co
                             if (dragging) { scaleX = 1.02f; scaleY = 1.02f; alpha = 0.92f; shadowElevation = 12.dp.toPx() }
                         },
                 ) {
-                    item(k)
+                    // 0.22.3: one slot may hold several cards (Lab extras): keep them below each other, not stacked
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { item(k) }
                     Box(
                         Modifier.align(Alignment.TopEnd).padding(4.dp).size(36.dp)
                             .pointerInput(k) {

@@ -41,7 +41,9 @@ object BikePresence {
         val addr = Prefs.address(a) ?: return onError("Pick your bike first (Ride tab → Scan).")
         if (!supported) return onError("Needs Android 12 or newer.")
         val filter = BluetoothLeDeviceFilter.Builder().setScanFilter(ScanFilter.Builder().setDeviceAddress(addr).build()).build()
-        val req = AssociationRequest.Builder().addDeviceFilter(filter).setSingleDevice(true).build()
+        // 0.22.3: also by name (TVS…), in case the address filter finds nothing
+        val byName = BluetoothLeDeviceFilter.Builder().setNamePattern(java.util.regex.Pattern.compile("TVS.*")).build()
+        val req = AssociationRequest.Builder().addDeviceFilter(filter).addDeviceFilter(byName).setSingleDevice(false).build()
         val cb = object : CompanionDeviceManager.Callback() {
             @Deprecated("Android 12 and older")
             override fun onDeviceFound(sender: IntentSender) { launch(sender) }

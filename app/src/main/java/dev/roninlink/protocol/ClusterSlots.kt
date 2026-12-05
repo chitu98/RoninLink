@@ -54,6 +54,17 @@ object ClusterSlots {
      * Engine warm-up on the battery icon (rider 4 Dec 2026: "cue of engine ready"): 0 bars cold, 1 = ready to ride
      * gently (38 °C), 2 = 55 °C, 3 = 70 °C (no redline yet), 4 = 80 °C fully warm. The icon shows 0..4 only.
      */
+    /**
+     * Battery-icon warm-up cue at [now] (0.22.3, rider 5 Dec 2026: the steady bars looked like the phone battery):
+     * while warming it blinks between the stage and one bar more every 2 s; for 60 s after 80 °C ([warmAtMs]) a
+     * steady 4 bars; null = show the normal icon.
+     */
+    fun warmCue(now: Long, warming: Boolean, engineC: Int?, warmAtMs: Long?): Int? = when {
+        warming -> warmBars(engineC).let { b -> if ((now / 2_000) % 2 == 0L) b else minOf(b + 1, 4) }
+        warmAtMs != null && now - warmAtMs in 0 until 60_000 -> 4
+        else -> null
+    }
+
     fun warmBars(engineC: Int?): Int = when {
         engineC == null -> 0
         engineC >= 80 -> 4

@@ -334,7 +334,7 @@ fun CoachLive() {
     }
 }
 
-/** Lab: tests downloaded without an APK update, music test, character test. */
+/** Lab: tests downloaded without an APK update, music and i-button tools. */
 @Composable
 fun LabExtras(ready: Boolean, busy: Boolean) {
     val ctx = LocalContext.current
@@ -424,21 +424,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             }
         }
     }
-
-    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Character test", fontWeight = FontWeight.Bold)
-            Text(
-                "Looks for hidden symbols in the cluster font: 20 screens, 4 s each (80 s). Each screen starts with its code, " +
-                    "e.g. \"80\" then 8 characters. Film the text line.",
-                fontSize = 13.sp,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(shape = Corner, enabled = ready && !busy, onClick = { svc?.labCharTest() }) { Text("Start") }
-                OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-            }
-        }
-    }
+    // character test removed in 0.22.3 (rider 5 Dec 2026)
 }
 
 

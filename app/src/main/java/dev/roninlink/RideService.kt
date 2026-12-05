@@ -207,15 +207,17 @@ class RideService : Service(), dev.roninlink.features.RideHost {
      * no speed frames until the link dropped 90 s later. If frames keep coming but no speed frame for 10 s, reconnect.
      */
     private suspend fun stallWatch() {
+        var readyAt = 0L
         while (true) {
             delay(2_000)
             val t = RideHub.telemetry.value
             val now = System.currentTimeMillis()
-            if (RideHub.link.value != Link.READY) continue
+            if (RideHub.link.value != Link.READY) { readyAt = 0L; continue }
+            if (readyAt == 0L) readyAt = now          // 0.22.3: 5 Dec 19:24 an old session's speed time ("20956 s") forced a reconnect
             val framesFlowing = now - t.lastFrameAt < 3_000
             // frozen: the bike repeats one identical frame (any type, including speed) instead of its normal mix
             val repeating = ble.repeatStartAt > 0 && now - ble.repeatStartAt > 8_000 && framesFlowing
-            val noSpeed = t.lastSpeedFrameAt != 0L && framesFlowing && now - t.lastSpeedFrameAt > 12_000
+            val noSpeed = t.lastSpeedFrameAt != 0L && framesFlowing && now - maxOf(t.lastSpeedFrameAt, readyAt) > 12_000
             if (repeating || noSpeed) {
                 ble.reconnect(
                     if (repeating) "bike stream frozen (same frame repeated for ${(now - ble.repeatStartAt) / 1000} s)"
@@ -449,7 +451,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             }
         }
         // engine warm-up on the battery icon until warm (rider 4 Dec 2026: "cue of engine ready")
-        if (Prefs.warmIconCue(this) && warmUp.warm.active) battLevel = ClusterSlots.warmBars(t.engineC)
+        if (Prefs.warmIconCue(this)) ClusterSlots.warmCue(System.currentTimeMillis(), warmUp.warm.active, t.engineC, warmUp.warm.warmAtMs())?.let { battLevel = it; signal = it }
         // navigation: the icons become turn hints (empty unless a turn is coming)
         hints?.let { (sg, bt) -> signal = sg; battLevel = bt }
         val icons = RideHub.iconOverride.value
@@ -473,7 +475,11 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     private fun phoneSignalBars(): Int = runCatching {
         if (Build.VERSION.SDK_INT < 28) return 4
         val tm = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
-        tm.signalStrength?.level?.coerceIn(0, 4) ?: 4
+        // 0.22.3: the strongest of the phone's cells (5 Dec: level said 0 while the phone showed full 4G); 0 = full
+        // bars, the rider wants no empty "no signal" icon
+        val ss = tm.signalStrength
+        val best = (if (Build.VERSION.SDK_INT >= 29) ss?.cellSignalStrengths?.maxOfOrNull { it.level } else null) ?: ss?.level
+        best?.coerceIn(0, 4)?.takeIf { it > 0 } ?: 4
     }.getOrElse {
         if (!signalLogged) { signalLogged = true; RideHub.log("SIGNAL not readable (${it.javaClass.simpleName}), showing 4 bars") }
         4
@@ -486,6 +492,8 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             (Prefs.missedByte(this) >= 2 && Prefs.slotMissed(this) in live) ||
             (Prefs.msgByte(this) >= 2 && Prefs.slotMsg(this) in live) ||
             Prefs.batterySource(this) == ClusterSlots.BatterySource.BIKE
+        // warm-up blink on the battery icon: one status write every 2 s, only while it shows (0.22.3)
+        if (Prefs.warmIconCue(this) && ClusterSlots.warmCue(System.currentTimeMillis(), warmUp.warm.active, RideHub.telemetry.value.engineC, warmUp.warm.warmAtMs()) != null) return 2_000
         return if (dynamic) 10_000 else 60_000
     }
 
@@ -747,9 +755,15 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         var last = 0
         var lastRain: Boolean? = null
         var pressAt = 0L
+        var settleUntil = 0L
         scope.launch { while (isActive) { delay(250); onModeEvents(modeGestures.tick(System.currentTimeMillis())) } }
         RideHub.telemetry.collect { t ->
             val now = System.currentTimeMillis()
+            // 0.22.3: the first readings after a connect may still be the old session's (5 Dec 19:24: Rain from 13:29,
+            // then the bike's Urban counted as a MODE press). Take 3 s of readings as the starting point, not as presses.
+            if (RideHub.link.value != Link.READY) { settleUntil = 0L; return@collect }
+            if (settleUntil == 0L) settleUntil = now + 3_000
+            if (now < settleUntil) { last = t.switchCode; lastRain = t.rainMode ?: lastRain; modeGestures.reset(t.rainMode); return@collect }
             if (t.switchCode == 4 && last != 4) { cue(android.media.ToneGenerator.TONE_PROP_BEEP, 150); onIButtonLong(simulated = false) }
             if (t.switchCode != 4 && last == 4) cue(android.media.ToneGenerator.TONE_PROP_ACK, 200)     // bike ready for the next press
             if (t.switchCode == 3 && last != 3) { pressAt = now; RideHub.log("MODE button pressed (speed ${t.speedKmh ?: 0})") }
@@ -877,6 +891,9 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         val now = System.currentTimeMillis()
         RideHub.log("IBUTTON long press${if (simulated) " (simulated)" else ""}")
         if (!simulated) { RideHub.iFlag.value = 0x20; sendStatus() }
+        // 0.22.3 (rider 5 Dec: "i-button not responding on time"): the bike's own listening screen covers the text
+        // line for 5-6 s, so show at once that the press arrived with one brightness pulse (clearly visible, 4 Dec)
+        if (!simulated) pulse(1, "i-button press seen")
         when {
             menuJob?.isActive == true -> {
                 // grace for a press that arrives just after the item changed, at most a third of the item time
