@@ -104,8 +104,17 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private var safe = false
+
     override fun onCreate() {
         super.onCreate()
+        if (CrashGuard.safeMode(this)) {
+            safe = true
+            createChannel()
+            runCatching { goForeground("Safe mode") }
+            RideHub.log("SERVICE not started: safe mode")
+            stopSelf(); return
+        }
         instance = this
         RideHub.init(this)
         ble = RoninBle(this) { onBikeReady() }
@@ -142,6 +151,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (safe) { stopSelf(); return START_NOT_STICKY }
         // 0.22.4: every start request is answered with startForeground, and no start request can crash the app
         runCatching { goForeground("Starting") }.onFailure { RideHub.log("SERVICE foreground refused: ${it.javaClass.simpleName}") }
         runCatching { handleStart(intent) }.onFailure { RideHub.log("SERVICE start failed (${intent?.action}): ${it.javaClass.simpleName}: ${it.message}") }
@@ -384,6 +394,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     }
 
     override fun onDestroy() {
+        if (safe) { super.onDestroy(); return }
         endRide("app stopped")
         instance = null
         scope.cancel()

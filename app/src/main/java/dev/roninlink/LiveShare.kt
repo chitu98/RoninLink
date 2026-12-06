@@ -179,6 +179,10 @@ object LiveShare {
     /** PUT one new file through the GitHub contents API. Never logs the token. */
     private fun upload(c: Context, path: String, text: String, what: String): Boolean = upload(c, path, text.toByteArray(), what)
 
+    /** A crash report as live/crash-<file name> (0.22.5: sent at the crash, so the rider has nothing to do). Blocking. */
+    fun uploadCrash(c: Context, f: java.io.File): Boolean =
+        runCatching { upload(c.applicationContext, "live/crash-${f.name}", f.readBytes(), "crash report ${f.name}") }.getOrDefault(false)
+
     /**
      * The same zip as Log → Export diagnostics (all days' logs, crashes, logcat, report), uploaded to
      * live/diag-<time>/RoninLink-diag.zip (rider 2 Dec 2026: live logs lacked what the zip has).

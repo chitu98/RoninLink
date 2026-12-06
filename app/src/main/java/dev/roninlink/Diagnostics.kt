@@ -41,11 +41,13 @@ object Diagnostics {
             runCatching {
                 val sw = StringWriter()
                 error.printStackTrace(PrintWriter(sw))
-                File(crashDir(app), "crash-$stamp.txt").writeText(
+                val f = File(crashDir(app), "crash-$stamp.txt")
+                f.writeText(
                     "Thread: ${thread.name}\nApp ${BuildInfo.VERSION}, Android ${Build.VERSION.RELEASE}\n\n$sw\n" +
                         "--- last log lines ---\n" + RideHub.recentLines(80).joinToString("\n"),
                 )
                 RideHub.log("CRASH ${error.javaClass.simpleName}: ${error.message}")
+                runCatching { CrashGuard.uploadAtCrash(app, f) }
             }
             previous?.uncaughtException(thread, error)
         }

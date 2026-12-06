@@ -12,7 +12,7 @@ import android.content.Intent
  */
 class HelmetReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action != BluetoothDevice.ACTION_ACL_CONNECTED) return
+        if (i.action != BluetoothDevice.ACTION_ACL_CONNECTED || CrashGuard.safeMode(c)) return
         @Suppress("DEPRECATION", "MissingPermission")
         val name = runCatching { i.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)?.name?.trim() }.getOrNull() ?: return
         if (name !in Prefs.voiceDevices(c)) return

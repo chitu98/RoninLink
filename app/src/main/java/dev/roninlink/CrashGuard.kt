@@ -23,14 +23,54 @@ object CrashGuard {
     fun atStart(c: Context) {
         runCatching { logExits(c) }.onFailure { RideHub.log("EXIT reasons not readable: ${it.javaClass.simpleName}") }
         runCatching {
-            val now = System.currentTimeMillis()
-            val recent = (crashFiles(c).count { now - it.lastModified() < WINDOW_MS }).coerceAtLeast(exitCrashes(c, now))
+            val recent = recentCrashes(c, System.currentTimeMillis())
             if (recent >= 2 && BikePresence.isOn(c)) {
                 BikePresence.off(c)
                 Prefs.setBool(c, "presenceAutoOff", true)
                 RideHub.log("CRASH GUARD: $recent crashes in 10 min, Wake up near the bike turned off")
             }
+            // 0.22.5: a third crash in 10 min -> the app opens in safe mode (no bike service) until the rider leaves it
+            if (recent >= 3 && !safeMode(c)) { Prefs.setBool(c, "safeMode", true); RideHub.log("CRASH GUARD: $recent crashes in 10 min, safe mode on") }
         }
+        uploadPending(c)
+    }
+
+    /** Crashes since [WINDOW_MS] ago (and since the rider last left safe mode): our reports or Android's record. */
+    fun recentCrashes(c: Context, now: Long): Int {
+        val from = maxOf(now - WINDOW_MS, c.getSharedPreferences("crashguard", Context.MODE_PRIVATE).getLong("clearedAt", 0L))
+        val files = crashFiles(c).count { it.lastModified() > from }
+        val android = if (Build.VERSION.SDK_INT < 30) 0 else exits(c).count {
+            it.timestamp > from && it.reason in setOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR)
+        }
+        return maxOf(files, android)
+    }
+
+    /** Safe mode: the app shows only [SafeActivity]; the bike service, wake-ups and receivers do nothing. */
+    fun safeMode(c: Context) = Prefs.bool(c, "safeMode", false)
+
+    fun leaveSafeMode(c: Context) {
+        Prefs.setBool(c, "safeMode", false)
+        c.getSharedPreferences("crashguard", Context.MODE_PRIVATE).edit().putLong("clearedAt", System.currentTimeMillis()).apply()
+    }
+
+    /** Crash reports not uploaded yet (the upload at the crash did not finish): send them now, in the background. */
+    private fun uploadPending(c: Context) {
+        if (Prefs.shareToken(c).isBlank()) return
+        val up = c.getSharedPreferences("crashguard", Context.MODE_PRIVATE)
+        val todo = crashFiles(c).filter { !up.getBoolean("up_${it.name}", false) }.take(5)
+        if (todo.isEmpty()) return
+        Thread {
+            todo.forEach { f -> if (LiveShare.uploadCrash(c, f)) up.edit().putBoolean("up_${f.name}", true).apply() }
+        }.start()
+    }
+
+    /** Called by the crash handler: upload [f] right away, waiting at most a few seconds. */
+    fun uploadAtCrash(c: Context, f: File) {
+        if (Prefs.shareToken(c).isBlank()) return
+        val t = Thread {
+            if (LiveShare.uploadCrash(c, f)) c.getSharedPreferences("crashguard", Context.MODE_PRIVATE).edit().putBoolean("up_${f.name}", true).commit()
+        }
+        t.start(); t.join(6_000)
     }
 
     fun crashFiles(c: Context): List<File> = Diagnostics.crashDir(c).listFiles()?.sortedByDescending { it.lastModified() } ?: emptyList()
@@ -42,9 +82,6 @@ object CrashGuard {
         if (Build.VERSION.SDK_INT < 30) emptyList()
         else (c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getHistoricalProcessExitReasons(c.packageName, 0, 10)
 
-    private fun exitCrashes(c: Context, now: Long): Int = if (Build.VERSION.SDK_INT < 30) 0 else exits(c).count {
-        now - it.timestamp < WINDOW_MS && it.reason in setOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR)
-    }
 
     /** "EXIT 6 Dec 22:26:01 CRASH (…)" for each stop since the last start, oldest first; also kept for the report. */
     private fun logExits(c: Context) {

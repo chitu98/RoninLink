@@ -97,7 +97,7 @@ class BikePresenceService : CompanionDeviceService() {
 
     private fun appeared(address: String?) = runCatching {
         val addr = (Prefs.address(this) ?: address ?: return@runCatching).uppercase()     // 0.22.4: upper case (crash fix)
-        if (RideHub.link.value == Link.READY) return@runCatching
+        if (RideHub.link.value == Link.READY || CrashGuard.safeMode(this)) return@runCatching
         RideHub.log("PRESENCE bike appeared: connecting")
         RideService.start(this, RideService.ACTION_CONNECT, addr)
     }.onFailure { RideHub.log("PRESENCE could not start the service: ${it.javaClass.simpleName}: ${it.message}") }.let { }

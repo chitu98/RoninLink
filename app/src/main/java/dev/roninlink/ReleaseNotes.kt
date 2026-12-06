@@ -5,6 +5,11 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.22.5", listOf(
+            "A crash report is sent to your logs repo the moment the app crashes (when the live-log token is set); any that could not go out are sent at the next start.",
+            "Safe mode: long-press the app icon → Safe mode. It opens without the bike connection, even when the app keeps crashing: Share crash, Turn off Wake up near the bike, Open normally.",
+            "After 3 crashes in 10 minutes the app opens in safe mode by itself; nothing in the background starts until you tap Open normally.",
+        )),
         Notes("0.22.4", listOf(
             "Log → Share live: Upload every (Automatic: 10 s while riding or navigating, 1 min parked, 5 min without the bike; or a fixed 10 s, 20 s, 1 min, 5 min).",
             "Crash fixed: with Wake up near the bike on, the app crashed on every open (Android gives the bike's address in small letters, which Bluetooth refuses). Addresses are now always in capitals.",

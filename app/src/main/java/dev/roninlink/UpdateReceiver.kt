@@ -11,7 +11,7 @@ import android.content.Intent
  */
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED || CrashGuard.safeMode(c)) return
         val addr = Prefs.address(c) ?: return
         RideHub.log("UPDATE done: connecting to the bike again")
         runCatching { RideService.start(c, RideService.ACTION_CONNECT, addr) }

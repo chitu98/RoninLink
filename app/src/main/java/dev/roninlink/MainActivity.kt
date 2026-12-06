@@ -85,6 +85,8 @@ import dev.roninlink.protocol.TurnCodes
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 0.22.5: after 3 crashes in 10 min the app opens in safe mode (no bike service) instead of crashing again
+        if (CrashGuard.safeMode(this)) { startActivity(Intent(this, SafeActivity::class.java)); finish(); return }
         RideHub.init(this)
         handleShortcut(intent)
         // open the app = connect to the starred bike (if set up and not already connected)

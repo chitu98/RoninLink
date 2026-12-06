@@ -84,6 +84,12 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
+            android:name=".SafeActivity"
+            android:exported="true"
+            android:process=":safe"
+            android:label="RoninLink safe mode"
+            android:taskAffinity="dev.roninlink.safe" />
+        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop">

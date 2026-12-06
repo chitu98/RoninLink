@@ -149,6 +149,9 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   -> presence off, Prefs `presenceAutoOff`), Log page crash card + Share. `StreetText.short` tries readable first
   (drops "/ second name"), `NOW_MAX_MS` 8 s for steps without a distance (`RoadTracker.stepAgeMs`). Share live interval
   `protocol/ShareInterval` (AUTO: 10 s riding/nav, 60 s parked, 300 s no bike; Prefs `shareEvery`).
+* 0.22.5: crash reports uploaded at the crash (`CrashGuard.uploadAtCrash`, live/crash-<file>, pending ones at next start);
+  `SafeActivity` in process `:safe` (App.onCreate starts nothing there), launcher shortcut "Safe mode"; 3 crashes in 10 min
+  -> Prefs `safeMode` (MainActivity redirects, RideService/receivers/presence do nothing) until "Open normally".
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

@@ -11,4 +11,15 @@
             android:targetPackage="dev.roninlink"
             android:targetClass="dev.roninlink.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="safe_mode"
+        android:enabled="true"
+        android:icon="@drawable/ic_app"
+        android:shortcutShortLabel="@string/safe_mode"
+        android:shortcutLongLabel="@string/safe_mode">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="dev.roninlink"
+            android:targetClass="dev.roninlink.SafeActivity" />
+    </shortcut>
 </shortcuts>
