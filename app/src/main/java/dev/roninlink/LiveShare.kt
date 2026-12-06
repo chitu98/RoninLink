@@ -93,12 +93,12 @@ object LiveShare {
                 }
 
                 // wait for the next round, or until "Upload now" is tapped
-                val now = System.currentTimeMillis()
+                val waitFrom = System.currentTimeMillis()
                 val wait = dev.roninlink.protocol.ShareInterval.ms(
                     Prefs.shareEvery(app), RideHub.link.value == Link.READY, RideHub.nav.value != null,
-                    if (RideHub.lastMovingAt > 0) now - RideHub.lastMovingAt else -1,
+                    if (RideHub.lastMovingAt > 0) waitFrom - RideHub.lastMovingAt else -1,
                 )
-                status.value = status.value.copy(nextAtMs = now + wait)
+                status.value = status.value.copy(nextAtMs = waitFrom + wait)
                 withTimeoutOrNull(wait) { kick.receive() }
             }
         }
