@@ -9,5 +9,6 @@ class App : Application() {
         Diagnostics.installCrashHandler(this)
         Diagnostics.prune(this)
         RideHub.log("APP start ${BuildInfo.VERSION}")
+        CrashGuard.atStart(this)
     }
 }

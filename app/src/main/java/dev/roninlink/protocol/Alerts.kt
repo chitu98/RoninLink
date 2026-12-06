@@ -45,20 +45,35 @@ object StreetText {
     /** Characters the message line shows ("HELLO RONIN" fitted, 30 Nov 2026). */
     const val WIDTH = 11
 
-    private val abbreviations = listOf(
-        "Main Road" to "MAIN RD", "Road" to "RD", "Street" to "ST", "Cross" to "CRS", "Main" to "MN", "Layout" to "LYT",
-        "Nagar" to "NGR", "Avenue" to "AVE", "Highway" to "HWY", "Junction" to "JN", "Circle" to "CIR", "Flyover" to "FLYOVER",
+    // road types are always shortened; Main/Cross and "1st/2nd" only when the name does not fit (0.22.4,
+    // rider 6 Dec 2026: "1 MN RD / P" read as gibberish)
+    private val roadTypes = listOf(
+        "Main Road" to "MAIN RD", "Road" to "RD", "Street" to "ST", "Layout" to "LYT", "Nagar" to "NGR", "Avenue" to "AVE",
+        "Highway" to "HWY", "Junction" to "JN", "Circle" to "CIR", "Flyover" to "FLYOVER",
     )
+    private val words = listOf("Cross" to "CRS", "Main" to "MN")
 
-    /** Upper-case, English letters only, landmarks in brackets dropped, common words shortened ("8th Main Rd" -> "8 MN RD"). */
-    fun full(street: String): String {
+    private fun abbreviate(s: String, list: List<Pair<String, String>>) =
+        list.fold(s) { acc, (long, abbr) -> acc.replace(Regex("\\b$long\\b", RegexOption.IGNORE_CASE), abbr) }
+
+    private fun tidy(s: String) = s.uppercase().replace(Regex("\\s+"), " ").trim()
+
+    /** English letters only, landmarks in brackets and a second name after "/" dropped, road types shortened. */
+    private fun base(street: String): String {
         var s = RoninTx.englishOnly(street)
         s = s.replace(Regex("\\(.*?\\)"), " ")                   // drop "(on the left)" etc.
-        for ((long, abbr) in abbreviations) s = s.replace(Regex("\\b$long\\b", RegexOption.IGNORE_CASE), abbr)
-        s = s.replace(Regex("\\b(\\d+)(st|nd|rd|th)\\b", RegexOption.IGNORE_CASE), "$1")
-        return s.uppercase().replace(Regex("\\s+"), " ").trim()
+        s = s.substringBefore('/')                                 // "1st Main Rd/Paramahansa Yogananda Rd": the first name
+        return abbreviate(s, roadTypes)
     }
 
-    /** The first [max] characters of [full], for a still text near a turn. */
-    fun short(street: String, max: Int = WIDTH): String = full(street).take(max).trim()
+    /** For a scrolling line: "1st Main Rd/Paramahansa Rd" -> "1ST MAIN RD". */
+    fun full(street: String): String = tidy(base(street))
+
+    /** For a still text of [max] characters: as readable as fits ("8TH MAIN RD", then "8 MN RD", then cut). */
+    fun short(street: String, max: Int = WIDTH): String {
+        val b = base(street)
+        val tries = listOf(tidy(b), tidy(abbreviate(b, words)),
+            tidy(abbreviate(b, words).replace(Regex("\\b(\\d+)(st|nd|rd|th)\\b", RegexOption.IGNORE_CASE), "$1")))
+        return (tries.firstOrNull { it.length <= max } ?: tries.last()).take(max).trim()
+    }
 }

@@ -5,6 +5,13 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.22.4", listOf(
+            "Crash fixed: with Wake up near the bike on, the app crashed on every open (Android gives the bike's address in small letters, which Bluetooth refuses). Addresses are now always in capitals.",
+            "Crash guard: after 2 crashes in 10 minutes the app turns Wake up near the bike off by itself and says so, so you never have to clear data again.",
+            "The log now says why the app last stopped (crash, freeze, killed) from Android's own record; the newest crash shows at the top of the Log page with Share (no token needed).",
+            "Navigation text: road names read better (1ST MAIN RD, not 1 MN RD / P; shortened only when needed, second name after / dropped).",
+            "\"> NOW\" shows only for 8 s when Maps gives no distance (it flashed for almost a minute at the start of a route), and the turn pulse waits for a real turn.",
+        )),
         Notes("0.22.3", listOf(
             "Lab fixed: the downloaded tests, i-button tools and (removed) character test were stacked on top of each other since 0.21; cards now sit below each other. Character test removed.",
             "Engine warm-up on the battery and signal icons is easier to see: they blink between the stage and one bar more every 2 s while warming, then a steady 4 bars for 1 minute at 80 °C.",

@@ -119,7 +119,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         }
         if (BikePresence.supported && BikePresence.isOn(this)) BikePresence.observe(this)
         createChannel()
-        goForeground("Starting")
+        runCatching { goForeground("Starting") }.onFailure { RideHub.log("SERVICE foreground refused: ${it.javaClass.simpleName}") }
         scope.launch { navLoop() }
         scope.launch { gameFeed() }
         scope.launch { stallWatch() }
@@ -142,6 +142,13 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // 0.22.4: every start request is answered with startForeground, and no start request can crash the app
+        runCatching { goForeground("Starting") }.onFailure { RideHub.log("SERVICE foreground refused: ${it.javaClass.simpleName}") }
+        runCatching { handleStart(intent) }.onFailure { RideHub.log("SERVICE start failed (${intent?.action}): ${it.javaClass.simpleName}: ${it.message}") }
+        return START_STICKY
+    }
+
+    private fun handleStart(intent: Intent?) {
         when (intent?.action) {
             ACTION_SCAN -> ble.startScan()
             ACTION_CONNECT -> {
@@ -157,7 +164,6 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             ACTION_SHARE -> if (LiveShare.status.value.on) LiveShare.stop(this) else LiveShare.start(this)
             null -> Prefs.address(this)?.let { ble.connect(it) }   // restarted by the system
         }
-        return START_STICKY
     }
 
     // ---------- chain reminder ----------
@@ -634,7 +640,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             }
             wasNavigating = true
             if (ble.pending() > 4) continue              // do not pile up behind a slow link
-            roads.update(n)
+            roads.update(n, System.currentTimeMillis())
             // Arrow frame on change and every 2 s. 4 acknowledged writes/s made the bike pause its speed data for
             // 7-12 s (1 Dec 2026), so text and icons below stay at about one write a second.
             val frame = RoninTx.nav(n.wireDistance(cfg.shortDistanceMode), n.etaMin ?: 0, TurnCodes.of(n.maneuver), n.stage(), n.remainingM ?: 0)
@@ -647,12 +653,13 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             if (h != hints) { hints = h; sendStatus() }
             // turn now: one brightness pulse per turn (0.20)
             val stepKey = "${n.maneuver}|${n.street}"
-            if (n.maneuver.side != dev.roninlink.protocol.Side.NONE && (n.distanceM ?: 0) <= 50 && stepKey != pulsedStep) {
+            val atTurn = n.distanceM?.let { it <= 50 } ?: (roads.stepAgeMs(now) <= dev.roninlink.protocol.NOW_MAX_MS)
+            if (n.maneuver.side != dev.roninlink.protocol.Side.NONE && atTurn && stepKey != pulsedStep) {
                 pulsedStep = stepKey; pulse(2, "turn now")
             }
             // text line: the road you are on, then the road you turn onto
             if (Prefs.streetText(this)) {
-                showLine(Guidance.line(Prefs.textMode(this), roads.current, n, RideHub.telemetry.value.speedKmh, cfg, now))
+                showLine(Guidance.line(Prefs.textMode(this), roads.current, n, RideHub.telemetry.value.speedKmh, cfg, now, roads.stepAgeMs(now)))
             } else stopLine()
         }
     }

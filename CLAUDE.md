@@ -120,6 +120,11 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   80 °C; status every 2 s only then); brightness pulse at a real i-button long press (bike's listening screen covers
   text); signal = strongest cell, 0 -> 4; voice device = Dropdown; presence Turn on disconnects first + TVS name filter;
   `UpdateReceiver` (MY_PACKAGE_REPLACED reconnects); 3 s settle after connect (`ModeGestures.reset`); stall watch from READY.
+* 0.22.4 (crash loop after presence association, 6 Dec): `AssociationInfo.deviceMacAddress` is lower case and
+  `getRemoteDevice` throws on it: `RoninBle.connect` upper-cases + `checkBluetoothAddress`; `onStartCommand` always
+  startForeground + runCatching; `CrashGuard` (App start: logs `ApplicationExitInfo` as EXIT lines, 2 crashes in 10 min
+  -> presence off, Prefs `presenceAutoOff`), Log page crash card + Share. `StreetText.short` tries readable first
+  (drops "/ second name"), `NOW_MAX_MS` 8 s for steps without a distance (`RoadTracker.stepAgeMs`).
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

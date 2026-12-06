@@ -95,11 +95,10 @@ class BikePresenceService : CompanionDeviceService() {
     @RequiresApi(33)
     override fun onDeviceDisappeared(info: AssociationInfo) { RideHub.log("PRESENCE bike gone") }
 
-    private fun appeared(address: String?) {
-        val addr = address ?: Prefs.address(this) ?: return
-        if (RideHub.link.value == Link.READY) return
+    private fun appeared(address: String?) = runCatching {
+        val addr = (Prefs.address(this) ?: address ?: return@runCatching).uppercase()     // 0.22.4: upper case (crash fix)
+        if (RideHub.link.value == Link.READY) return@runCatching
         RideHub.log("PRESENCE bike appeared: connecting")
-        runCatching { RideService.start(this, RideService.ACTION_CONNECT, addr) }
-            .onFailure { RideHub.log("PRESENCE could not start the service: ${it.javaClass.simpleName}") }
-    }
+        RideService.start(this, RideService.ACTION_CONNECT, addr)
+    }.onFailure { RideHub.log("PRESENCE could not start the service: ${it.javaClass.simpleName}: ${it.message}") }.let { }
 }

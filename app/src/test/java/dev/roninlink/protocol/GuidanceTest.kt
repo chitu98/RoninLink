@@ -22,7 +22,7 @@ class GuidanceTest {
         assertEquals("Hosur Road", MapsParser.street("Turn right onto the ramp to Hosur Road"))
         assertEquals("", MapsParser.street("Make a U-turn"))
         assertEquals("FLYOVER", Guidance.nextName(p("2.1 km · Keep left to take the flyover")))
-        assertEquals("8 MN RD", StreetText.short(p("950 m · Turn left after Trysquare Flooring (on the left) onto 8th Main Rd/Nagsandra Rd").street))
+        assertEquals("8TH MAIN RD", StreetText.short(p("950 m · Turn left after Trysquare Flooring (on the left) onto 8th Main Rd/Nagsandra Rd").street))
     }
 
     @Test fun maneuversAndCodes() {

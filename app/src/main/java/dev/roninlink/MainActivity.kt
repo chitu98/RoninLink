@@ -1156,6 +1156,18 @@ internal fun LogTab() {
         Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
     ) {
+        // 0.22.4: the newest crash, readable and shareable without a GitHub token
+        CrashGuard.lastCrash(ctx)?.takeIf { crashes > 0 }?.let { f ->
+            item {
+                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Last crash · " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(f.lastModified())), fontWeight = FontWeight.Bold)
+                        Text(runCatching { f.readLines().take(8).joinToString("\n") }.getOrDefault(""), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        OutlinedButton(shape = Corner, onClick = { shareFile(ctx, f, "text/plain", "Share RoninLink crash") }) { Text("Share crash") }
+                    }
+                }
+            }
+        }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(

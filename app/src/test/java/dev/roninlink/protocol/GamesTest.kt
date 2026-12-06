@@ -101,7 +101,7 @@ class GamesTest {
         assertEquals("BRIGADE RD", StreetText.short("Brigade Rd"))
         assertEquals("RESIDENCY R", StreetText.short("Residency Road").let { it })
         assertEquals("100 FEET RD", StreetText.short("100 Feet Road"))
-        assertEquals("5 CRS", StreetText.short("5th Cross"))
+        assertEquals("5TH CROSS", StreetText.short("5th Cross"))
         assertEquals("BRIGADE RD", StreetText.short("Brigade Rd (on the left)"))
     }
 }

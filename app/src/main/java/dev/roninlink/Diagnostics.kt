@@ -99,6 +99,9 @@ object Diagnostics {
         line("rider name set", Prefs.riderName(c).isNotBlank())
         line("24h clock (app / phone)", "${Prefs.use24h(c, DateFormat.is24HourFormat(c))} / ${DateFormat.is24HourFormat(c)}")
         line("crash reports", crashCount(c))
+        line("wake up near bike", BikePresence.isOn(c))
+        appendLine("last app stops (Android):")
+        CrashGuard.exitSummary(c).forEach { appendLine("    $it") }
         appendLine()
         appendLine("[phone]")
         line("device", "${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")

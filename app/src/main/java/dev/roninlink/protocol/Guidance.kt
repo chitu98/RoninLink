@@ -66,11 +66,12 @@ object Guidance {
      * [RemoteConfig.switchDistanceM] or [RemoteConfig.switchSeconds] at [speedKmh]: the next one, held still under
      * [RemoteConfig.holdBelowM]. Long names scroll. Null = nothing to show.
      */
-    fun line(mode: Mode, current: String?, n: NavState, speedKmh: Int?, cfg: RemoteConfig = RemoteConfig(), nowMs: Long = 0): Line? {
+    fun line(mode: Mode, current: String?, n: NavState, speedKmh: Int?, cfg: RemoteConfig = RemoteConfig(), nowMs: Long = 0, stepAgeMs: Long = 0): Line? {
         val next = nextName(n)
         // flyover / underpass / service road: the word stays on the line near the fork, no arrows, no flashing
         structureLine(n, maxOf(cfg.switchDistanceM, cfg.textArrowBelowM))?.let { return Line(it, false) }
-        turnArrows(n, cfg.textArrowBelowM)?.let { a ->
+        // 0.22.4: a step without a distance shows "< NOW" only briefly (6 Dec: "> NOW" flashed for 50 s at the start)
+        turnArrows(n, cfg.textArrowBelowM)?.takeIf { n.distanceM != null || stepAgeMs <= NOW_MAX_MS }?.let { a ->
             // near the turn: arrows, flashing with the street name so you know which street it is (rider 2 Dec 2026)
             val streetTurn = n.street.isNotBlank() && cfg.arrowFlashMs > 0 && (nowMs / cfg.arrowFlashMs) % 2 == 1L
             return Line(if (streetTurn) StreetText.short(next) else a, false)
@@ -100,6 +101,9 @@ fun structureLine(n: NavState, withinM: Int): String? {
  * Fewer arrows as the turn gets closer: 5 at the window's start, one less per fifth of it, 1 at the turn. Left "<<<<< 90M", right
  * ">>> 50M", "< NOW" once Maps drops the number. Null when off, far away or no side.
  */
+/** A step Maps shows without a distance counts as "turn now" for this long, then it is just the next road. */
+const val NOW_MAX_MS = 8_000L
+
 fun turnArrows(n: NavState, belowM: Int): String? {
     if (belowM <= 0 || n.maneuver == Maneuver.ARRIVE) return null
     val side = n.maneuver.side
@@ -121,12 +125,17 @@ class RoadTracker {
         private set
     private var lastKey: String? = null
     private var lastStreet: String = ""
+    private var stepAt = 0L
 
-    fun update(n: NavState?) {
-        if (n == null) { current = null; lastKey = null; lastStreet = ""; return }
+    /** How long the current step has been shown (0 when unknown). */
+    fun stepAgeMs(nowMs: Long): Long = if (stepAt == 0L) 0 else nowMs - stepAt
+
+    fun update(n: NavState?, nowMs: Long = 0) {
+        if (n == null) { current = null; lastKey = null; lastStreet = ""; stepAt = 0L; return }
         if (Regex("""^head\s+\w+\s+on\s""", RegexOption.IGNORE_CASE).containsMatchIn(n.raw)) current = n.street.ifBlank { current }
         val key = "${n.maneuver}|${n.street}"
         if (lastKey != null && key != lastKey && lastStreet.isNotBlank()) current = lastStreet
+        if (key != lastKey) stepAt = nowMs
         lastKey = key
         lastStreet = n.street
     }

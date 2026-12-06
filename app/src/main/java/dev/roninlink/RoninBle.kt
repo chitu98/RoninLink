@@ -1,6 +1,7 @@
 package dev.roninlink
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -100,7 +101,11 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         target = address
         val a = adapter
         if (a == null || !a.isEnabled) RideHub.log("STATUS Bluetooth is off: turn it on, then tap Connect")
-        val device: BluetoothDevice = a?.getRemoteDevice(address) ?: return
+        // 0.22.4: Android's companion service gives the address in lower case and getRemoteDevice() throws on it
+        // (5 Dec 2026: the app crashed on every open once "Wake up near the bike" was on)
+        val addr = address.trim().uppercase()
+        if (!BluetoothAdapter.checkBluetoothAddress(addr)) { RideHub.log("CONNECT skipped: not a Bluetooth address ($address)"); return }
+        val device: BluetoothDevice = a?.getRemoteDevice(addr) ?: return
         closeGatt()
         RideHub.link.value = Link.CONNECTING
         // Direct connect first (fast, ~30 s per try): Android's background "autoConnect" took 5 min on 3 Dec while the

@@ -310,7 +310,8 @@ private fun NearBike() {
     val ctx = LocalContext.current
     val act = ctx as? android.app.Activity
     var on by remember { mutableStateOf(BikePresence.isOn(ctx)) }
-    var msg by remember { mutableStateOf<String?>(null) }
+    var msg by remember { mutableStateOf<String?>(
+        if (Prefs.bool(ctx, "presenceAutoOff", false)) "Turned off by the app after 2 crashes. Update, then try again." else null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // 0.22.3: the app lets go of the bike first (a connected bike stops advertising, so Android found nothing on
     // 5 Dec 19:31) and connects again when the dialog ends
@@ -318,7 +319,7 @@ private fun NearBike() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         if (r.resultCode == android.app.Activity.RESULT_OK && android.os.Build.VERSION.SDK_INT >= 31) {
             BikePresence.observe(ctx); on = BikePresence.isOn(ctx); msg = if (on) "On: Android now wakes the app when the bike appears." else "Not saved, try again."
-            RideHub.log("PRESENCE dialog accepted, saved=$on")
+            RideHub.log("PRESENCE dialog accepted, saved=$on"); if (on) Prefs.setBool(ctx, "presenceAutoOff", false)
         } else { msg = "Not changed."; RideHub.log("PRESENCE dialog closed without a choice (result ${r.resultCode})") }
         reconnect()
     }
