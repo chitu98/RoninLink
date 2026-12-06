@@ -30,6 +30,9 @@ object Prefs {
     fun setShareRepo(c: Context, v: String) = p(c).edit().putString("shareRepo", v.trim()).apply()
     fun shareToken(c: Context): String = p(c).getString("shareToken", "") ?: ""
     fun setShareToken(c: Context, v: String) = p(c).edit().putString("shareToken", v.trim()).apply()
+    /** Share live upload interval: "AUTO" or seconds (0.22.4). */
+    fun shareEvery(c: Context): String = p(c).getString("shareEvery", "AUTO") ?: "AUTO"
+    fun setShareEvery(c: Context, v: String) = p(c).edit().putString("shareEvery", v).apply()
 
     // Cluster number displays and icons (see ClusterSlots)
     fun slotMissed(c: Context) = runCatching { ClusterSlots.Source.valueOf(p(c).getString("slotMissed", "OFF")!!) }.getOrDefault(ClusterSlots.Source.OFF)

@@ -3,6 +3,29 @@
 Open-source Android companion for one rider's **TVS Ronin** (BLE name `TVS0112232682`), replacing TVS Connect.
 Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everything known about the cluster.
 
+## Lessons: read before coding (rider 6 Dec 2026: "why do fixed things break again?")
+The aim: one rider on a moving bike, phone locked in a pocket, often no helmet. The app must never crash or lock the
+rider out, must recover by itself, and everything on the cluster must be readable at a glance. A fault in the app must
+never get in the way of riding.
+1. **Prove the cause first.** Quote the log lines or code that show it before writing a fix; no "probably" fixes.
+   (0.22.2 shipped a drag fix for overlapping Lab cards; the real cause, a Box stacking several cards since 0.21, was
+   in the code. 0.22.3's "not found" fix for the companion dialog was also a guess.)
+2. **Replay what the rider saw.** Before a release, decode a real ride log's `TO BIKE 5B 4C` text lines and spoken
+   lines and read them as the rider would (gibberish `1 MN RD / P` and `> NOW` for 50 s survived the 4 Dec "clean
+   text" fix because nobody read a whole ride).
+3. **Every Android entry point is guarded.** Services, receivers, companion callbacks: runCatching + a log line,
+   startForeground on every start, inputs normalised (companion MAC addresses are lower case; `getRemoteDevice`
+   throws). `CrashGuard` turns presence off after 2 crashes; keep such a kill switch for any background feature.
+4. **New connection = fresh state.** Per-connection state (ride mode, last speed frame, menu, gestures) is reset at
+   connect; never compare against a value from the last session.
+5. **Check interactions.** A new option must not silently switch off an older feature (the voice-device gate muted
+   ENGINE/TRIP/STATUS answers). Every answer must also be visible on the cluster, not only spoken.
+6. **One source per setting.** Remote config overrides app defaults (modeLongMs 4000 vs 2600 broke MODE hold): change
+   both or neither.
+7. **Cues must be distinct.** A cluster cue that looks like the normal icon is no cue (steady warm-up bars = phone
+   battery). Use change (blink/pulse) and a clear end state.
+8. **Think about restarts and updates**, not only the normal start (no reconnect after an in-app update, 5 Dec).
+
 ## Build and release
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
   republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
@@ -124,7 +147,8 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   `getRemoteDevice` throws on it: `RoninBle.connect` upper-cases + `checkBluetoothAddress`; `onStartCommand` always
   startForeground + runCatching; `CrashGuard` (App start: logs `ApplicationExitInfo` as EXIT lines, 2 crashes in 10 min
   -> presence off, Prefs `presenceAutoOff`), Log page crash card + Share. `StreetText.short` tries readable first
-  (drops "/ second name"), `NOW_MAX_MS` 8 s for steps without a distance (`RoadTracker.stepAgeMs`).
+  (drops "/ second name"), `NOW_MAX_MS` 8 s for steps without a distance (`RoadTracker.stepAgeMs`). Share live interval
+  `protocol/ShareInterval` (AUTO: 10 s riding/nav, 60 s parked, 300 s no bike; Prefs `shareEvery`).
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 
@@ -157,7 +181,7 @@ Rider declined: last parked location, document vault / DigiLocker, service booki
 Later, own build: crash alert. Not wanted now: papers reminders, expense log, ride sharing, rain check.
 
 ## Live logs
-Log tab → "Share live to GitHub" uploads new log lines every 20 s to the rider's private repo
+Log tab → "Share live to GitHub" uploads new log lines (every 10 s riding, 1 min parked by default; Upload every) to the rider's private repo
 `chitu98/RoninLink-logs` as `live/<session>/NNNN.txt` (+ `0000-report.txt`, `9999-report-end.txt`).
 Follow a session with `gh api repos/chitu98/RoninLink-logs/contents/live/<session>`; list everything with
 `gh api "repos/chitu98/RoninLink-logs/git/trees/main?recursive=1"`. A `SHARE beat` line every minute gives link,

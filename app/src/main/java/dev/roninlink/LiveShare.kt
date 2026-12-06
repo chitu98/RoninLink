@@ -22,12 +22,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * "Share live": every [INTERVAL_MS] the new lines of today's session log are uploaded as a new file to a private
+ * "Share live": every [dev.roninlink.protocol.ShareInterval] period the new lines of today's session log are uploaded as a new file to a private
  * GitHub repo the rider owns (live/<session>/0001.txt, 0002.txt …), so a helper can follow a test as it happens.
  * Uses a fine-grained token limited to that one repo. One file per chunk, so no read-modify-write is needed.
  */
 object LiveShare {
-    private const val INTERVAL_MS = 20_000L
     private const val HEARTBEAT_MS = 60_000L
     private const val MAX_CHUNK_BYTES = 200_000
     private const val MAX_PARTS = 60   // ~12 MB a day at most
@@ -94,8 +93,13 @@ object LiveShare {
                 }
 
                 // wait for the next round, or until "Upload now" is tapped
-                status.value = status.value.copy(nextAtMs = System.currentTimeMillis() + INTERVAL_MS)
-                withTimeoutOrNull(INTERVAL_MS) { kick.receive() }
+                val now = System.currentTimeMillis()
+                val wait = dev.roninlink.protocol.ShareInterval.ms(
+                    Prefs.shareEvery(app), RideHub.link.value == Link.READY, RideHub.nav.value != null,
+                    if (RideHub.lastMovingAt > 0) now - RideHub.lastMovingAt else -1,
+                )
+                status.value = status.value.copy(nextAtMs = now + wait)
+                withTimeoutOrNull(wait) { kick.receive() }
             }
         }
     }

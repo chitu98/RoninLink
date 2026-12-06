@@ -2,6 +2,7 @@
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
 ## 0.22.4
+* Log → Share live: Upload every (Automatic: 10 s while riding or navigating, 1 min parked, 5 min without the bike; or a fixed 10 s, 20 s, 1 min, 5 min).
 * Crash fixed: with Wake up near the bike on, the app crashed on every open (Android gives the bike's address in small letters, which Bluetooth refuses). Addresses are now always in capitals.
 * Crash guard: after 2 crashes in 10 minutes the app turns Wake up near the bike off by itself and says so, so you never have to clear data again.
 * The log now says why the app last stopped (crash, freeze, killed) from Android's own record; the newest crash shows at the top of the Log page with Share (no token needed).

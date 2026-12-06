@@ -1364,7 +1364,10 @@ private fun LiveShareCard() {
                 Text("Upload diagnostics zip")
             }
             if (open) {
-                Text("New log lines go to a private repo every 20 s while this is on.", fontSize = 12.sp)
+                Text("New log lines go to a private repo while this is on.", fontSize = 12.sp)
+                var every by remember { mutableStateOf(Prefs.shareEvery(ctx)) }
+                Dropdown("Upload every", dev.roninlink.protocol.ShareInterval.choices, every) { every = it; Prefs.setShareEvery(ctx, it) }
+                if (every == dev.roninlink.protocol.ShareInterval.AUTO) Text("Automatic: 10 s while riding or navigating, 1 min parked, 5 min without the bike.", fontSize = 12.sp, color = muted)
                 OutlinedTextField(
                     repo, { repo = it; Prefs.setShareRepo(ctx, it) }, label = { Text("Private repo (owner/name)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
