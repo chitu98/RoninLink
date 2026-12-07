@@ -170,6 +170,7 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   `files/safe_mode` (+ `safe_cleared`), update ends it, safe screen Install update; crash files carry `Visible:`, only
   background crashes count; service scope + LiveShare + hub scopes have CoroutineExceptionHandler, service loops via
   `keepRunning` (restart after 2 s); GATT connect/write and notification callbacks guarded; `tools/audit.sh` in CI.
+* 0.22.8: `IconThumb(code)` (ClusterScreen.kt, reuses `drawArrow`) in the icon list and as `Dropdown(leading = …)`; drawings for 25/44/4D/52/55/56/57.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

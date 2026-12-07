@@ -1,6 +1,9 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.22.8
+* Settings → Cluster icons: every picture in the list and in the Picture dropdown shows a small drawing next to its name (the app's drawings from the sweep videos; Show on bike shows the real one). Drawings added for arch, S-bend, merge, hook left and back-left.
+
 ## 0.22.7
 * Safe mode fixed: Open normally works (it looped on 7 Dec), and installing an update always ends safe mode. The safe screen has an Install update button.
 * Share crash (and every other Share button) no longer crashes the app. The Log page shows only crashes since the last update, with Dismiss.

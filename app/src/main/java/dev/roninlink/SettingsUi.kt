@@ -71,13 +71,14 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
  * (value, label); the button shows the selected label.
  */
 @Composable
-fun Dropdown(title: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+fun Dropdown(title: String, options: List<Pair<String, String>>, selected: String, leading: (@Composable (String) -> Unit)? = null, onSelect: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val current = options.firstOrNull { it.first == selected }?.second ?: options.firstOrNull()?.second.orEmpty()
     Column(Modifier.fillMaxWidth()) {
         Text(title, fontSize = 13.sp, color = muted)
         androidx.compose.foundation.layout.Box {
             OutlinedButton(shape = Corner, onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                leading?.let { it(selected); Spacer(Modifier.padding(4.dp)) }
                 Text(current, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
                 Text(" ▾")
             }
@@ -85,6 +86,7 @@ fun Dropdown(title: String, options: List<Pair<String, String>>, selected: Strin
                 options.forEach { (v, label) ->
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text((if (v == selected) "✓ " else "") + label, fontSize = 14.sp) },
+                        leadingIcon = leading?.let { l -> { l(v) } },
                         onClick = { open = false; onSelect(v) },
                     )
                 }
@@ -535,7 +537,8 @@ fun IconSettings() {
             rows.forEach { (key, label, def) ->
                 val mine = remember(ver) { Prefs.icon(ctx, key) }
                 val now = mine ?: def
-                Row(Modifier.fillMaxWidth().clickable { open = if (open == key) null else key }, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { open = if (open == key) null else key }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconThumb(now); Spacer(Modifier.padding(4.dp))
                     Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Text(dev.roninlink.protocol.Icons.name(now) + if (mine == null) " (default)" else "", fontSize = 12.sp, color = muted)
                 }
@@ -545,7 +548,8 @@ fun IconSettings() {
                         OutlinedButton(shape = Corner, onClick = { Prefs.setIcon(ctx, key, null); ver++ }) { Text("Default") }
                     }
                     Dropdown("Picture", listOf(dev.roninlink.protocol.TurnCodes.BLANK.toString() to "Blank (no picture)") +
-                        dev.roninlink.protocol.Icons.all.map { it.code.toString() to "%02X · %s".format(it.code, it.name) }, now.toString()) { v ->
+                        dev.roninlink.protocol.Icons.all.map { it.code.toString() to "%02X · %s".format(it.code, it.name) }, now.toString(),
+                        leading = { v -> v.toIntOrNull()?.let { IconThumb(it, 24.dp) } }) { v ->
                         val code = v.toInt()
                         Prefs.setIcon(ctx, key, code); ver++
                         if (code != dev.roninlink.protocol.TurnCodes.BLANK) msg = RideService.instance?.previewIcon(code)

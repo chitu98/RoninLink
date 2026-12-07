@@ -6,6 +6,7 @@ import dev.roninlink.ui.theme.muted
 import dev.roninlink.ui.theme.cardColors
 import dev.roninlink.ui.theme.cardBorder
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -459,16 +460,42 @@ private fun battery(d: DrawScope, x: Float, y: Float, n: Int) = with(d) {
 /** Angle (degrees, 0 = ahead, + = right) of the arrow codes the cluster draws, from the sweep videos. */
 private fun angleOf(code: Int): Float? = when (code) {
     0x00, 0x42, 0x0D -> -90f; 0x01, 0x41, 0x11, 0x58 -> -135f; 0x02, 0x43, 0x17, 0x19 -> -45f
-    0x03, 0x46, 0x53, 0x0E -> 90f; 0x04, 0x47, 0x12 -> 135f; 0x05, 0x45, 0x54 -> 45f
+    0x03, 0x46, 0x53, 0x52, 0x0E -> 90f; 0x57 -> -155f; 0x04, 0x47, 0x12 -> 135f; 0x05, 0x45, 0x54 -> 45f
     0x07, 0x15, 0x32 -> 0f; 0x13, 0x0F, 0x0A, 0x22 -> -25f; 0x14, 0x10, 0x09, 0x23 -> 25f
     in 0x33..0x39 -> 45f * (code - 0x32)
     else -> null
 }
 
-private fun DrawScope.drawArrow(tm: TextMeasurer, code: Int, c: Offset, s: Float) {
-    val ink = Matrix
+private fun DrawScope.drawArrow(tm: TextMeasurer, code: Int, c: Offset, s: Float, emojiSp: Float = 22f, ink: Color = Matrix) {
     val sw = s * 0.28f
     when (code) {
+        // 0.22.7: drawings for the pictures that only showed their code (sweep notes 1 Dec; approximations)
+        0x25 -> {                                       // arch / tunnel
+            drawArc(ink, 180f, 180f, false, Offset(c.x - s * 0.7f, c.y - s * 0.6f), androidx.compose.ui.geometry.Size(s * 1.4f, s * 1.4f), style = Stroke(sw))
+            drawLine(ink, Offset(c.x - s * 0.7f, c.y + s * 0.1f), Offset(c.x - s * 0.7f, c.y + s), sw)
+            drawLine(ink, Offset(c.x + s * 0.7f, c.y + s * 0.1f), Offset(c.x + s * 0.7f, c.y + s), sw)
+        }
+        0x44, 0x55 -> {                                 // S-bend
+            val p = Path().apply {
+                moveTo(c.x, c.y + s); cubicTo(c.x + s * 0.9f, c.y + s * 0.4f, c.x - s * 0.9f, c.y - s * 0.2f, c.x, c.y - s * 0.7f)
+            }
+            drawPath(p, ink, style = Stroke(sw, cap = StrokeCap.Round))
+            head(this, Offset(c.x, c.y - s * 0.75f), 0f, s, ink)
+        }
+        0x4D -> {                                       // merge: two roads into one
+            drawLine(ink, Offset(c.x - s * 0.6f, c.y + s), Offset(c.x, c.y + s * 0.1f), sw, StrokeCap.Round)
+            drawLine(ink, Offset(c.x + s * 0.6f, c.y + s), Offset(c.x, c.y + s * 0.1f), sw, StrokeCap.Round)
+            drawLine(ink, Offset(c.x, c.y + s * 0.1f), Offset(c.x, c.y - s * 0.6f), sw, StrokeCap.Round)
+            head(this, Offset(c.x, c.y - s * 0.65f), 0f, s, ink)
+        }
+        0x56 -> {                                       // hook left: up, then round to the left and down
+            val p = Path().apply {
+                moveTo(c.x + s * 0.3f, c.y + s); lineTo(c.x + s * 0.3f, c.y - s * 0.2f)
+                quadraticTo(c.x + s * 0.3f, c.y - s * 0.9f, c.x - s * 0.3f, c.y - s * 0.6f); lineTo(c.x - s * 0.3f, c.y)
+            }
+            drawPath(p, ink, style = Stroke(sw, cap = StrokeCap.Round))
+            head(this, Offset(c.x - s * 0.3f, c.y + s * 0.1f), 180f, s, ink)
+        }
         0x06, 0x16, 0x18, 0x29 -> {                     // U-turn (left- or right-hand)
             val dir = if (code == 0x18 || code == 0x29) 1f else -1f
             val p = Path().apply {
@@ -479,15 +506,15 @@ private fun DrawScope.drawArrow(tm: TextMeasurer, code: Int, c: Offset, s: Float
             head(this, Offset(c.x + dir * s * 0.4f, c.y + s * 0.5f), 180f, s, ink)
         }
         0x08 -> { drawCircle(ink, s * 0.7f, c, style = Stroke(sw * 0.7f)); drawCircle(ink, s * 0.25f, c) }
-        0x4E -> txt(tm, "☕", c.x / size.width, c.y / size.width, 22f, ink)
-        0x4F, 0x50 -> txt(tm, "🍴", c.x / size.width, c.y / size.width, 22f, ink)
-        0x51 -> txt(tm, "⛽", c.x / size.width, c.y / size.width, 22f, ink)
-        0x24 -> txt(tm, "⛴", c.x / size.width, c.y / size.width, 22f, ink)
+        0x4E -> txt(tm, "☕", c.x / size.width, c.y / size.width, emojiSp, ink)
+        0x4F, 0x50 -> txt(tm, "🍴", c.x / size.width, c.y / size.width, emojiSp, ink)
+        0x51 -> txt(tm, "⛽", c.x / size.width, c.y / size.width, emojiSp, ink)
+        0x24 -> txt(tm, "⛴", c.x / size.width, c.y / size.width, emojiSp, ink)
         0x28 -> { drawCircle(ink, s * 0.75f, c, style = Stroke(sw * 0.7f)); drawLine(ink, Offset(c.x - s * 0.45f, c.y), Offset(c.x + s * 0.45f, c.y), sw) }
         0x36 -> { drawLine(ink, Offset(c.x, c.y - s), Offset(c.x, c.y + s * 0.4f), sw, StrokeCap.Round); head(this, Offset(c.x, c.y + s * 0.5f), 180f, s, ink) }
         else -> {
             val a = angleOf(code)
-            if (a == null) { txt(tm, "%02X".format(code), c.x / size.width, c.y / size.width, 14f, ink, mono = true); return }
+            if (a == null) { txt(tm, "%02X".format(code), c.x / size.width, c.y / size.width, emojiSp * 14f / 22f, ink, mono = true); return }
             if (code in 0x32..0x39) drawCircle(ink, s * 0.3f, Offset(c.x, c.y + s * 0.1f), style = Stroke(sw * 0.6f))
             // stem from below, then a bend towards the turn
             val base = Offset(c.x, c.y + s)
@@ -528,5 +555,21 @@ private object Preview {
         line?.let { m = m.onSent(dev.roninlink.protocol.RoninTx.message(it.take(11)), now) }
         val t = RideHub.telemetry.value
         return Frame(m, t.copy(speedKmh = t.speedKmh ?: 0), now, caption)
+    }
+}
+
+
+/**
+ * A small drawing of a cluster picture for lists (0.22.7, rider 7 Dec 2026: "show the icon in the dropdown"). The app's
+ * own drawings from the sweep videos, close to but not the cluster's pixels; "Show on bike" shows the real one.
+ */
+@Composable
+fun IconThumb(code: Int, size: androidx.compose.ui.unit.Dp = 28.dp) {
+    val tm = rememberTextMeasurer()
+    Canvas(Modifier.size(size)) {
+        drawRoundRect(Face, cornerRadius = androidx.compose.ui.geometry.CornerRadius(this.size.width * 0.18f))
+        if (code == TurnCodes.BLANK) return@Canvas
+        val w = this.size.width
+        drawArrow(tm, code, Offset(w / 2, w / 2), w * 0.3f, emojiSp = 220f, ink = Ink)
     }
 }
