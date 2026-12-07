@@ -82,8 +82,10 @@ fun HomeTab(onOpen: (String) -> Unit, top: @Composable () -> Unit, bottom: @Comp
                 Icon(LineIcons.Battery, null, Modifier.size(16.dp), tint = accent)
                 Text(" " + (t.batteryV?.let { "%.1f V".format(it) } ?: "– V"), fontSize = 13.sp)
             }
-            Text((Prefs.bikeName(ctx) ?: "My bike").replace(Regex("^TVS\\d+$"), "TVS Ronin") + "  ⌄", fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f).clickable { onOpen("connection") }.padding(8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Row(Modifier.weight(1f).clickable { onOpen("connection") }.padding(8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text((Prefs.bikeName(ctx) ?: "My bike").replace(Regex("^TVS\\d+$"), "TVS Ronin"), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Icon(LineIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(18.dp), tint = muted)
+            }
             Icon(LineIcons.Temp, null, Modifier.size(20.dp), tint = if (warm != null) accent else MaterialTheme.colorScheme.onSurface)
             Text(t.engineC?.let { "${it}°C" } ?: "–", fontSize = 13.sp)
         }
@@ -230,19 +232,19 @@ private fun BikeDrawing(modifier: Modifier) {
 @Composable
 fun BottomBar(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val icons = listOf(LineIcons.Home, LineIcons.Bike, LineIcons.Settings, LineIcons.Tools)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(22.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().height(76.dp).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(26.dp)).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
             tabs.forEachIndexed { i, name ->
                 val on = i == selected
                 Row(
                     Modifier.clickable { onSelect(i) }
-                        .then(if (on) Modifier.border(1.5.dp, accent, RoundedCornerShape(16.dp)) else Modifier)
-                        .padding(horizontal = if (on) 16.dp else 12.dp, vertical = 9.dp),
+                        .then(if (on) Modifier.border(1.5.dp, accent, RoundedCornerShape(18.dp)) else Modifier)
+                        .padding(horizontal = if (on) 20.dp else 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(icons.getOrElse(i) { LineIcons.Home }, name, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)
-                    if (on) Text("  $name", fontSize = 14.sp)
+                    Icon(icons.getOrElse(i) { LineIcons.Home }, name, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    if (on) Text("  $name", fontSize = 16.sp)
                 }
             }
         }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -184,20 +185,31 @@ private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "coach")
 /** Bike tab: the bike's data and chain, or the cluster view with the test bench (one page at a time). */
 @Composable
 private fun BikeTab() {
-    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Bike data") }
+    // 0.23.1: new look (mockup "Bike"): live values, chain bar, rows to the cluster view and all data
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val t by RideHub.telemetry.collectAsState()
     val goTo by RideHub.goTo.collectAsState()
-    LaunchedEffect(goTo) { if (goTo?.startsWith("bench:") == true) page = "Cluster" }
-    Column(Modifier.fillMaxSize()) {
-        SubTabs(listOf("Bike data", "Cluster"), page) { page = it }
-        if (page == "Cluster") ClusterTab()
-        else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val ctx = LocalContext.current
-            val keys = remember { Prefs.cardOrderFor(ctx, "bike", listOf("data", "chain")) }
-            ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "bike", it) }) { k ->
-                when (k) { "data" -> TelemetryCard(t); "chain" -> ChainCard(t.odometerKm) }
-            }
-            Text("Tip: drag a card by its ≡ handle to move it.", fontSize = 12.sp, color = muted)
+    val ctx = LocalContext.current
+    LaunchedEffect(goTo) { if (goTo?.startsWith("bench:") == true) page = "cluster" }
+    androidx.activity.compose.BackHandler(enabled = page.isNotEmpty()) { page = "" }
+    when (page) {
+        "cluster" -> Column(Modifier.fillMaxSize()) {
+            Box(Modifier.padding(horizontal = 16.dp)) { PageTitle("Cluster & test bench", onBack = { page = "" }) }
+            ClusterTab()
+        }
+        "data" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageTitle("All bike data", onBack = { page = "" })
+            TelemetryCard(t)
+            Spacer(Modifier.height(16.dp))
+        }
+        else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BikeLive(t)
+            ChainCard(t.odometerKm ?: Prefs.lastOdo(ctx))
+            RowsCard(listOf<@Composable () -> Unit>(
+                { ListRow(dev.roninlink.ui.theme.LineIcons.Screen, "Cluster view & test bench") { page = "cluster" } },
+                { ListRow(dev.roninlink.ui.theme.LineIcons.ListLines, "All bike data") { page = "data" } },
+            ))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -207,7 +219,8 @@ private fun BikeTab() {
 private fun ToolsTab() {
     var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Log") }
     Column(Modifier.fillMaxSize()) {
-        SubTabs(listOf("Lab", "Games", "Log"), page) { page = it }
+        Box(Modifier.padding(horizontal = 16.dp)) { PageTitle("Tools") }
+        ToolsSwitch(page) { page = it }      // 0.23.1: three icons, the open one outlined
         when (page) {
             "Lab" -> LabTab()
             "Games" -> PlayTab()
@@ -226,10 +239,10 @@ private fun RideTab() {
     if (detail.isNotEmpty()) {
         val title = mapOf("connection" to "Bike connection", "rides" to "My rides", "fuel" to "Fuel", "trips" to "Trips", "chain" to "Chain")[detail] ?: ""
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("‹  $title", fontSize = 24.sp, fontWeight = FontWeight.Medium, modifier = Modifier.fillMaxWidth().clickable { detail = "" }.padding(vertical = 14.dp))
+            PageTitle(title, onBack = { detail = "" })
             when (detail) {
                 "connection" -> ConnectionDetail()
-                "rides" -> { WarmUpLine(); ThisRideCard(); CoachLive() }
+                "rides" -> { WarmUpLine(); ThisRideCard(); RidesList(); CoachLive() }
                 "fuel" -> FuelCard(t.odometerKm)
                 "trips" -> TripsCard(t)
                 "chain" -> ChainCard(t.odometerKm ?: Prefs.lastOdo(ctx))
@@ -645,6 +658,7 @@ internal fun ChainCard(odo: Double?) {
                 Text("Starts counting when the bike first connects.", fontSize = 13.sp, color = muted)
             } else {
                 val st = Maintenance.chain(odo, done, Prefs.chainInterval(ctx))
+                ThinBar((st.sinceKm / Prefs.chainInterval(ctx)).toFloat())      // 0.23.1
                 Text(
                     if (st.due) "Due now: %.0f km since last clean".format(st.sinceKm)
                     else "%.0f / %d km · next in %.0f km".format(st.sinceKm, Prefs.chainInterval(ctx), st.remainingKm),
@@ -835,7 +849,7 @@ internal fun PlayTab() {
 
 /** Gear and RPM bars, Urban/Rain split, altitude for one ride. */
 @Composable
-private fun RideBreakdownView(b: dev.roninlink.protocol.Breakdown) {
+internal fun RideBreakdownView(b: dev.roninlink.protocol.Breakdown) {
     @Composable
     fun Bars(labels: List<String>, secs: List<Int>) {
         val total = secs.sum().coerceAtLeast(1)

@@ -5,6 +5,13 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.23.1", listOf(
+            "Bike tab in the new look: live values as icons (speed, rpm, gear, engine, battery, air, ODO, fuel bars), the chain with a progress bar, and rows to the cluster view & test bench and to all bike data.",
+            "My rides: this week in numbers (km, km/l, fuel cost, rides) and every ride with its km/l as a bar; tap a ride for its timeline and details.",
+            "Settings as one clean list of rows with icons (Permissions shows how many are missing); a row opens its page, Back returns. Search still finds every setting.",
+            "Tools: Lab, Games and Log as three icons, the open one outlined.",
+            "Home: a proper arrow next to the bike name, and a taller bottom bar like the mockup.",
+        )),
         Notes("0.23.0", listOf(
             "New look: grey background, clean line icons, rounder cards without borders, and a bottom bar where the open tab is an outlined pill.",
             "Settings → Look: accent colour (yellow, green, blue, red, purple, white), background darker ↔ lighter, numbers under home icons on/off, and your own bike photo.",

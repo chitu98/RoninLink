@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,7 +81,8 @@ fun SettingsTab() {
     var query by rememberSaveable { mutableStateOf("") }
     val ctx0 = LocalContext.current
     // 0.22.6: Permissions opens by itself when something the menu needs is missing
-    var open by rememberSaveable { mutableStateOf(if (Perms.missing(ctx0).isNotEmpty()) PERMS else "") }
+    var open by rememberSaveable { mutableStateOf("") }      // 0.23.1: the list first; Permissions shows "2 missing"
+    @Suppress("UNUSED_VARIABLE") val unusedCtx = ctx0
     val goTo by RideHub.goTo.collectAsState()
     androidx.compose.runtime.LaunchedEffect(goTo) { if (goTo == "settings:perms") { open = PERMS; RideHub.goTo.value = null } }
     val sections = listOf(
@@ -104,35 +106,52 @@ fun SettingsTab() {
     val words = query.lowercase().split(' ').filter { it.isNotBlank() }
     fun hit(s: Section) = words.all { w -> (s.title + " " + s.keywords).lowercase().contains(w) } ||
         (s.title == SettingsRegistry.FEATURES && SettingsRegistry.toggles.any { SettingsRegistry.matches(it, query) })
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val ctx = LocalContext.current
+    // 0.23.1: one list of rows (reference design); a row opens its section as a page, Back returns
+    androidx.activity.compose.BackHandler(enabled = open.isNotEmpty() && words.isEmpty()) { open = "" }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val page = sections.firstOrNull { it.title == open }
+        if (page != null && words.isEmpty()) {
+            PageTitle(page.title, onBack = { open = "" })
+            page.content(query)
+            Spacer(Modifier.height(16.dp))
+            return@Column
+        }
+        PageTitle("Settings")
         OutlinedTextField(
             query, { query = it.take(40) }, label = { Text("Search settings") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            shape = dev.roninlink.ui.theme.Corner,
         )
         val shown = sections.filter { words.isEmpty() || hit(it) }
         if (shown.isEmpty()) Text("Nothing found for \"$query\".", fontSize = 13.sp, color = muted)
-        @Composable
-        fun SectionView(s: Section) {
-            val expanded = words.isNotEmpty() || open == s.title
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { open = if (open == s.title) "" else s.title }.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(s.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(if (expanded) "▲" else "▼", color = muted)
-                    }
-                }
-                if (expanded) s.content(query)
+        if (words.isNotEmpty()) shown.forEach { s ->
+            Text(s.title, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
+            s.content(query)
+        } else {
+            val missing = Perms.missing(ctx).size
+            fun icon(t: String) = when (t) {
+                PERMS -> dev.roninlink.ui.theme.LineIcons.Shield
+                "Look" -> dev.roninlink.ui.theme.LineIcons.Palette
+                "Bike & cluster" -> dev.roninlink.ui.theme.LineIcons.Bike
+                "Navigation & places" -> dev.roninlink.ui.theme.LineIcons.Place
+                "i-button, menu & MODE" -> dev.roninlink.ui.theme.LineIcons.Info
+                SettingsRegistry.FEATURES -> dev.roninlink.ui.theme.LineIcons.Mic
+                "Fuel" -> dev.roninlink.ui.theme.LineIcons.Fuel
+                "What's new" -> dev.roninlink.ui.theme.LineIcons.Up
+                else -> dev.roninlink.ui.theme.LineIcons.ListLines
             }
-        }
-        if (words.isNotEmpty()) shown.forEach { SectionView(it) }
-        else {
-            // 0.21: hold a section and drag it to move it (order saved)
-            val ctx = LocalContext.current
-            val keys = remember { Prefs.cardOrderFor(ctx, "settings", sections.map { it.title }) }
-            ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "settings", it) }) { k -> sections.firstOrNull { it.title == k }?.let { SectionView(it) } }
-            Text("Tip: drag a section by its ≡ to move it.", fontSize = 12.sp, color = muted)
+            fun right(t: String): Pair<String?, Boolean> = when (t) {
+                PERMS -> (if (missing > 0) "$missing missing" else "all set") to (missing > 0)
+                "Look" -> dev.roninlink.ui.theme.Look.accents[dev.roninlink.ui.theme.Look.accent.value].first to false
+                "Fuel" -> "₹%.0f/L".format(Prefs.petrolPrice(ctx)) to false
+                "What's new" -> ReleaseNotes.all.firstOrNull()?.version to false
+                else -> null to false
+            }
+            RowsCard(sections.map<Section, @Composable () -> Unit> { s -> {
+                val (r, warn) = right(s.title)
+                ListRow(icon(s.title), s.title, r, if (warn) accent else null) { open = s.title }
+            } })
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

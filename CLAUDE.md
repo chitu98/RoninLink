@@ -178,7 +178,10 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   `ConnectionDetail`, without its own scroll); `BikePhoto.kt` (files/bike_photo.png, never in the repo: TVS photo is
   TVS's; `Backup.pushPhoto`/pull on restore to backups/bike-photo.png); toggle `homeNumbers` (C/A). Nav: WakeActivity
   "lock screen stayed" -> `speakLocked` (UNLOCK PHONE + pulse), `expectNav` 20 s check (NAV FAILED), Perms row `unlock`
-  (Prefs `unlockSeen`). Step 2 (Bike/My rides/Settings/Tools pages) still to do.
+  (Prefs `unlockSeen`).
+* 0.23.1 (step 2): `Pages.kt` (PageTitle, ListRow, RowsCard, ThinBar, BikeLive, RidesList, ToolsSwitch); BikeTab = BikeLive +
+  ChainCard (bar) + rows to cluster/all data; Settings = one RowsCard, a row opens the section as a page (no reorder);
+  Tools = ToolsSwitch; home chevron icon, bottom bar 76 dp.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 
