@@ -11,7 +11,9 @@ import android.content.Intent
  */
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED || CrashGuard.safeMode(c)) return
+        if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        // 0.22.7: a new version always ends safe mode (it may be the fix)
+        if (CrashGuard.safeMode(c)) { CrashGuard.leaveSafeMode(c); RideHub.log("UPDATE done: safe mode ended") }
         val addr = Prefs.address(c) ?: return
         RideHub.log("UPDATE done: connecting to the bike again")
         runCatching { RideService.start(c, RideService.ACTION_CONNECT, addr) }

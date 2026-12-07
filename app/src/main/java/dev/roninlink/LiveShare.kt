@@ -48,7 +48,9 @@ object LiveShare {
     )
 
     val status = MutableStateFlow(Status())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        RideHub.log("ERROR in live share: ${e.javaClass.simpleName}: ${e.message?.take(120)}")
+    })
     private var job: Job? = null
     private val kick = Channel<Unit>(Channel.CONFLATED)
     private val stamp get() = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())

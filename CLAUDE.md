@@ -25,6 +25,11 @@ never get in the way of riding.
 7. **Cues must be distinct.** A cluster cue that looks like the normal icon is no cue (steady warm-up bars = phone
    battery). Use change (blink/pulse) and a clear end state.
 8. **Think about restarts and updates**, not only the normal start (no reconnect after an in-app update, 5 Dec).
+9. **Audit the whole app, not the diff.** CI only compiles and runs pure tests; Android glue is never exercised. Before
+   a release run `tools/audit.sh` (also a CI step) and read every new Android call as if it fails. 7 Dec: Share crash
+   (file outside the FileProvider folder) crashed 3x, and safe mode's Open normally looped (shared settings cached per
+   process + `apply()` then process exit). Safety features need the same care as features.
+10. **Two processes = no shared settings.** Anything `:safe` and the main process both read lives in a file.
 
 ## Build and release
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
@@ -161,6 +166,10 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   presence giveUp); ACTION_CONNECT ignored while connecting (<15 s) / connected; presence wake-ups deduped (3 s);
   `protocol/IButtonAnswer` A/B/C via remote config `iAnswer`, `IBUTTON hold x s` logged; warm cue wins over turn hints
   farther than `hintWindowM`; empty ReorderColumn slots take no space.
+* 0.22.7: `SafeOpen` (only place for startActivity/getUriForFile; share copies into cache/export), safe mode = file
+  `files/safe_mode` (+ `safe_cleared`), update ends it, safe screen Install update; crash files carry `Visible:`, only
+  background crashes count; service scope + LiveShare + hub scopes have CoroutineExceptionHandler, service loops via
+  `keepRunning` (restart after 2 s); GATT connect/write and notification callbacks guarded; `tools/audit.sh` in CI.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

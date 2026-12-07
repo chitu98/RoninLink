@@ -268,7 +268,7 @@ fun IButtonSettings() {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(shape = Corner, onClick = {
-                        ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${ctx.packageName}")))
+                        SafeOpen.open(ctx, Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${ctx.packageName}")), "overlay settings")
                     }) { Text("Allow") }
                     OutlinedButton(shape = Corner, onClick = { bg = Actions.canOpenFromBackground(ctx) }) { Text("I have allowed it") }
                 }

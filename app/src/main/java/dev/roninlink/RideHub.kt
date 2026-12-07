@@ -121,7 +121,8 @@ object RideHub {
             }
         }
     }
-    private val hubScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    private val hubScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default +
+        kotlinx.coroutines.CoroutineExceptionHandler { _, e -> log("ERROR in hub: ${e.javaClass.simpleName}: ${e.message?.take(120)}") })
     @Volatile private var autoVerbose = false
 
     /** One line in the on-screen log, in today's file and in logcat. Same format as Disha ("HH:mm:ss FROM BIKE ..."). */

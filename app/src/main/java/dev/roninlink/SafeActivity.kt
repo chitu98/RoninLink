@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import dev.roninlink.ui.theme.Corner
 import dev.roninlink.ui.theme.RoninTheme
 import dev.roninlink.ui.theme.muted
@@ -57,11 +56,14 @@ class SafeActivity : ComponentActivity() {
                             note = "Wake up near the bike is off."
                         }) { Text("Turn off Wake up near the bike") }
                         OutlinedButton(shape = Corner, onClick = {
-                            CrashGuard.leaveSafeMode(this@SafeActivity)
-                            startActivity(Intent(this@SafeActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            CrashGuard.leaveSafeMode(this@SafeActivity)      // a file, deleted before the app opens (0.22.7)
+                            SafeOpen.open(this@SafeActivity, Intent(this@SafeActivity, MainActivity::class.java), "the app")
                             finishAndRemoveTask()
-                            Runtime.getRuntime().exit(0)       // leave the :safe process; the app starts fresh
                         }) { Text("Open normally") }
+                        OutlinedButton(shape = Corner, onClick = {
+                            SafeOpen.open(this@SafeActivity, Intent(Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://github.com/chitu98/RoninLink/releases/download/latest/RoninLink-debug.apk")), "the browser")
+                        }) { Text("Install update") }
                         if (note.isNotEmpty()) Text(note, fontSize = 13.sp)
                         Text("Last crash", fontWeight = FontWeight.Bold)
                         Text(crash?.let { runCatching { it.readLines().take(40).joinToString("\n") }.getOrDefault("") } ?: "No crash report saved.",
@@ -76,13 +78,7 @@ class SafeActivity : ComponentActivity() {
 
     private fun share(f: File) = runCatching {
         val out = File(File(cacheDir, "export").apply { mkdirs() }, f.name)
-        val text = f.readText() + "\n\n--- Android stop reasons ---\n" + CrashGuard.exitSummary(this).joinToString("\n")
-        out.writeText(text)
-        val uri = FileProvider.getUriForFile(this, "$packageName.files", out)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"; putExtra(Intent.EXTRA_STREAM, uri); putExtra(Intent.EXTRA_TEXT, text.take(20_000))
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        startActivity(Intent.createChooser(send, "Share RoninLink crash"))
+        out.writeText(f.readText() + "\n\n--- Android stop reasons ---\n" + CrashGuard.exitSummary(this).joinToString("\n"))
+        SafeOpen.share(this, out, "text/plain", "Share RoninLink crash")
     }
 }

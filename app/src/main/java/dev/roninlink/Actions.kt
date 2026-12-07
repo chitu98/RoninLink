@@ -97,7 +97,7 @@ object Actions {
                 if (i.resolveActivity(c.packageManager) == null) continue
                 if (needsWake(c)) WakeActivity.launch(c, i, "assistant") else c.startActivity(i)
                 RideHub.log("ASSIST opened ($action, ${state(c)})"); return true
-            } catch (e: ActivityNotFoundException) {
+            } catch (e: Exception) {
                 continue
             } catch (e: Exception) {
                 RideHub.log("ASSIST blocked: ${e.javaClass.simpleName}"); return false

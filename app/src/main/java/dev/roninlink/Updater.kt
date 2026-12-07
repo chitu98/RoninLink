@@ -125,7 +125,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                 val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 } else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-                confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { context.startActivity(it) }
+                confirm?.let { SafeOpen.open(context, it, "the install screen") }
             }
             PackageInstaller.STATUS_SUCCESS -> RideHub.log("UPDATE installed")
             else -> {

@@ -62,7 +62,7 @@ fun PermissionsSection() {
                     if (!ok) OutlinedButton(shape = Corner, onClick = {
                         runCatching {
                             if (p.runtime.isNotEmpty()) launcher.launch(p.runtime.toTypedArray())
-                            else p.settings?.let { ctx.startActivity(it(ctx).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            else p.settings?.let { SafeOpen.open(ctx, it(ctx), p.title) }
                         }
                     }) { Text("Allow") }
                 }

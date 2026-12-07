@@ -116,7 +116,10 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         // keeps the radio busy at home; Android wakes the app when the bike appears
         if (!directNow && giveUp?.invoke() == true) return
         RideHub.log("CONNECT $address (${if (directNow) "direct, try $directTries" else "background"})")
-        gatt = device.connectGatt(context, !directNow, gattCb, BluetoothDevice.TRANSPORT_LE)
+        // 0.22.7: without the Bluetooth permission this throws; log it instead of crashing (Android's wake-ups would repeat it)
+        gatt = try { device.connectGatt(context, !directNow, gattCb, BluetoothDevice.TRANSPORT_LE) } catch (e: SecurityException) {
+            RideHub.log("CONNECT failed: Bluetooth permission missing (Settings → Permissions)"); RideHub.link.value = Link.IDLE; null
+        }
     }
 
     /** Drop and re-open the link (used when the bike's stream freezes). */
@@ -278,7 +281,13 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
 
     fun pending(): Int = synchronized(queue) { queue.size }
 
-    private fun pump() {
+    private fun pump() = try { pumpOnce() } catch (e: SecurityException) {
+        RideHub.log("WRITE failed: Bluetooth permission missing"); synchronized(queue) { queue.clear(); busy = false }
+    } catch (e: Exception) {
+        RideHub.log("WRITE failed: ${e.javaClass.simpleName}"); synchronized(queue) { busy = false }
+    }
+
+    private fun pumpOnce() {
         val g = gatt ?: return
         val c = writeChar ?: return
         val next = synchronized(queue) {

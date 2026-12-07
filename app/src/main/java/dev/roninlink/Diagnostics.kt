@@ -43,7 +43,7 @@ object Diagnostics {
                 error.printStackTrace(PrintWriter(sw))
                 val f = File(crashDir(app), "crash-$stamp.txt")
                 f.writeText(
-                    "Thread: ${thread.name}\nApp ${BuildInfo.VERSION}, Android ${Build.VERSION.RELEASE}\n\n$sw\n" +
+                    "Thread: ${thread.name}\nApp ${BuildInfo.VERSION}, Android ${Build.VERSION.RELEASE}\nVisible: ${RideHub.appVisible}\n\n$sw\n" +
                         "--- last log lines ---\n" + RideHub.recentLines(80).joinToString("\n"),
                 )
                 RideHub.log("CRASH ${error.javaClass.simpleName}: ${error.message}")

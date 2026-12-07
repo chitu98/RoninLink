@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 0.22.5: after 3 crashes in 10 min the app opens in safe mode (no bike service) instead of crashing again
-        if (CrashGuard.safeMode(this)) { startActivity(Intent(this, SafeActivity::class.java)); finish(); return }
+        if (CrashGuard.safeMode(this)) { SafeOpen.open(this, Intent(this, SafeActivity::class.java), "safe mode"); finish(); return }
         RideHub.init(this)
         handleShortcut(intent)
         // open the app = connect to the starred bike (if set up and not already connected)
@@ -247,7 +247,7 @@ private fun RideTab() {
                     if (!perms) Button(shape = Corner, onClick = { launcher.launch(neededPermissions()) }) { Text("Allow Bluetooth and notifications") }
                     if (!notifAccess) {
                         Text("Notification access lets the app read Google Maps turns and incoming callers.", fontSize = 13.sp)
-                        Button(shape = Corner, onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
+                        Button(shape = Corner, onClick = { SafeOpen.open(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), "notification access") }) {
                             Text("Open notification access")
                         }
                         OutlinedButton(shape = Corner, onClick = { notifAccess = hasNotificationAccess(ctx) }) { Text("I have allowed it") }
@@ -675,7 +675,7 @@ internal fun UpdateCard() {
                     Text("Installed: ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = muted)
                     if (!Updater.canInstall(ctx)) {
                         Text("Allow RoninLink to install updates (one time), then come back.", fontSize = 13.sp)
-                        OutlinedButton(shape = Corner, onClick = { ctx.startActivity(Updater.installPermissionIntent(ctx)) }) { Text("Allow installs") }
+                        OutlinedButton(shape = Corner, onClick = { SafeOpen.open(ctx, Updater.installPermissionIntent(ctx), "install permission") }) { Text("Allow installs") }
                     }
                     Button(shape = Corner, onClick = {
                         scope.launch { withContext(Dispatchers.IO) { Updater.downloadAndInstall(ctx, s.update) } }
@@ -1144,7 +1144,8 @@ internal fun LogTab() {
     var exporting by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("All") }
-    val crashes = remember(lines.size) { Diagnostics.crashCount(ctx) }
+    var crashTick by remember { mutableStateOf(0) }
+    val crashes = remember(lines.size, crashTick) { Diagnostics.crashCount(ctx) }
     val sizeKb = remember(lines.size) { Diagnostics.logSizeKb() }
     val reports = remember(reportsVer) { Reports.load(ctx).asReversed() }
     // 0.20: the whole page scrolls as one (4 Dec: the cards left only a small strip for the log)
@@ -1165,13 +1166,16 @@ internal fun LogTab() {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
     ) {
         // 0.22.4: the newest crash, readable and shareable without a GitHub token
-        CrashGuard.lastCrash(ctx)?.takeIf { crashes > 0 }?.let { f ->
+        CrashGuard.lastCrash(ctx)?.takeIf { crashes > 0 && CrashGuard.showOnLogPage(ctx, it) }?.let { f ->
             item {
                 Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Last crash · " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(f.lastModified())), fontWeight = FontWeight.Bold)
                         Text(runCatching { f.readLines().take(8).joinToString("\n") }.getOrDefault(""), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                        OutlinedButton(shape = Corner, onClick = { shareFile(ctx, f, "text/plain", "Share RoninLink crash") }) { Text("Share crash") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(shape = Corner, onClick = { shareFile(ctx, f, "text/plain", "Share RoninLink crash") }) { Text("Share crash") }
+                            OutlinedButton(shape = Corner, onClick = { CrashGuard.dismiss(ctx, f); crashTick++ }) { Text("Dismiss") }
+                        }
                     }
                 }
             }
@@ -1399,11 +1403,5 @@ private fun LiveShareCard() {
 }
 
 private fun shareFile(ctx: Context, zip: java.io.File, mime: String = "application/zip", title: String = "Share RoninLink diagnostics") {
-    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = mime
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    ctx.startActivity(Intent.createChooser(send, title))
+    SafeOpen.share(ctx, zip, mime, title)       // 0.22.7: copies into the shareable folder, never crashes
 }

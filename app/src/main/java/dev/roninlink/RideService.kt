@@ -75,7 +75,19 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         }
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    // 0.22.7: an unexpected error in one job is logged and the ride goes on (before, it closed the whole app)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        RideHub.log("ERROR in service: ${e.javaClass.simpleName}: ${e.message?.take(120)}")
+    })
+
+    /** A loop that runs for the whole service: restarted 2 s after an unexpected error instead of stopping. */
+    private fun keepRunning(name: String, block: suspend () -> Unit) = scope.launch {
+        while (isActive) {
+            try { block(); break } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
+                RideHub.log("ERROR in $name: ${e.javaClass.simpleName}: ${e.message?.take(120)} (restarting)"); delay(2_000)
+            }
+        }
+    }
     private lateinit var ble: RoninBle
     private var statusJob: Job? = null
     private var labJob: Job? = null
@@ -124,11 +136,11 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         if (BikePresence.supported && BikePresence.isOn(this)) BikePresence.observe(this)
         createChannel()
         runCatching { goForeground("Starting") }.onFailure { RideHub.log("SERVICE foreground refused: ${it.javaClass.simpleName}") }
-        scope.launch { navLoop() }
-        scope.launch { gameFeed() }
-        scope.launch { stallWatch() }
-        scope.launch { lookWatch() }
-        scope.launch { iButtonWatch() }
+        keepRunning("navigation") { navLoop() }
+        keepRunning("ride data") { gameFeed() }
+        keepRunning("stall watch") { stallWatch() }
+        keepRunning("look watch") { lookWatch() }
+        keepRunning("buttons") { iButtonWatch() }
         Remote.loadCached(this)
         scope.launch(Dispatchers.IO) { Remote.refresh(this@RideService) }
         RideHub.rides.value = Rides.load(this)
@@ -828,8 +840,8 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         var pressAt = 0L
         var settleUntil = 0L
         var holdAt = 0L
-        scope.launch { while (isActive) { delay(250); onModeEvents(modeGestures.tick(System.currentTimeMillis())) } }
-        RideHub.telemetry.collect { t ->
+        val ticker = scope.launch { while (isActive) { delay(250); onModeEvents(modeGestures.tick(System.currentTimeMillis())) } }
+        try { RideHub.telemetry.collect { t ->
             val now = System.currentTimeMillis()
             // 0.22.3: the first readings after a connect may still be the old session's (5 Dec 19:24: Rain from 13:29,
             // then the bike's Urban counted as a MODE press). Take 3 s of readings as the starting point, not as presses.
@@ -848,7 +860,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             last = t.switchCode
             RideHub.config.value.let { c -> modeGestures.idleMs = c.modeIdleMs; modeGestures.longMs = c.modeLongMs }
             onModeEvents(modeGestures.onSample(now, t.switchCode, t.rainMode))
-        }
+        } } finally { ticker.cancel() }     // 0.22.7: no second ticker after a restart
     }
 
     // ---------- press cues (rider 3 Dec: "I am doing guess work") ----------

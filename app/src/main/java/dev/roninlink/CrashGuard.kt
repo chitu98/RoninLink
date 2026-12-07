@@ -23,6 +23,8 @@ object CrashGuard {
     fun atStart(c: Context) {
         runCatching { logExits(c) }.onFailure { RideHub.log("EXIT reasons not readable: ${it.javaClass.simpleName}") }
         runCatching {
+            // 0.22.7: the old safe-mode flag lived in shared settings, which the two processes did not see in sync
+            if (Prefs.bool(c, "safeMode", false)) Prefs.setBool(c, "safeMode", false)
             val recent = recentCrashes(c, System.currentTimeMillis())
             if (recent >= 2 && BikePresence.isOn(c)) {
                 BikePresence.off(c)
@@ -30,28 +32,47 @@ object CrashGuard {
                 RideHub.log("CRASH GUARD: $recent crashes in 10 min, Wake up near the bike turned off")
             }
             // 0.22.5: a third crash in 10 min -> the app opens in safe mode (no bike service) until the rider leaves it
-            if (recent >= 3 && !safeMode(c)) { Prefs.setBool(c, "safeMode", true); RideHub.log("CRASH GUARD: $recent crashes in 10 min, safe mode on") }
+            if (recent >= 3 && !safeMode(c)) { enterSafeMode(c); RideHub.log("CRASH GUARD: $recent background crashes in 10 min, safe mode on") }
         }
         uploadPending(c)
     }
 
-    /** Crashes since [WINDOW_MS] ago (and since the rider last left safe mode): our reports or Android's record. */
+    /**
+     * Background crashes since [WINDOW_MS] ago and since the rider last left safe mode. 0.22.7: only our own reports
+     * written while no app screen was open count ("Visible: false"); a crash from a button on screen is reported but
+     * does not lead to safe mode (7 Dec: three Share crash taps put the rider into safe mode).
+     */
     fun recentCrashes(c: Context, now: Long): Int {
-        val from = maxOf(now - WINDOW_MS, c.getSharedPreferences("crashguard", Context.MODE_PRIVATE).getLong("clearedAt", 0L))
-        val files = crashFiles(c).count { it.lastModified() > from }
-        val android = if (Build.VERSION.SDK_INT < 30) 0 else exits(c).count {
-            it.timestamp > from && it.reason in setOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR)
+        val from = maxOf(now - WINDOW_MS, clearedAt(c))
+        return crashFiles(c).count { f ->
+            f.lastModified() > from && runCatching { f.bufferedReader().use { r -> (1..3).mapNotNull { r.readLine() } }.none { it == "Visible: true" } }.getOrDefault(true)
         }
-        return maxOf(files, android)
     }
+
+    // 0.22.7: safe mode is a file both processes see at once (shared settings are cached per process, and the safe
+    // screen closed its process before the "off" was written: 7 Dec, Open normally looped 6 times)
+    private fun marker(c: Context) = File(c.filesDir, "safe_mode")
+    private fun clearedFile(c: Context) = File(c.filesDir, "safe_cleared")
+    private fun clearedAt(c: Context) = runCatching { clearedFile(c).readText().trim().toLong() }.getOrDefault(0L)
 
     /** Safe mode: the app shows only [SafeActivity]; the bike service, wake-ups and receivers do nothing. */
-    fun safeMode(c: Context) = Prefs.bool(c, "safeMode", false)
+    fun safeMode(c: Context) = runCatching { marker(c).exists() }.getOrDefault(false)
 
+    fun enterSafeMode(c: Context) { runCatching { marker(c).writeText("${System.currentTimeMillis()}") } }
+
+    /** Synchronous: done when it returns. */
     fun leaveSafeMode(c: Context) {
-        Prefs.setBool(c, "safeMode", false)
-        c.getSharedPreferences("crashguard", Context.MODE_PRIVATE).edit().putLong("clearedAt", System.currentTimeMillis()).apply()
+        runCatching { marker(c).delete() }
+        runCatching { clearedFile(c).writeText("${System.currentTimeMillis()}") }
     }
+
+    /** Log page crash card: only crashes after the last app update that the rider did not dismiss. */
+    fun showOnLogPage(c: Context, f: File): Boolean = runCatching {
+        val updated = c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime
+        f.lastModified() > updated && Prefs.str(c, "crashDismissed") != f.name
+    }.getOrDefault(false)
+
+    fun dismiss(c: Context, f: File) = Prefs.setStr(c, "crashDismissed", f.name)
 
     /** Crash reports not uploaded yet (the upload at the crash did not finish): send them now, in the background. */
     private fun uploadPending(c: Context) {

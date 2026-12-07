@@ -54,7 +54,12 @@ class NotificationReader : NotificationListenerService() {
 
     private var lastTrack: String? = null
 
+    // 0.22.7: an unexpected notification layout is logged, never a crash
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        runCatching { onNotificationPostedSafe(sbn) }.onFailure { RideHub.log("NOTIF read failed: ${it.javaClass.simpleName}") }
+    }
+
+    private fun onNotificationPostedSafe(sbn: StatusBarNotification) {
         if (sbn.packageName != MapsParser.MAPS_PACKAGE) recount()
         // music: a media-style notification (has a media session); flash the title when it changes
         sbn.notification?.let { n ->
@@ -189,7 +194,12 @@ class NotificationReader : NotificationListenerService() {
         "%08x".format(crc) to bytes.joinToString("") { "%02x".format(it) }
     }.getOrNull()
 
+    // 0.22.7: an unexpected notification layout is logged, never a crash
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        runCatching { onNotificationRemovedSafe(sbn) }.onFailure { RideHub.log("NOTIF read failed: ${it.javaClass.simpleName}") }
+    }
+
+    private fun onNotificationRemovedSafe(sbn: StatusBarNotification) {
         if (sbn.packageName != MapsParser.MAPS_PACKAGE) recount()
         if (sbn.key == mapsKey) {
             mapsKey = null

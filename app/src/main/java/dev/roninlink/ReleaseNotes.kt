@@ -5,6 +5,13 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.22.7", listOf(
+            "Safe mode fixed: Open normally works (it looped on 7 Dec), and installing an update always ends safe mode. The safe screen has an Install update button.",
+            "Share crash (and every other Share button) no longer crashes the app. The Log page shows only crashes since the last update, with Dismiss.",
+            "Only crashes in the background part lead to safe mode; a crash from a screen button is reported but never locks you out.",
+            "An unexpected error in the bike connection (menu, navigation text, Dash, buttons) is logged and the ride continues instead of the app closing.",
+            "A missing Bluetooth permission, or an unusual Maps or music notification, is logged instead of crashing.",
+        )),
         Notes("0.22.6", listOf(
             "Settings: new Permissions section (✓ or Allow for each), and What's new and Reports moved here from the Log page. A one-line notice on the Ride tab when something the menu needs is missing (× hides it).",
             "Menu: 4 fixed items, then MORE: ENGINE while warming (else your most used), the place for the time of day (Work until 14:00, then Home; NAV INFO while navigating), CALL, music. Each item can be changed in Settings.",
