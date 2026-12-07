@@ -37,6 +37,7 @@ import java.io.File
 class SafeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runCatching { dev.roninlink.ui.theme.Look.load(this) }
         val crash = runCatching { CrashGuard.lastCrash(this) }.getOrNull()
         val exits = runCatching { CrashGuard.exitSummary(this) }.getOrDefault(emptyList())
         setContent {

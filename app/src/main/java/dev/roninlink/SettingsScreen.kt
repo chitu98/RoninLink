@@ -84,7 +84,8 @@ fun SettingsTab() {
     val goTo by RideHub.goTo.collectAsState()
     androidx.compose.runtime.LaunchedEffect(goTo) { if (goTo == "settings:perms") { open = PERMS; RideHub.goTo.value = null } }
     val sections = listOf(
-        Section(PERMS, "permissions allow call phone sms microphone overlay notification access bluetooth location") { PermissionsSection() },
+        Section(PERMS, "permissions allow call phone sms microphone overlay notification access bluetooth location unlock") { PermissionsSection() },
+        Section("Look", "accent colour color theme background grey dark light numbers home icons bike photo picture") { LookSettings() },
         Section("Bike & cluster", "rider name welcome text 24 hour clock forget bike stop looking search minutes") { BikeBasics(); StopLookingSetting() },
         Section("Navigation & places", "street names text line side hints turn coach brightness places home work office ride to") {
             NavigationSettings(); PlacesCard()

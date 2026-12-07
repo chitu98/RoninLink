@@ -1213,9 +1213,33 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     }
 
     /** WakeActivity: the phone has a secure lock that Smart Lock did not lift. */
+    private var lockedSaidAt = 0L
+
     fun speakLocked(what: String) {
+        val now = System.currentTimeMillis()
+        if (now - lockedSaidAt < 10_000) return
+        lockedSaidAt = now
         RideHub.log("WAKE $what waits behind the lock screen")
-        speaker.say("$what is open behind the lock screen. Unlock once, or add your helmet as a trusted device in Smart Lock.")
+        speaker.say("$what is open behind the lock screen. Unlock the phone once and it starts.")
+        // 0.23.0: also on the cluster, so it is seen without the helmet
+        flashText("UNLOCK PHONE", 6, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+        pulse(2, "unlock phone")
+    }
+
+    private var navCheck: Job? = null
+
+    /** After a ride-to pick: if Maps has not started navigating in 20 s, say so on the cluster (0.23.0). */
+    fun expectNav(what: String) {
+        navCheck?.cancel()
+        navCheck = scope.launch {
+            delay(20_000)
+            if (RideHub.nav.value == null) {
+                val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+                val why = if (km.isDeviceLocked) "phone still locked" else "no Maps directions arrived"
+                RideHub.log("NAV to $what did not start in 20 s ($why)")
+                flashText(if (km.isDeviceLocked) "UNLOCK PHONE" else "NAV FAILED", 5, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+            }
+        }
     }
 
     fun runAction(a: IAction) {

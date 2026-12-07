@@ -39,6 +39,7 @@ object Actions {
         val i = Intent(Intent.ACTION_VIEW, uri).setPackage(MapsParser.MAPS_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             RideHub.log("NAV to ${place.name} (${state(c)})")
+            RideService.instance?.expectNav(place.name)
             if (needsWake(c)) WakeActivity.launch(c, i, "Maps") else { c.startActivity(i); true }
         } catch (e: Exception) {
             RideHub.log("HOME could not start Maps: ${e.javaClass.simpleName}"); false

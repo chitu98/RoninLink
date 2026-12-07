@@ -63,6 +63,9 @@ class WakeActivity : Activity() {
         runCatching { target?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
             .onSuccess { RideHub.log("WAKE $what started ($how)") }
             .onFailure { RideHub.log("WAKE $what failed: ${it.javaClass.simpleName} ($how)") }
+        // 0.23.0 (7 Dec 20:22 and 20:33: "lock screen stayed", HOME and WORK never navigated and only a voice said why)
+        if (how == "lock screen dismissed" || how == "unlocked") runCatching { Prefs.setBool(this, "unlockSeen", true) }
+        if (how == "lock screen stayed" || how == "lock screen error") runCatching { RideService.instance?.speakLocked(what) }
         finish()
     }
 }

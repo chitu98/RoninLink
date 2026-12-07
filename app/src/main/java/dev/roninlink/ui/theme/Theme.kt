@@ -1,25 +1,24 @@
 package dev.roninlink.ui.theme
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** Dark-first: dark unless the phone is set to light. */
+/** 0.23.0: always the grey look; accent and background level come from [Look] (Settings → Look). */
 @Composable
-fun RoninTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalExtendedColors provides if (dark) DarkExtended else LightExtended) {
-        MaterialTheme(
-            colorScheme = if (dark) DarkColors else LightColors,
-            typography = AppTypography,
-            shapes = AppShapes,
-            content = content,
-        )
+@Suppress("UNUSED_PARAMETER")
+fun RoninTheme(dark: Boolean = true, content: @Composable () -> Unit) {
+    val a by Look.accent.collectAsState()
+    val b by Look.background.collectAsState()
+    CompositionLocalProvider(LocalExtendedColors provides DarkExtended) {
+        MaterialTheme(colorScheme = Look.scheme(a, b), typography = AppTypography, shapes = AppShapes, content = content)
     }
 }
 
@@ -34,9 +33,9 @@ val muted: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorSche
 /** Accent (replaces the old private Amber). */
 val accent: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 
-/** Card look: #161A20 with a 1 dp outlineVariant border. */
+/** Card look: one step lighter than the background, no border (0.23.0, reference design). */
 @Composable
 fun cardColors() = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
 
 @Composable
-fun cardBorder() = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+fun cardBorder(): BorderStroke? = null

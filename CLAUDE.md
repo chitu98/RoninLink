@@ -171,6 +171,14 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   background crashes count; service scope + LiveShare + hub scopes have CoroutineExceptionHandler, service loops via
   `keepRunning` (restart after 2 s); GATT connect/write and notification callbacks guarded; `tools/audit.sh` in CI.
 * 0.22.8: `IconThumb(code)` (ClusterScreen.kt, reuses `drawArrow`) in the icon list and as `Dropdown(leading = …)`; drawings for 25/44/4D/52/55/56/57.
+* 0.23.0 (new look, rider's mockup v4 C, 7 Dec): `ui/theme/Look.kt` (accent list + 5 background levels, every grey derived
+  from the background; prefs file `look`), `RoninTheme` always uses it, `cardBorder()` = null, Corner 16 dp;
+  `ui/theme/LineIcons.kt` (own thin line ImageVectors); `HomeScreen.kt` (HomeTab, StatusCard, BikeHero + shadow,
+  BottomBar, LookSettings); Ride tab = HomeTab + detail pages (connection/rides/fuel/trips/chain; the old Ride body is
+  `ConnectionDetail`, without its own scroll); `BikePhoto.kt` (files/bike_photo.png, never in the repo: TVS photo is
+  TVS's; `Backup.pushPhoto`/pull on restore to backups/bike-photo.png); toggle `homeNumbers` (C/A). Nav: WakeActivity
+  "lock screen stayed" -> `speakLocked` (UNLOCK PHONE + pulse), `expectNav` 20 s check (NAV FAILED), Perms row `unlock`
+  (Prefs `unlockSeen`). Step 2 (Bike/My rides/Settings/Tools pages) still to do.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

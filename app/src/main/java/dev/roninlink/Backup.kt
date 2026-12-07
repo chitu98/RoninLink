@@ -168,8 +168,34 @@ object Backup {
                 if (conn.responseCode != 200) error(fail(conn.responseCode))
                 conn.inputStream.bufferedReader().readText()
             }
-            Status(message = restore(c, text))
+            Status(message = restore(c, text).also { pullPhoto(c) })
         }.getOrElse { Status(message = "Restore failed: ${it.message}", ok = false) }
+    }
+
+    private const val PHOTO = "bike-photo.png"
+
+    /** The bike photo goes to the private repo once when chosen (0.23.0), so a restore brings it back. Blocking. */
+    fun pushPhoto(c: Context): Boolean = runCatching {
+        if (Prefs.shareToken(c).isBlank() || !BikePhoto.exists(c)) return false
+        // an existing file needs its sha to be replaced
+        val sha = gh(c, "$DIR/$PHOTO").let { conn -> if (conn.responseCode == 200) JSONObject(conn.inputStream.bufferedReader().readText()).optString("sha") else null }
+        val conn = gh(c, "$DIR/$PHOTO", "PUT").apply { doOutput = true; setRequestProperty("Content-Type", "application/json") }
+        val body = JSONObject().put("message", "RoninLink bike photo")
+            .put("content", android.util.Base64.encodeToString(BikePhoto.file(c).readBytes(), android.util.Base64.NO_WRAP))
+        sha?.takeIf { it.isNotBlank() }?.let { body.put("sha", it) }
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        val ok = conn.responseCode in 200..201
+        RideHub.log("PHOTO ${if (ok) "saved to the backup repo" else "backup failed (${conn.responseCode})"}"); ok
+    }.getOrElse { RideHub.log("PHOTO backup failed: ${it.javaClass.simpleName}"); false }
+
+    /** After a restore: fetch the bike photo if this phone has none. */
+    private fun pullPhoto(c: Context) = runCatching {
+        if (BikePhoto.exists(c)) return@runCatching
+        val conn = gh(c, "$DIR/$PHOTO", raw = true)
+        if (conn.responseCode == 200) {
+            BikePhoto.file(c).outputStream().use { out -> conn.inputStream.use { it.copyTo(out) } }
+            BikePhoto.version.value++; RideHub.log("PHOTO restored from the backup repo")
+        }
     }
 
     /** After each ride (opt-in), off the ride thread. */

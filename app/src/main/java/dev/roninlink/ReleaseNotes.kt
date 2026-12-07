@@ -5,6 +5,13 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.23.0", listOf(
+            "New look: grey background, clean line icons, rounder cards without borders, and a bottom bar where the open tab is an outlined pill.",
+            "Settings → Look: accent colour (yellow, green, blue, red, purple, white), background darker ↔ lighter, numbers under home icons on/off, and your own bike photo.",
+            "New home: battery, bike and engine °C on top; your bike with a soft shadow; a status card (Connected · Parked / Riding · km/h / Warming °C); six icons (Ride home, Ride to work, My rides, Fuel, Trips, Chain) with a number under each and a badge when something is due. Tap an icon for its details; tap the bike or status for the connection page.",
+            "Bike photo: pick it once (best a transparent PNG, side view facing right, about 1600 × 900 px). It stays on this phone and in your private backup, and comes back after a restore.",
+            "Navigation from the menu with the phone locked: the cluster shows UNLOCK PHONE with a flash (Maps starts once you unlock), and NAV FAILED if Maps has not started in 20 s. Settings → Permissions has a row for keeping the phone unlocked while riding.",
+        )),
         Notes("0.22.8", listOf(
             "Settings → Cluster icons: every picture in the list and in the Picture dropdown shows a small drawing next to its name (the app's drawings from the sweep videos; Show on bike shows the real one). Drawings added for arch, S-bend, merge, hook left and back-left.",
         )),

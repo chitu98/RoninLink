@@ -36,6 +36,9 @@ object Perms {
         add(Item("mic", "Microphone", "REPORT by voice", true, runtime = listOf(Manifest.permission.RECORD_AUDIO)) { c -> has(c, Manifest.permission.RECORD_AUDIO) })
         add(Item("overlay", "Display over other apps", "Open Maps and the assistant with the phone locked", true,
             settings = { c -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")) }) { c -> Settings.canDrawOverlays(c) })
+        add(Item("unlock", "Phone stays unlocked while riding", "Maps and the assistant open from the menu with the phone in your pocket. " +
+            "Turn on Extend Unlock (on-body detection or your watch); ✓ once the app saw the lock lift", false,
+            settings = { Intent(Settings.ACTION_SECURITY_SETTINGS) }) { c -> Prefs.bool(c, "unlockSeen", false) })
         add(Item("calllog", "Call log", "Auto-reply to calls missed while riding (optional)", false,
             runtime = listOf(Manifest.permission.READ_CALL_LOG)) { c -> has(c, Manifest.permission.READ_CALL_LOG) })
         add(Item("location", "Location", "Your position in SHARE ETA (optional)", false,

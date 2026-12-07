@@ -85,6 +85,7 @@ import dev.roninlink.protocol.TurnCodes
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dev.roninlink.ui.theme.Look.load(this)
         // 0.22.5: after 3 crashes in 10 min the app opens in safe mode (no bike service) instead of crashing again
         if (CrashGuard.safeMode(this)) { SafeOpen.open(this, Intent(this, SafeActivity::class.java), "safe mode"); finish(); return }
         RideHub.init(this)
@@ -160,15 +161,11 @@ private fun RoninApp() {
     LaunchedEffect(goTo) {
         if (goTo?.startsWith("bench:") == true) pager.animateScrollToPage(1)
         if (goTo == "settings:perms") pager.animateScrollToPage(2)      // 0.22.6: Ride tab permission notice → Settings
+        if (goTo == "settings") { pager.animateScrollToPage(2); RideHub.goTo.value = null }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TabRow(selectedTabIndex = pager.currentPage) {
-            tabs.forEachIndexed { i, t ->
-                Tab(selected = pager.currentPage == i, onClick = { scope.launch { pager.animateScrollToPage(i) } }, text = { Text(t) })
-            }
-        }
-        // swipe left / right between tabs
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+        // 0.23.0: tabs in a bottom bar (reference design); swipe left / right still works
+        HorizontalPager(state = pager, modifier = Modifier.weight(1f), beyondViewportPageCount = 1) { page ->
             when (page) {
                 0 -> RideTab()
                 1 -> BikeTab()
@@ -176,6 +173,7 @@ private fun RoninApp() {
                 else -> ToolsTab()
             }
         }
+        BottomBar(tabs, pager.currentPage) { i -> scope.launch { pager.animateScrollToPage(i) } }
     }
 }
 
@@ -220,6 +218,41 @@ private fun ToolsTab() {
 
 @Composable
 private fun RideTab() {
+    // 0.23.0: home screen (mockup v4 C) and a details page per icon; Back returns home
+    val ctx = LocalContext.current
+    var detail by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    androidx.activity.compose.BackHandler(enabled = detail.isNotEmpty()) { detail = "" }
+    val t by RideHub.telemetry.collectAsState()
+    if (detail.isNotEmpty()) {
+        val title = mapOf("connection" to "Bike connection", "rides" to "My rides", "fuel" to "Fuel", "trips" to "Trips", "chain" to "Chain")[detail] ?: ""
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("‹  $title", fontSize = 24.sp, fontWeight = FontWeight.Medium, modifier = Modifier.fillMaxWidth().clickable { detail = "" }.padding(vertical = 14.dp))
+            when (detail) {
+                "connection" -> ConnectionDetail()
+                "rides" -> { WarmUpLine(); ThisRideCard(); CoachLive() }
+                "fuel" -> FuelCard(t.odometerKm)
+                "trips" -> TripsCard(t)
+                "chain" -> ChainCard(t.odometerKm ?: Prefs.lastOdo(ctx))
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        return
+    }
+    val perms = remember { hasPermissions(ctx) }
+    val notif = remember { hasNotificationAccess(ctx) }
+    HomeTab(
+        onOpen = { detail = it },
+        top = {
+            if (!perms || !notif) Card(Modifier.fillMaxWidth().padding(top = 8.dp).clickable { detail = "connection" }, colors = cardColors(), border = cardBorder()) {
+                Text("Setup needed: Bluetooth and notification access · tap", modifier = Modifier.padding(14.dp), color = accent)
+            } else PermissionNotice { RideHub.goTo.value = "settings:perms" }
+        },
+        bottom = { UpdateCard() },
+    )
+}
+
+@Composable
+private fun ConnectionDetail() {
     val ctx = LocalContext.current
     val link by RideHub.link.collectAsState()
     val t by RideHub.telemetry.collectAsState()
@@ -235,10 +268,8 @@ private fun RideTab() {
         perms = hasPermissions(ctx)
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    // 0.23.0: shown inside the details page, which scrolls (a second vertical scroll inside would crash)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (perms && notifAccess) PermissionNotice { RideHub.goTo.value = "settings:perms" }
         if (!perms || !notifAccess) {
             Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
@@ -325,18 +356,6 @@ private fun RideTab() {
             }
         }
 
-        // drag a card by its ≡ handle to rearrange (rider 2 Dec 2026; handle 0.22.2)
-        val cardKeys = remember { Prefs.cardOrder(ctx, RIDE_CARDS) }
-        ReorderColumn(cardKeys, onOrder = { Prefs.setCardOrder(ctx, it) }) { k ->
-            when (k) {
-                "update" -> UpdateCard()
-                "ride" -> { WarmUpLine(); ThisRideCard() }
-                "fuel" -> FuelCard(t.odometerKm)
-                "trips" -> TripsCard(t)
-                "coach" -> CoachLive()
-            }
-        }
-        Text("Tip: drag a card by its ≡ handle to move it. Settings are in the Settings tab.", fontSize = 12.sp, color = muted)
     }
 }
 
