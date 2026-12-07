@@ -8,6 +8,8 @@ object Prefs {
     /** Generic on/off value for [SettingsRegistry] options (same storage as the named getters). */
     fun bool(c: Context, key: String, default: Boolean) = p(c).getBoolean(key, default)
     fun setBool(c: Context, key: String, v: Boolean) = p(c).edit().putBoolean(key, v).apply()
+    fun str(c: Context, key: String, default: String = ""): String = p(c).getString(key, default) ?: default
+    fun setStr(c: Context, key: String, v: String) = p(c).edit().putString(key, v).apply()
 
     fun address(c: Context): String? = p(c).getString("address", null)
     fun bikeName(c: Context): String? = p(c).getString("bikeName", null)
@@ -30,6 +32,16 @@ object Prefs {
     fun setShareRepo(c: Context, v: String) = p(c).edit().putString("shareRepo", v.trim()).apply()
     fun shareToken(c: Context): String = p(c).getString("shareToken", "") ?: ""
     fun setShareToken(c: Context, v: String) = p(c).edit().putString("shareToken", v.trim()).apply()
+    /** Menu slots (0.22.6): four slot kinds, see protocol.MenuSlots. */
+    fun menuSlots(c: Context): List<String> = p(c).getString("menuSlots", null)?.split(',')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
+        ?: dev.roninlink.protocol.MenuSlots.DEFAULT
+    fun setMenuSlots(c: Context, v: List<String>) = p(c).edit().putString("menuSlots", v.joinToString(",")).apply()
+    /** Hour from which the PLACE slot shows Home instead of Work. */
+    fun placeSwitchHour(c: Context): Int = p(c).getInt("placeSwitchHour", 14)
+    fun setPlaceSwitchHour(c: Context, v: Int) = p(c).edit().putInt("placeSwitchHour", v).apply()
+    /** Minutes without the bike before the app stops looking; 0 = never (0.22.6). */
+    fun stopLookingMin(c: Context): Int = p(c).getInt("stopLookingMin", 3)
+    fun setStopLookingMin(c: Context, v: Int) = p(c).edit().putInt("stopLookingMin", v).apply()
     /** Share live upload interval: "AUTO" or seconds (0.22.4). */
     fun shareEvery(c: Context): String = p(c).getString("shareEvery", "AUTO") ?: "AUTO"
     fun setShareEvery(c: Context, v: String) = p(c).edit().putString("shareEvery", v).apply()

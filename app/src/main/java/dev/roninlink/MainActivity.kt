@@ -157,7 +157,10 @@ private fun RoninApp() {
     )
     // 0.22.2: Lab "To run" opens a bench test on Bike → Cluster
     val goTo by RideHub.goTo.collectAsState()
-    LaunchedEffect(goTo) { if (goTo?.startsWith("bench:") == true) pager.animateScrollToPage(1) }
+    LaunchedEffect(goTo) {
+        if (goTo?.startsWith("bench:") == true) pager.animateScrollToPage(1)
+        if (goTo == "settings:perms") pager.animateScrollToPage(2)      // 0.22.6: Ride tab permission notice → Settings
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabRow(selectedTabIndex = pager.currentPage) {
             tabs.forEachIndexed { i, t ->
@@ -236,6 +239,7 @@ private fun RideTab() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (perms && notifAccess) PermissionNotice { RideHub.goTo.value = "settings:perms" }
         if (!perms || !notifAccess) {
             Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -900,7 +904,9 @@ internal fun LabTab() {
             Button(shape = Corner, enabled = labNote.isNotBlank(), onClick = { RideHub.note(labNote); labNote = "" }) { Text("Note") }
         }
         // 0.21: drag a card by its ≡ handle to move it (0.22.2) (order saved)
-        val labKeys = remember { Prefs.cardOrderFor(ctx, "lab", listOf("lab0", "lab1", "lab2", "lab3", "lab4", "lab5", "lab6", "lab7")) }
+        // 0.22.6: finished experiments only with Settings → Developer tools in Lab
+        val dev = remember { Prefs.bool(ctx, "devTools", false) }
+        val labKeys = remember { Prefs.cardOrderFor(ctx, "lab", listOf("lab0", "lab1", "lab2", "lab3", "lab4", "lab5", "lab6", "lab7")).filter { dev || it in setOf("lab1", "lab2") } }
         ReorderColumn(labKeys, onOrder = { Prefs.setCardOrderFor(ctx, "lab", it) }) { k ->
             when (k) {
                 "lab0" -> {
@@ -1196,7 +1202,8 @@ internal fun LogTab() {
         }
         item {
             // 0.21: drag a card by its ≡ handle to move it (0.22.2)
-            val keys = remember { Prefs.cardOrderFor(ctx, "log", listOf("share", "reports", "news", "backup")) }
+            // 0.22.6: What's new and Reports moved to Settings
+            val keys = remember { Prefs.cardOrderFor(ctx, "log", listOf("share", "backup")) }
             ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "log", it) }) { k ->
                 when (k) {
                     "share" -> LiveShareCard()

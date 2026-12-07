@@ -8,6 +8,7 @@ package dev.roninlink.protocol
  */
 object LineArbiter {
     enum class Priority(val level: Int) {
+        IDLE(5),        // Dash pages on a free line (0.22.6): anything else covers them
         COACH(10),      // km/l every few minutes in Coach mode
         SONG(20),       // song title on track change
         INFO(40),       // MODE info line, stop stats, action results ("ETA SENT")

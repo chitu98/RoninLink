@@ -152,6 +152,15 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
 * 0.22.5: crash reports uploaded at the crash (`CrashGuard.uploadAtCrash`, live/crash-<file>, pending ones at next start);
   `SafeActivity` in process `:safe` (App.onCreate starts nothing there), launcher shortcut "Safe mode"; 3 crashes in 10 min
   -> Prefs `safeMode` (MainActivity redirects, RideService/receivers/presence do nothing) until "Open normally".
+* 0.22.6: `protocol/MenuSlots` (4 fixed slots AUTO/PLACE/CALL/MUSIC + MORE, Prefs `menuSlots`, `placeSwitchHour` 14,
+  toggle `fixedSlots`), `protocol/DashPages` + `features/IdleLineFeature` (Dash at Priority.IDLE on a free line, toggle
+  `dashIdle`, menu DASH = `RideHub.dashSession` for the ride), `protocol/LineQueue` (GUIDE/ALERT that could not show wait
+  90 s; RideHost.lineFree/takeQueued), `Perms.kt` (one permission list, `failText` for the cluster), Settings sections
+  Permissions / What's new / Reports (moved from Log), voice sections merged, icons under the menu section, Lab dev cards
+  behind toggle `devTools`; `lookWatch` stops the service after `stopLookingMin` (3) without the bike (replaces the
+  presence giveUp); ACTION_CONNECT ignored while connecting (<15 s) / connected; presence wake-ups deduped (3 s);
+  `protocol/IButtonAnswer` A/B/C via remote config `iAnswer`, `IBUTTON hold x s` logged; warm cue wins over turn hints
+  farther than `hintWindowM`; empty ReorderColumn slots take no space.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

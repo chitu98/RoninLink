@@ -103,12 +103,16 @@ fun ReorderColumn(keys: List<String>, onOrder: (List<String>) -> Unit, item: @Co
     var dragY by remember { mutableStateOf(0f) }
     val gap = with(LocalDensity.current) { 12.dp.toPx() }
     fun end() { if (dragKey != null) { dragKey = null; dragY = 0f; onOrder(order) } }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        order.forEach { k ->
+    // 0.22.6: a slot whose card shows nothing (live ride when parked, Coach when off) takes no space and has no ≡
+    val content = remember { mutableStateMapOf<String, Int>() }
+    Column {
+        order.forEachIndexed { idx, k ->
             key(k) {
                 val dragging = dragKey == k
+                val empty = content[k] == 0
                 Box(
                     Modifier.fillMaxWidth()
+                        .padding(top = if (empty || idx == 0) 0.dp else 12.dp)
                         .onSizeChanged { heights[k] = it.height }
                         .zIndex(if (dragging) 1f else 0f)
                         .graphicsLayer {
@@ -117,8 +121,8 @@ fun ReorderColumn(keys: List<String>, onOrder: (List<String>) -> Unit, item: @Co
                         },
                 ) {
                     // 0.22.3: one slot may hold several cards (Lab extras): keep them below each other, not stacked
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { item(k) }
-                    Box(
+                    Column(Modifier.fillMaxWidth().onSizeChanged { content[k] = it.height }, verticalArrangement = Arrangement.spacedBy(12.dp)) { item(k) }
+                    if (!empty) Box(
                         Modifier.align(Alignment.TopEnd).padding(4.dp).size(36.dp)
                             .pointerInput(k) {
                                 try {

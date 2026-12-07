@@ -15,6 +15,14 @@ interface RideHost {
     fun flashText(text: String, seconds: Int = 10, priority: LineArbiter.Priority = LineArbiter.Priority.INFO)
     /** Spoken in the helmet. */
     fun say(text: String)
+    /** Nothing uses the text line now (0.22.6). */
+    fun lineFree(): Boolean = false
+    /** A message that waited for a free line, or null. */
+    fun takeQueued(now: Long): dev.roninlink.protocol.LineQueue.Item? = null
+    /** Engine still warming up (before 80 °C). */
+    val warmingUp: Boolean get() = false
+    /** Dash on (Settings, or DASH in the menu for this ride). */
+    fun dashEnabled(): Boolean = false
 }
 
 /** A feature that follows the ride. All hooks are optional. */

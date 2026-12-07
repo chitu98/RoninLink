@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,12 +60,16 @@ object SettingsRegistry {
         Toggle("brightPulse", "Brightness pulse alerts", "The cluster dims and brightens for: turn now, incoming call, refuel soon", true, FEATURES),
         Toggle("shareEtaNoNav", "SHARE ETA without navigation", "Off: SHARE ETA only shows while Maps navigates (it has the arrival time). On: it can also send \"On my way\"", false, FEATURES),
         Toggle("connectNotice", "Notice when the bike connects", "A notification \"Bike connected · tap to open\" when the app is not open", true, FEATURES),
+        Toggle("dashIdle", "Dash when the text line is free", "Ride km, ride km/l, live km/l, fuel used and cost (and engine °C while warming) whenever nothing else shows. DASH in the menu turns it on/off for one ride", true, FEATURES),
+        Toggle("devTools", "Developer tools in Lab", "Older experiments: button finder, clock and text, icon, arrow and distance tests", false, FEATURES),
         Toggle("spokenMenu", "Read the menu in the helmet", "Each i-menu item is spoken as it shows (\"Home… Work…\"), and the pick is confirmed", true, FEATURES),
     )
 
     fun matches(t: Toggle, q: String) = q.isBlank() || q.lowercase().split(' ').filter { it.isNotBlank() }
         .all { w -> (t.title + " " + t.help + " " + t.group).lowercase().contains(w) }
 }
+
+private const val PERMS = "Permissions"
 
 /** One settings section: a title, words to find it by, and its content. */
 private class Section(val title: String, val keywords: String, val content: @Composable (query: String) -> Unit)
@@ -73,19 +78,27 @@ private class Section(val title: String, val keywords: String, val content: @Com
 @Composable
 fun SettingsTab() {
     var query by rememberSaveable { mutableStateOf("") }
-    var open by rememberSaveable { mutableStateOf("") }
+    val ctx0 = LocalContext.current
+    // 0.22.6: Permissions opens by itself when something the menu needs is missing
+    var open by rememberSaveable { mutableStateOf(if (Perms.missing(ctx0).isNotEmpty()) PERMS else "") }
+    val goTo by RideHub.goTo.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(goTo) { if (goTo == "settings:perms") { open = PERMS; RideHub.goTo.value = null } }
     val sections = listOf(
-        Section("Bike & cluster", "rider name welcome text 24 hour clock forget bike") { BikeBasics() },
+        Section(PERMS, "permissions allow call phone sms microphone overlay notification access bluetooth location") { PermissionsSection() },
+        Section("Bike & cluster", "rider name welcome text 24 hour clock forget bike stop looking search minutes") { BikeBasics(); StopLookingSetting() },
         Section("Navigation & places", "street names text line side hints turn coach brightness places home work office ride to") {
             NavigationSettings(); PlacesCard()
         },
         Section("i-button, menu & MODE", "menu items order favourites contacts call music app timing mode double press hold beeps cues learn smart answer reject share eta assistant") {
-            IButtonSettings()
+            MenuSlotsSettings(); IButtonSettings(); IconSettings()
         },
-        Section("Cluster icons", "icons pictures arrow coach menu flag fuel") { IconSettings() },
-        Section("Voice in the helmet", "voice speed pitch male female accent test press cues beep ok ready helmet device connected microphone report") { VoiceSettings() },
-        Section(SettingsRegistry.FEATURES, "voice song title warm-up spoken alerts auto-reply sms missed calls") { q -> FeatureToggles(q) },
+        // 0.22.6: one voice section (was "Voice in the helmet" + "Voice & features"); cluster icons sit with the menu
+        Section(SettingsRegistry.FEATURES, "voice speed pitch accent helmet device cues beep song title warm-up spoken alerts auto-reply sms missed calls dash developer") { q ->
+            VoiceSettings(); FeatureToggles(q)
+        },
         Section("Fuel", "petrol price cost litre refuel reminder rides reserve") { FuelSettings() },
+        Section("What's new", "release notes changes version update") { WhatsNewList() },
+        Section("Reports", "voice reports report issues") { ReportsList() },
     )
     val words = query.lowercase().split(' ').filter { it.isNotBlank() }
     fun hit(s: Section) = words.all { w -> (s.title + " " + s.keywords).lowercase().contains(w) } ||
@@ -118,7 +131,7 @@ fun SettingsTab() {
             val ctx = LocalContext.current
             val keys = remember { Prefs.cardOrderFor(ctx, "settings", sections.map { it.title }) }
             ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "settings", it) }) { k -> sections.firstOrNull { it.title == k }?.let { SectionView(it) } }
-            Text("Tip: hold a section and drag it to move it.", fontSize = 12.sp, color = muted)
+            Text("Tip: drag a section by its ≡ to move it.", fontSize = 12.sp, color = muted)
         }
     }
 }

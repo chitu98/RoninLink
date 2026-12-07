@@ -95,7 +95,13 @@ class BikePresenceService : CompanionDeviceService() {
     @RequiresApi(33)
     override fun onDeviceDisappeared(info: AssociationInfo) { RideHub.log("PRESENCE bike gone") }
 
+    private var lastAppearedAt = 0L
+
     private fun appeared(address: String?) = runCatching {
+        // 0.22.6: Android 16 calls both the old and the new callback: one wake-up per appearance
+        val now = System.currentTimeMillis()
+        if (now - lastAppearedAt < 3_000) return@runCatching
+        lastAppearedAt = now
         val addr = (Prefs.address(this) ?: address ?: return@runCatching).uppercase()     // 0.22.4: upper case (crash fix)
         if (RideHub.link.value == Link.READY || CrashGuard.safeMode(this)) return@runCatching
         RideHub.log("PRESENCE bike appeared: connecting")

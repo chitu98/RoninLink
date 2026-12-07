@@ -87,7 +87,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     // ---------- features (0.18): each in its own file under features/, fed the same bike data ----------
     private val warmUp = dev.roninlink.features.WarmUpFeature()
-    private val features: List<dev.roninlink.features.RideFeature> = listOf(warmUp, dev.roninlink.features.TripsFuelFeature())
+    private val features: List<dev.roninlink.features.RideFeature> = listOf(warmUp, dev.roninlink.features.TripsFuelFeature(), dev.roninlink.features.IdleLineFeature())
     override val context: Context get() = this
     override fun say(text: String) = speaker.say(text)
 
@@ -105,6 +105,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private var safe = false
+    private var lastConnectAt = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -119,19 +120,14 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         RideHub.init(this)
         ble = RoninBle(this) { onBikeReady() }
         // 0.22: with "Wake up when near the bike" on, stop after the quick tries; Android wakes us when the bike appears
-        ble.giveUp = {
-            if (BikePresence.isOn(this)) {
-                RideHub.log("PRESENCE bike not around: stopping until Android sees it")
-                scope.launch { ble.disconnect(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
-                true
-            } else false
-        }
+        // 0.22.6: one rule for giving up: stop looking after Settings → "Stop looking for the bike after" (lookWatch)
         if (BikePresence.supported && BikePresence.isOn(this)) BikePresence.observe(this)
         createChannel()
         runCatching { goForeground("Starting") }.onFailure { RideHub.log("SERVICE foreground refused: ${it.javaClass.simpleName}") }
         scope.launch { navLoop() }
         scope.launch { gameFeed() }
         scope.launch { stallWatch() }
+        scope.launch { lookWatch() }
         scope.launch { iButtonWatch() }
         Remote.loadCached(this)
         scope.launch(Dispatchers.IO) { Remote.refresh(this@RideService) }
@@ -163,7 +159,12 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             ACTION_SCAN -> ble.startScan()
             ACTION_CONNECT -> {
                 val addr = intent.getStringExtra(EXTRA_ADDRESS) ?: Prefs.address(this)
-                if (addr != null) ble.connect(addr)
+                // 0.22.6: one connection at a time (7 Dec: 3 connects in one second after Android's double wake-up)
+                val l = RideHub.link.value
+                val now = System.currentTimeMillis()
+                if (l == Link.READY || l == Link.CONNECTED || (l == Link.CONNECTING && now - lastConnectAt < 15_000)) {
+                    RideHub.log("CONNECT ignored: already ${l.name.lowercase()}")
+                } else if (addr != null) { lastConnectAt = now; ble.connect(addr) }
             }
             ACTION_DISCONNECT -> ble.disconnect()
             ACTION_STOP -> { ble.disconnect(); stopSelf() }
@@ -242,6 +243,39 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 RideHub.telemetry.value = t.copy(lastSpeedFrameAt = 0L)
             }
         }
+    }
+
+    /**
+     * 0.22.6 (rider 7 Dec 2026: "if the bike is not found for 3 min the app should stop looking, I may have finished
+     * the ride"): looking without finding the bike for Settings → "Stop looking for the bike after" ends the service.
+     * With "Wake up near the bike" on, Android starts it again when the bike appears.
+     */
+    private suspend fun lookWatch() {
+        var since = 0L
+        while (true) {
+            delay(5_000)
+            val l = RideHub.link.value
+            if (l == Link.READY || l == Link.IDLE || l == Link.SCANNING) { since = 0L; continue }
+            val now = System.currentTimeMillis()
+            if (since == 0L) since = now
+            val min = Prefs.stopLookingMin(this)
+            if (min <= 0 || now - since < min * 60_000L) continue
+            RideHub.log("LOOKING stopped: no bike for $min min" + if (BikePresence.isOn(this)) " (Android wakes the app when it appears)" else "")
+            stoppedNotice(min)
+            ble.disconnect("no bike for $min min")
+            stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+            return
+        }
+    }
+
+    private fun stoppedNotice(min: Int) = runCatching {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("events", "Bike events", NotificationManager.IMPORTANCE_DEFAULT))
+        val open = PendingIntent.getActivity(this, 6, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        nm.notify(6, NotificationCompat.Builder(this, "events").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle("Stopped looking for the bike").setContentText("Not found for $min min · Tap to connect")
+            .setContentIntent(open).setAutoCancel(true).build())
     }
 
     private suspend fun gameFeed() {
@@ -470,7 +504,10 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         // engine warm-up on the battery icon until warm (rider 4 Dec 2026: "cue of engine ready")
         if (Prefs.warmIconCue(this)) ClusterSlots.warmCue(System.currentTimeMillis(), warmUp.warm.active, t.engineC, warmUp.warm.warmAtMs())?.let { battLevel = it; signal = it }
         // navigation: the icons become turn hints (empty unless a turn is coming)
-        hints?.let { (sg, bt) -> signal = sg; battLevel = bt }
+        // 0.22.6: while warming, turn hints use the icons only near a turn; far from it the warm-up blink stays
+        val warmCueOn = Prefs.warmIconCue(this) && ClusterSlots.warmCue(System.currentTimeMillis(), warmUp.warm.active, t.engineC, warmUp.warm.warmAtMs()) != null
+        val farFromTurn = RideHub.nav.value?.distanceM?.let { it > RideHub.config.value.hintWindowM } ?: false
+        hints?.let { (sg, bt) -> if (!(warmCueOn && farFromTurn)) { signal = sg; battLevel = bt } }
         val icons = RideHub.iconOverride.value
         send(
             RoninTx.status(
@@ -573,6 +610,19 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     }
 
     private var flashJob: Job? = null
+    private val lineQueue = dev.roninlink.protocol.LineQueue()
+
+    /** Nothing uses the text line now: no menu, caller, message, navigation text or turn close by (0.22.6). */
+    override fun lineFree(): Boolean {
+        if (RideHub.link.value != Link.READY) return false
+        if (menuJob?.isActive == true || flashJob?.isActive == true || callerJob?.isActive == true || lineJob?.isActive == true) return false
+        val n = RideHub.nav.value
+        return !(n != null && n.maneuver.side != dev.roninlink.protocol.Side.NONE && (n.distanceM ?: 0) <= 300)
+    }
+
+    override fun takeQueued(now: Long) = lineQueue.take(now)
+    override val warmingUp: Boolean get() = warmUp.warm.active && warmUp.warm.stage != dev.roninlink.protocol.WarmUp.Stage.WARM
+    override fun dashEnabled(): Boolean = dashOn()
 
     private var flashPrio: dev.roninlink.protocol.LineArbiter.Priority? = null
 
@@ -591,7 +641,10 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         val n = RideHub.nav.value
         val nearTurn = n != null && n.maneuver.side != dev.roninlink.protocol.Side.NONE && (n.distanceM ?: 0) <= 300
         if (!dev.roninlink.protocol.LineArbiter.canShow(priority, current, nearTurn, callerJob?.isActive == true)) {
-            if (RideHub.verbose.value) RideHub.log("LINE skipped $priority \"$text\" (showing ${current ?: "turn/caller"})")
+            // 0.22.6: warm-up stages and alerts wait for a free line instead of being dropped
+            val keep = priority == dev.roninlink.protocol.LineArbiter.Priority.GUIDE || priority == dev.roninlink.protocol.LineArbiter.Priority.ALERT
+            if (keep) lineQueue.add(text, seconds, priority, System.currentTimeMillis())
+            if (RideHub.verbose.value || keep) RideHub.log("LINE ${if (keep) "waits" else "skipped"} $priority \"$text\" (showing ${current ?: "turn/caller"})")
             return
         }
         flashJob?.cancel()
@@ -774,6 +827,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         var lastRain: Boolean? = null
         var pressAt = 0L
         var settleUntil = 0L
+        var holdAt = 0L
         scope.launch { while (isActive) { delay(250); onModeEvents(modeGestures.tick(System.currentTimeMillis())) } }
         RideHub.telemetry.collect { t ->
             val now = System.currentTimeMillis()
@@ -782,8 +836,11 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             if (RideHub.link.value != Link.READY) { settleUntil = 0L; return@collect }
             if (settleUntil == 0L) settleUntil = now + 3_000
             if (now < settleUntil) { last = t.switchCode; lastRain = t.rainMode ?: lastRain; modeGestures.reset(t.rainMode); return@collect }
-            if (t.switchCode == 4 && last != 4) { cue(android.media.ToneGenerator.TONE_PROP_BEEP, 150); onIButtonLong(simulated = false) }
-            if (t.switchCode != 4 && last == 4) cue(android.media.ToneGenerator.TONE_PROP_ACK, 200)     // bike ready for the next press
+            if (t.switchCode == 4 && last != 4) { holdAt = now; cue(android.media.ToneGenerator.TONE_PROP_BEEP, 150); onIButtonLong(simulated = false) }
+            if (t.switchCode != 4 && last == 4) {
+                cue(android.media.ToneGenerator.TONE_PROP_ACK, 200)     // bike ready for the next press
+                if (holdAt > 0) RideHub.log("IBUTTON hold %.1f s (answer %s)".format((now - holdAt) / 1000.0, RideHub.config.value.iAnswer))
+            }
             if (t.switchCode == 3 && last != 3) { pressAt = now; RideHub.log("MODE button pressed (speed ${t.speedKmh ?: 0})") }
             if (t.switchCode != 3 && last == 3) RideHub.log("MODE button released after ${now - pressAt} ms")
             if (t.rainMode != null && lastRain != null && t.rainMode != lastRain) RideHub.log("RIDE MODE now ${if (t.rainMode == true) "Rain" else "Urban"}")
@@ -905,10 +962,22 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     }
 
     /** Long press (or the Lab button): answer the bike like TVS Connect, then do the chosen action or menu pick. */
+    private var answerJob: Job? = null
+
+    private fun answerIButton() {
+        answerJob?.cancel()
+        val steps = dev.roninlink.protocol.IButtonAnswer.steps(RideHub.config.value.iAnswer)
+        answerJob = scope.launch {
+            var t0 = 0L
+            for ((at, flag) in steps) { delay(at - t0); t0 = at; RideHub.iFlag.value = flag; sendStatus() }
+        }
+    }
+
     fun onIButtonLong(simulated: Boolean, action: IAction? = null) {
         val now = System.currentTimeMillis()
         RideHub.log("IBUTTON long press${if (simulated) " (simulated)" else ""}")
-        if (!simulated) { RideHub.iFlag.value = 0x20; sendStatus() }
+        // 0.22.6: the answer to the bike follows remote config "iAnswer" (A/B/C, see IButtonAnswer)
+        if (!simulated) answerIButton()
         // 0.22.3 (rider 5 Dec: "i-button not responding on time"): the bike's own listening screen covers the text
         // line for 5-6 s, so show at once that the press arrived with one brightness pulse (clearly visible, 4 Dec)
         if (!simulated) pulse(1, "i-button press seen")
@@ -937,10 +1006,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             else -> runAction(action ?: Prefs.iAction(this))
         }
         lastLongAt = now
-        if (!simulated) scope.launch {
-            delay(1_000); RideHub.iFlag.value = 0x50; sendStatus()
-            delay(5_000); if (RideHub.iFlag.value == 0x50) { RideHub.iFlag.value = null; sendStatus() }
-        }
+
     }
 
     /** Name as the text line can show it: English letters only, 9 characters after the "> " marker. */
@@ -982,7 +1048,13 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             val r = FuelModel.range(this)
             (r?.km ?: 999.0) < 60 || dev.roninlink.protocol.Fuel.refuelNeeded(r?.leftL, FuelModel.rides(), Prefs.refuelRides(this), Prefs.refuelReserveL(this).toDouble()).second
         }.getOrDefault(false)
-        val (main, more) = dev.roninlink.protocol.MenuPlan.plan(ordered, dev.roninlink.protocol.MenuPlan.Now(
+        // 0.22.6: four fixed slots (ENGINE/most used, place for the time of day, CALL, MUSIC), the rest under MORE
+        val (main, more) = if (Prefs.bool(this, "fixedSlots", true)) dev.roninlink.protocol.MenuSlots.plan(ordered, Prefs.menuSlots(this),
+            dev.roninlink.protocol.MenuSlots.Ctx(
+                hour = hour(), switchHour = Prefs.placeSwitchHour(this),
+                warmingUp = warmUp.warm.active && warmUp.warm.stage != dev.roninlink.protocol.WarmUp.Stage.WARM,
+                navigating = RideHub.nav.value != null, music = Actions.musicPlaying(this), ringing = ringing && callerJob?.isActive == true,
+            )) else dev.roninlink.protocol.MenuPlan.plan(ordered, dev.roninlink.protocol.MenuPlan.Now(
             moving = (t.speedKmh ?: 0) > 0,
             warmingUp = warmUp.warm.active && warmUp.warm.stage != dev.roninlink.protocol.WarmUp.Stage.WARM,
             fuelLow = fuelLow,
@@ -993,7 +1065,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         fun item(k: String): MenuItem? =
             if (k.startsWith("PLACE:")) places.indexOfFirst { "PLACE:${it.name}" == k }.takeIf { it >= 0 }?.let { placeItem(it, places[it]) }
             else runCatching { IAction.valueOf(k) }.getOrNull()?.let { a ->
-                val label = if (a == IAction.DASH && dashJob?.isActive == true) "DASH OFF" else a.menu
+                val label = if (a == IAction.DASH && dashOn()) "DASH OFF" else a.menu
                 when {
                     a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
                     a == IAction.HOME && places.size > 1 -> MenuItem(a.menu, sub = placeMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
@@ -1095,7 +1167,11 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         pendingCall = scope.launch {
             delay(2_000)
             val ok = Actions.call(this@RideService, f)
-            if (!ok) speaker.say(if (Actions.canCall(this@RideService)) "The call could not start." else "Allow phone calls in the app first.")
+            if (!ok) {
+                speaker.say(if (Actions.canCall(this@RideService)) "The call could not start." else "Allow phone calls in the app first.")
+                // 0.22.6: also on the cluster (7 Dec: "CALL permission missing" 3 times, only spoken, no helmet)
+                flashText(if (Actions.canCall(this@RideService)) "CALL FAILED" else "ALLOW CALLS", 4, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+            }
         }
     }
 
@@ -1175,7 +1251,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                     val ok = kotlinx.coroutines.withContext(Dispatchers.IO) { Actions.shareEta(this@RideService, n?.etaMin, n?.remainingM) }
                     val who = Actions.shareEtaContact(this@RideService)?.name.orEmpty()
                     speaker.say(if (ok) "ETA sent${if (who.isNotBlank()) " to $who" else ""}." else "ETA not sent. Add a favourite and allow SMS in the app.")
-                    flashText(if (ok) "ETA SENT" else "ETA FAILED", 3)
+                    if (ok) flashText("ETA SENT", 3) else flashText(Perms.failText(this@RideService, IAction.SHARE_ETA), 4, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
                 }
                 return
             }
@@ -1196,7 +1272,9 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 if (ok) callEnded() else speaker.say("Allow answering calls in the app first.")
             }
         }
-        if (a !in PAGED && a.menu.isNotBlank()) flashText(if (ok) a.menu else "${a.menu} FAILED", 3)
+        if (a !in PAGED && a.menu.isNotBlank()) {
+            if (ok) flashText(a.menu, 3) else flashText(Perms.failText(this, a), 4, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+        }
     }
 
     // ---------- answers on the cluster (0.22.1, rider 5 Dec 2026: ENGINE/TRIP/STATUS only spoke; helmet off = nothing) ----------
@@ -1358,28 +1436,13 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     // ---------- DASH, SMOOTH, REPORT (0.20) ----------
 
-    private var dashJob: Job? = null
+    /** DASH in the menu: on/off for this ride, over Settings → "Dash when the text line is free" (0.22.6). */
+    private fun dashOn(): Boolean = RideHub.dashSession.value ?: Prefs.bool(this, "dashIdle", true)
 
-    /** DASH: the text line cycles live numbers while riding until DASH is picked again (or the link drops). */
     private fun toggleDash() {
-        if (dashJob?.isActive == true) { dashJob?.cancel(); speaker.say("Dash off"); RideHub.log("DASH off"); return }
-        speaker.say("Dash on"); RideHub.log("DASH on")
-        dashJob = scope.launch {
-            var i = 0
-            while (isActive && RideHub.link.value == Link.READY) {
-                val t = RideHub.telemetry.value
-                val f = RideHub.fuelLive.value
-                val items = listOfNotNull(
-                    f?.instantKmPerL?.let { "NOW %.0fKM/L".format(it) },
-                    t.tripAvgKmh?.takeIf { it > 0 }?.let { "AVG ${it}KM/H" },
-                    f?.km?.takeIf { it >= 0.1 }?.let { "RIDE %.1fKM".format(it) },
-                    t.engineC?.let { "ENG ${it}C" },
-                    f?.rideKmPerL?.let { "RIDE %.0fKM/L".format(it) },
-                )
-                if (items.isNotEmpty()) flashText(items[i++ % items.size], 4, dev.roninlink.protocol.LineArbiter.Priority.INFO)
-                delay(4_000)
-            }
-        }
+        val on = !dashOn()
+        RideHub.dashSession.value = on
+        speaker.say(if (on) "Dash on" else "Dash off"); RideHub.log("DASH ${if (on) "on" else "off"}")
     }
 
     /** SMOOTH: the score so far and what cost points. */

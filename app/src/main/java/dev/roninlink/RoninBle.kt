@@ -126,14 +126,14 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         connect(addr)
     }
 
-    fun disconnect() {
+    fun disconnect(why: String = "by user") {
         stopped = true
         directTries = 0
         target = null
         main.removeCallbacksAndMessages(null)
         closeGatt()
         RideHub.link.value = Link.IDLE
-        RideHub.log("DISCONNECT by user")
+        RideHub.log("DISCONNECT $why")
     }
 
     private fun closeGatt() {

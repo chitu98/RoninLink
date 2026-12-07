@@ -1,6 +1,17 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.22.6
+* Settings: new Permissions section (✓ or Allow for each), and What's new and Reports moved here from the Log page. A one-line notice on the Ride tab when something the menu needs is missing (× hides it).
+* Menu: 4 fixed items, then MORE: ENGINE while warming (else your most used), the place for the time of day (Work until 14:00, then Home; NAV INFO while navigating), CALL, music. Each item can be changed in Settings.
+* Dash whenever the text line is free: RIDE km, RIDE km/l, LIVE km/l, fuel USED and COST (and ENG °C while warming). DASH in the menu turns it on/off for the ride.
+* Warm-up stages and alerts that could not show (menu open, caller, turn near) now wait and show when the line is free. While navigating, the icons show turn hints only near a turn and the warm-up blink the rest of the time.
+* A failed menu action shows on the cluster too: ALLOW CALLS, ALLOW SMS, ALLOW MIC, NO OVERLAY or … FAILED.
+* The app stops looking for the bike after 3 min without it (Settings → Bike & cluster: 1, 3, 5, 10 min or never). With Wake up near the bike on, Android starts it again when the bike appears.
+* One connection at a time: Android's double wake-up and repeated connect requests are ignored.
+* Simpler: Lab shows To run, Bike finder and Downloaded tests (older experiments under Settings → Developer tools); one Voice section; cluster icons with the menu settings; no empty card handles.
+* i-button: the hold length of each press is logged, and the app's answer to the bike can be switched remotely to find a shorter wait.
+
 ## 0.22.5
 * A crash report is sent to your logs repo the moment the app crashes (when the live-log token is set); any that could not go out are sent at the next start.
 * Safe mode: long-press the app icon → Safe mode. It opens without the bike connection, even when the app keeps crashing: Share crash, Turn off Wake up near the bike, Open normally.

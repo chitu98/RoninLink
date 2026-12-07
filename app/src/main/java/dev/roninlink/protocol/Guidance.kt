@@ -21,6 +21,8 @@ data class RemoteConfig(
     val menuReleaseWaitMs: Long = 8000,
     /** The menu resends the item this often (fewer writes may mean fewer 3–6 s gaps in the bike's frames). */
     val menuResendMs: Long = 1000,
+    /** i-button answer variant A/B/C ([IButtonAnswer]), switched between rides to find a shorter bike hold (0.22.6). */
+    val iAnswer: String = "A",
     /** MODE gestures: a gesture ends after the button is quiet this long (double press window). */
     val modeIdleMs: Long = 1200,
     /** MODE held (5A10[11] = 3) this long = long hold (back). Only works if the bike keeps reporting the hold. */
