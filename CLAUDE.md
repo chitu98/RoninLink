@@ -4,6 +4,7 @@ Open-source Android companion for one rider's **TVS Ronin** (BLE name `TVS011223
 Kotlin + Compose, single `app` module. Read `PROTOCOL.md` first: it holds everything known about the cluster.
 
 ## Lessons: read before coding (rider 6 Dec 2026: "why do fixed things break again?")
+General rules for any project are in `LESSONS.md` (read it too); the list below is this app's own history.
 The aim: one rider on a moving bike, phone locked in a pocket, often no helmet. The app must never crash or lock the
 rider out, must recover by itself, and everything on the cluster must be readable at a glance. A fault in the app must
 never get in the way of riding.
