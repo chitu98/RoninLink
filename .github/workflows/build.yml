@@ -39,7 +39,19 @@ jobs:
       - name: Crash-pattern audit
         run: bash tools/audit.sh
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: ./gradlew --no-daemon testDebugUnitTest --tests 'dev.roninlink.protocol.*'
+
+      # 0.25.2: the real pages drawn with sample data (Robolectric), to compare with the mockups before a release.
+      # Not a gate: a drawing problem must never block a fix from reaching the rider.
+      - name: Screenshots
+        continue-on-error: true
+        run: ./gradlew --no-daemon testDebugUnitTest --tests 'dev.roninlink.ScreenshotTest'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: app/build/screenshots/
+          if-no-files-found: warn
 
       - name: Build APK
         env:

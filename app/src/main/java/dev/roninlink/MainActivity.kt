@@ -194,7 +194,7 @@ private val RIDE_CARDS = listOf("update", "ride", "fuel", "trips", "coach")
 
 /** Bike tab: the bike's data and chain, or the cluster view with the test bench (one page at a time). */
 @Composable
-private fun BikeTab() {
+internal fun BikeTab() {
     // 0.23.1: new look (mockup "Bike"): live values, chain bar, rows to the cluster view and all data
     var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val t by RideHub.telemetry.collectAsState()
@@ -226,8 +226,8 @@ private fun BikeTab() {
 
 /** Tools tab: Lab tests, games and logs (one page at a time). */
 @Composable
-private fun ToolsTab() {
-    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Log") }
+internal fun ToolsTab(start: String = "Log") {
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(start) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(horizontal = 16.dp)) { PageTitle("Tools") }
         ToolsSwitch(page) { page = it }      // 0.23.1: three icons, the open one outlined
@@ -240,9 +240,9 @@ private fun ToolsTab() {
 }
 
 @Composable
-private fun RideTab() {
-    // 0.23.0: home screen (mockup v4 C) and a details page per icon; Back returns home
-    var detail by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+internal fun RideTab(start: String = "") {
+    // 0.23.0: home screen (mockup v4 C) and a details page per icon; Back returns home ([start]: screenshot tests)
+    var detail by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(start) }
     androidx.activity.compose.BackHandler(enabled = detail.isNotEmpty()) { detail = "" }
     LaunchedEffect(detail) { FrameWatch.pages["Ride"] = detail }
     // 0.25.0: a page slides in from the right and back out to the right on Back

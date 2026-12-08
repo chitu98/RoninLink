@@ -47,6 +47,10 @@ never get in the way of riding.
 * **In-app updater** (`Updater.kt`): reads `version.json` from the `latest` release, downloads the APK and installs
   through PackageInstaller. INTERNET is used for this only.
 * `protocol/` is pure Kotlin (no Android) and has JUnit tests built from real bike frames. Keep it that way.
+* **Screenshots** (0.25.2): `app/src/test/.../ScreenshotTest.kt` (Robolectric, sample data, S23 size) draws Home, Bike,
+  Settings (+ Voice, Look), Log, Fuel, Rides, Lab into `app/build/screenshots`; CI step "Screenshots" (not a gate) uploads
+  artifact `screenshots`. Before any UI release: download it (`gh api repos/chitu98/RoninLink/actions/runs/<id>/artifacts`)
+  and compare every page with the mockup (Lesson 11). New page = new `@Test` line. Gate = protocol tests only.
 
 ## Confirmed on the bike (30 Nov 2026)
 Reading: all of `5A 10/11/18/19` as in PROTOCOL.md. Writing (XOR 0xEB on bytes 2..18): turn arrow `5A 4E` + checksum

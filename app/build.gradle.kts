@@ -51,6 +51,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -69,4 +70,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     testImplementation("junit:junit:4.13.2")
+    // 0.25.2 screenshot tests (rider 8 Dec: "make sure you see the pages before shipping"): Robolectric draws the real
+    // Compose pages on the JVM; CI saves them as PNGs (app/build/screenshots, artifact "screenshots")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

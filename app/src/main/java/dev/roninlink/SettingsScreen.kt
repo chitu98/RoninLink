@@ -83,11 +83,11 @@ private class Section(val title: String, val keywords: String, val content: @Com
 
 /** Settings tab: grouped sections, collapsed, with a search box. */
 @Composable
-fun SettingsTab() {
+fun SettingsTab(start: String = "") {
     var query by rememberSaveable { mutableStateOf("") }
     val ctx0 = LocalContext.current
     // 0.22.6: Permissions opens by itself when something the menu needs is missing
-    var open by rememberSaveable { mutableStateOf("") }      // 0.23.1: the list first; Permissions shows "2 missing"
+    var open by rememberSaveable { mutableStateOf(start) }      // 0.23.1: the list first; Permissions shows "2 missing"
     @Suppress("UNUSED_VARIABLE") val unusedCtx = ctx0
     val goTo by RideHub.goTo.collectAsState()
     androidx.compose.runtime.LaunchedEffect(goTo) { if (goTo == "settings:perms") { open = PERMS; RideHub.goTo.value = null } }
