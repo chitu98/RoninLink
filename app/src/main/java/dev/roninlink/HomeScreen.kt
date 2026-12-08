@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.AppSlider
 import dev.roninlink.ui.theme.TonalButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -280,7 +281,7 @@ fun LookSettings() {
             SwatchRow(Look.backgrounds.map { it.second }, b, { Look.setBackground(ctx, it) }) { picking = "background" }
             val bv = hsvOf(b)
             Text("Darker ↔ lighter", fontSize = 12.sp, color = muted)
-            Slider(value = bv[2], onValueChange = { Look.setBackground(ctx, hsvColor(bv[0], bv[1], it)) }, valueRange = 0f..Look.BG_MAX_VALUE)
+            AppSlider(value = bv[2], onValueChange = { Look.setBackground(ctx, hsvColor(bv[0], bv[1], it)) }, valueRange = 0f..Look.BG_MAX_VALUE)
             when (picking) {
                 "accent" -> ColorPickerDialog("Accent colour", a, onPick = { Look.setAccent(ctx, it); picking = "" }, onDismiss = { picking = "" })
                 "background" -> ColorPickerDialog("Background", b, maxValue = Look.BG_MAX_VALUE, onPick = { Look.setBackground(ctx, it); picking = "" }, onDismiss = { picking = "" })

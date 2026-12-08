@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.SoftField
 import dev.roninlink.ui.theme.PillButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,7 +79,7 @@ fun ColorPickerDialog(title: String, start: Color, maxValue: Float = 1f, onPick:
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(52.dp).background(color, RoundedCornerShape(14.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(14.dp)))
-                    OutlinedTextField(value = hex, singleLine = true, label = { Text("Hex") }, modifier = Modifier.weight(1f),
+                    SoftField(value = hex, singleLine = true, label = { Text("Hex") }, modifier = Modifier.weight(1f),
                         onValueChange = { t ->
                             hex = t
                             parseHex(t)?.let { c -> val x = hsvOf(c); h = x[0]; s = x[1]; v = x[2].coerceAtMost(maxValue) }

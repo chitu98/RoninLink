@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.SoftField
 import dev.roninlink.ui.theme.PillButton
 import dev.roninlink.ui.theme.TonalButton
 import dev.roninlink.ui.theme.Corner
@@ -266,8 +267,8 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
                     }
                 }
                 2 -> if (simList == null) {
-                    OutlinedTextField(from, { from = it }, label = { Text("From (place, address or lat,lng)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(to, { to = it }, label = { Text("To") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    SoftField(from, { from = it }, label = { Text("From (place, address or lat,lng)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    SoftField(to, { to = it }, label = { Text("To") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     PillButton(shape = Corner, enabled = busy == null && from.isNotBlank() && to.isNotBlank(), onClick = {
                         busy = "Finding the route…"; error = null
                         scope.launch {
@@ -289,7 +290,7 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
                 current.first?.let { Text("Expect: " + expectLine(it, current.second, now), fontSize = 12.sp) }
                 if (step != null && step.expect.isNotBlank()) Text("Look for: ${step.expect}", fontSize = 12.sp, color = accent)
                 if (step?.type == "mode") Text("MODE presses seen: $modePresses · mode changes: $modeChanges · mode now: ${when (t.rainMode) { true -> "Rain"; false -> "Urban"; null -> "?" }}", fontSize = 12.sp, style = dev.roninlink.ui.theme.LiveValue)
-                if (tab != 0 && count > 1) androidx.compose.material3.Slider(
+                if (tab != 0 && count > 1) dev.roninlink.ui.theme.AppSlider(
                     value = idx.toFloat(), onValueChange = { idx = kotlin.math.round(it).toInt().coerceIn(0, count - 1) },
                     valueRange = 0f..(count - 1).toFloat(),
                 )
@@ -323,7 +324,7 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
 @Composable
 private fun MarkRow(key: String, onMark: (Boolean, String) -> Unit) {
     var note by remember(key) { mutableStateOf("") }
-    OutlinedTextField(note, { note = it }, label = { Text("Note (what the cluster showed)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    SoftField(note, { note = it }, label = { Text("Note (what the cluster showed)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PillButton(shape = Corner, onClick = { onMark(true, note); note = "" }) { Text("✓ Matches") }
         TonalButton(shape = Corner, onClick = { onMark(false, note); note = "" }) { Text("✗ Different") }

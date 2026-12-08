@@ -5,6 +5,13 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.25.1", listOf(
+            "Log as in the mockup: one card with a green dot when sharing live, the last upload and the switch; Upload now and Export zip; chips All, Bike, Nav, Menu, Problems; the newest 40 lines in one card (Show all for more); then Crash reports, Notes & reports, Backup & export and Advanced as rows. The overlapping drag handles are gone.",
+            "Fuel as in the mockup: range and gauge, three tiles, the last 5 refuels (date, ODO, litres, cost, km/l), Add refuel and Fuel price buttons; the long accuracy text sits behind Accuracy & details.",
+            "Voice & features grouped: Helmet voice, Press cues (Voice / Beep chips), Warm-up & engine, On the cluster, Helmet voice options, Menu & MODE, Missed calls; Test voice and Test alert at the bottom.",
+            "The Voice page opens without the stutter (paired devices and voices load in the background) and lists the phone's voices once the voice engine is ready (it showed 0).",
+            "Text fields are grey and filled (search with a magnifier), sliders have a thin track and a round knob.",
+        )),
         Notes("0.25.0", listOf(
             "New look on every page: buttons are filled pills (yellow = main action, grey = second), switches sit on the right of their text, cards are rounder, and opened pages have a round Back button.",
             "Pages slide in from the right and back out on Back (with Android's predictive back gesture); the bottom bar's pill grows and fades between tabs; live numbers roll when they change.",

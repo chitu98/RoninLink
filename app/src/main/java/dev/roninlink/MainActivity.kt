@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.SoftField
 import dev.roninlink.ui.theme.PillButton
 import dev.roninlink.ui.theme.TonalButton
 import dev.roninlink.ui.theme.Corner
@@ -24,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.pager.HorizontalPager
@@ -258,7 +260,7 @@ private fun RidePage(detail: String, onDetail: (String) -> Unit) {
             when (detail) {
                 "connection" -> ConnectionDetail()
                 "rides" -> { WarmUpLine(); ThisRideCard(); RidesList(); CoachLive() }
-                "fuel" -> { FuelHero(); FuelCard(t.odometerKm) }
+                "fuel" -> FuelPage(t.odometerKm)
                 "trips" -> TripsCard(t)
                 "chain" -> ChainCard(t.odometerKm ?: Prefs.lastOdo(ctx))
             }
@@ -418,7 +420,7 @@ internal fun FeatureSwitches() {
         if (on && !AutoReply.hasPermissions(ctx)) askSms.launch(AutoReply.PERMISSIONS)
         else { reply = on; Prefs.setAutoReply(ctx, on) }
     }
-    if (reply) OutlinedTextField(
+    if (reply) SoftField(
         replyText, { replyText = it.take(140); Prefs.setAutoReplyText(ctx, replyText) },
         label = { Text("Auto-reply text") }, modifier = Modifier.fillMaxWidth(),
     )
@@ -462,7 +464,7 @@ private fun TripsCard(t: dev.roninlink.protocol.Telemetry) {
             // snapshots
             Text("Saved Trip A / B", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(note, { note = it.take(40) }, label = { Text("Note (optional)") }, modifier = Modifier.weight(1f), singleLine = true)
+                SoftField(note, { note = it.take(40) }, label = { Text("Note (optional)") }, modifier = Modifier.weight(1f), singleLine = true)
                 PillButton(shape = Corner, enabled = t.odometerKm != null || t.tripAKm != null, onClick = { Trips.snapshot(ctx, t, note.trim()); note = "" }) { Text("Save now") }
             }
             if (snaps.isEmpty()) Text("Nothing saved yet (one is saved each day when the bike connects).", fontSize = 12.sp, color = muted)
@@ -520,8 +522,79 @@ private fun ThisRideCard() {
 }
 
 /** Mileage per ride, since the last fill-up and per fuel type; the Refuel form records fill-ups (rider 2 Dec 2026). */
+/**
+ * 0.25.1 (Fuel mockup, rider 8 Dec: "doesn't match"): range + gauge, three tiles, the REFUELS list, Add refuel and the
+ * fuel price; the long accuracy text sits behind one row.
+ */
 @Composable
-private fun FuelCard(bikeOdo: Double?) {
+private fun FuelPage(bikeOdo: Double?) {
+    val ctx = LocalContext.current
+    bikeOdo?.takeIf { it > 0 }?.let { o -> androidx.compose.runtime.SideEffect { Prefs.setLastOdo(ctx, o) } }
+    val odo = bikeOdo ?: Prefs.lastOdo(ctx)
+    var version by remember { mutableStateOf(0) }
+    var editing by remember { mutableStateOf(false) }
+    var details by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var priceOpen by remember { mutableStateOf(false) }
+    var price by remember { mutableStateOf(Prefs.petrolPrice(ctx)) }
+    val refuels = remember(version) { Refuels.load(ctx) }
+    FuelHero()
+    SectionLabel("Refuels")
+    Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            if (refuels.isEmpty()) Text("No fill-ups yet. Tap Add refuel at the pump.", fontSize = 13.sp, color = muted, modifier = Modifier.padding(vertical = 14.dp))
+            val periods = remember(refuels) { Fuel.periods(refuels).associateBy { it.to.timeMs } }
+            val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault())
+            refuels.sortedByDescending { it.timeMs }.take(5).forEachIndexed { i, r ->
+                if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(day.format(java.util.Date(r.timeMs)), fontSize = 15.sp)
+                        Text("ODO %,.0f km".format(r.odoKm), fontSize = 12.5.sp, color = muted)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(r.litres?.let { "%.1f L".format(it) } ?: if (r.full) "Full" else "Top-up", fontSize = 15.sp)
+                        val cost = r.litres?.let { l -> (r.pricePerL ?: price).takeIf { it > 0 }?.let { "₹%.0f".format(l * it) } }
+                        val kmpl = periods[r.timeMs]?.let { "%.0f km/l".format(it.kmPerL) }
+                        Text(listOfNotNull(cost, kmpl).joinToString(" · ").ifBlank { r.type }, fontSize = 12.5.sp, color = muted)
+                    }
+                }
+            }
+        }
+    }
+    if (editing) Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { RefuelForm(odo, onDone = { editing = false; version++ }) }
+    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton(modifier = Modifier.weight(1f), enabled = odo != null, onClick = { editing = true }) { Text("Add refuel") }
+        TonalButton(modifier = Modifier.weight(1f), onClick = { priceOpen = true }) { Text("Fuel price ₹%.0f".format(price)) }
+    }
+    if (odo == null) Text("Connect the bike once to record a fill-up (it needs the odometer).", fontSize = 12.sp, color = muted)
+    else if (bikeOdo == null) Text("Bike not connected: a fill-up uses the last odometer reading, %,.0f km.".format(odo), fontSize = 12.sp, color = muted)
+    RowsCard(buildList<@Composable () -> Unit> {
+        add { ListRow(dev.roninlink.ui.theme.LineIcons.Info, "Accuracy & details", if (details) "hide" else null) { details = !details } }
+        if (refuels.isNotEmpty()) add { ListRow(dev.roninlink.ui.theme.LineIcons.ChevronLeft, "Undo the last refuel", null) { Refuels.undoLast(ctx); version++ } }
+    })
+    if (details) FuelCard(bikeOdo, showActions = false)
+    if (priceOpen) {
+        var text by remember { mutableStateOf("%.1f".format(price)) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { priceOpen = false },
+            title = { Text("Fuel price") },
+            text = {
+                SoftField(text, { v -> text = v.filter { it.isDigit() || it == '.' }.take(6) }, label = { Text("₹ per litre") }, singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+            },
+            confirmButton = {
+                PillButton(enabled = (text.toDoubleOrNull() ?: 0.0) > 0, onClick = {
+                    text.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it); price = it }; priceOpen = false
+                }) { Text("Save") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { priceOpen = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun FuelCard(bikeOdo: Double?, showActions: Boolean = true) {
     val ctx = LocalContext.current
     // the last odometer reading counts when the bike is not connected (filling up with the app closed)
     bikeOdo?.takeIf { it > 0 }?.let { o -> androidx.compose.runtime.SideEffect { Prefs.setLastOdo(ctx, o) } }
@@ -609,7 +682,8 @@ private fun FuelCard(bikeOdo: Double?) {
                 fontSize = 12.sp, color = muted,
             )
             Fuel.periods(refuels).lastOrNull()?.let { Text("Last tank to tank: %.1f km/l (%.0f km)".format(it.kmPerL, it.km), fontSize = 12.sp, color = muted) }
-            if (!editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!showActions) Unit
+            else if (!editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(shape = Corner, enabled = odo != null, onClick = { editing = true }) { Text("Refuel") }
                 if (refuels.isNotEmpty()) TonalButton(shape = Corner, onClick = { Refuels.undoLast(ctx); version++ }) { Text("Undo last") }
             } else RefuelForm(odo, onDone = { editing = false; version++ })
@@ -635,14 +709,14 @@ private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
             if (type.equals(t, true)) PillButton(shape = Corner, onClick = {}) { Text(t) } else TonalButton(shape = Corner, onClick = { type = t }) { Text(t) }
         }
     }
-    OutlinedTextField(type, { type = it.take(16) }, label = { Text("Fuel type") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    SoftField(type, { type = it.take(16) }, label = { Text("Fuel type") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+        SoftField(
             litres, { v -> litres = v.filter { it.isDigit() || it == '.' }.take(5) },
             label = { Text(if (full) "Litres (optional)" else "Litres added") }, singleLine = true, modifier = Modifier.weight(1f),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
-        OutlinedTextField(
+        SoftField(
             price, { v -> price = v.filter { it.isDigit() || it == '.' }.take(6) },
             label = { Text("₹ per litre") }, singleLine = true, modifier = Modifier.weight(1f),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -685,7 +759,7 @@ internal fun ChainCard(odo: Double?) {
                 PillButton(shape = Corner, enabled = odo != null, onClick = {
                     odo?.let { Prefs.chainCleaned(ctx, it); done = it; RideHub.log("CHAIN cleaned at %.1f km".format(it)) }
                 }) { Text("Cleaned it now") }
-                OutlinedTextField(
+                SoftField(
                     interval, { v -> interval = v.filter { it.isDigit() }.take(4); interval.toIntOrNull()?.takeIf { it >= 50 }?.let { Prefs.setChainInterval(ctx, it) } },
                     label = { Text("Every km") }, singleLine = true, modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -946,7 +1020,7 @@ internal fun LabTab() {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
+            SoftField(
                 labNote, { labNote = it }, label = { Text("Note: what the cluster shows") }, singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -1007,7 +1081,7 @@ internal fun LabTab() {
                             PillButton(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(true) }) { Text("Time 24 h") }
                             PillButton(shape = Corner, enabled = ready, onClick = { svc?.sendStatus(false) }) { Text("Time 12 h") }
                         }
-                        OutlinedTextField(msg, { msg = it.take(40) }, label = { Text("Text (caller scrolls if long)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        SoftField(msg, { msg = it.take(40) }, label = { Text("Text (caller scrolls if long)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TonalButton(shape = Corner, enabled = ready, onClick = { repeat(3) { svc?.send(RoninTx.riderName(msg)) } }) { Text("Rider") }
                             TonalButton(shape = Corner, enabled = ready, onClick = { svc?.sendCaller(msg, maxSeconds = 15) }) { Text("Caller") }
@@ -1047,7 +1121,7 @@ internal fun LabTab() {
                             Field(dist, { dist = it }, "Metres", Modifier.weight(1f), number = true)
                             Field(stage, { stage = it }, "Stage", Modifier.weight(1f), number = true)
                         }
-                        OutlinedTextField(navText, { navText = it.take(16) }, label = { Text("Text line") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        SoftField(navText, { navText = it.take(16) }, label = { Text("Text line") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PillButton(shape = Corner, enabled = ready, onClick = {
                                 val c = hex(code); val d = dist.toIntOrNull(); val s = stage.toIntOrNull()
@@ -1144,7 +1218,7 @@ internal fun LabTab() {
             Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Raw frame", fontWeight = FontWeight.Bold)
-                    OutlinedTextField(raw, { raw = it }, label = { Text("20 bytes hex, plain") }, modifier = Modifier.fillMaxWidth(),
+                    SoftField(raw, { raw = it }, label = { Text("20 bytes hex, plain") }, modifier = Modifier.fillMaxWidth(),
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TonalButton(shape = Corner, enabled = ready, onClick = {
@@ -1166,7 +1240,7 @@ internal fun LabTab() {
 
 @Composable
 private fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier, number: Boolean = false) {
-    OutlinedTextField(
+    SoftField(
         value = value, onValueChange = onChange, label = { Text(label, fontSize = 11.sp) }, singleLine = true, modifier = modifier,
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
     )
@@ -1207,19 +1281,25 @@ internal fun LogTab() {
     val crashes = remember(lines.size, crashTick) { Diagnostics.crashCount(ctx) }
     val sizeKb = remember(lines.size) { Diagnostics.logSizeKb() }
     val reports = remember(reportsVer) { Reports.load(ctx).asReversed() }
-    // 0.20: the whole page scrolls as one (4 Dec: the cards left only a small strip for the log)
+    // 0.25.1 (Log mockup, rider 8 Dec: "doesn't match"): live share card, Upload now / Export zip, chips, the newest
+    // lines in one card, then rows for crash reports, notes, backup and advanced options
     val filters = linkedMapOf<String, (String) -> Boolean>(
         "All" to { _ -> true },
-        "Menu" to { l -> l.contains("MENU") || l.contains("IBUTTON") || l.contains("ACTION") },
-        "MODE" to { l -> l.contains("MODE") },
-        "Nav" to { l -> l.contains(" NAV ") || l.contains("MAPS") || l.contains("WAKE") },
-        "Reports" to { l -> l.contains("REPORT") || l.contains("NOTE") || l.contains("TEST ") || l.contains("FINDER") },
-        "Errors" to { l -> Regex("fail|error|rejected|could not|disconnected|frozen", RegexOption.IGNORE_CASE).containsMatchIn(l) },
+        "Bike" to { l -> Regex(" (CONNECT|STATUS|READY|DISCONNECT|GATT|PRESENCE|WARMUP|RIDE|STOP|HOT|REFUEL|CHAIN|BRIGHTNESS|LOOKING|HELMET) ").containsMatchIn(l) },
+        "Nav" to { l -> Regex(" (NAV|MAPS|WAKE|LINE) ").containsMatchIn(l) },
+        "Menu" to { l -> Regex(" (MENU|IBUTTON|ACTION|MODE|PAGES) ").containsMatchIn(l) },
+        "Problems" to { l -> Regex("fail|error|rejected|could not|frozen| EXIT | CRASH", RegexOption.IGNORE_CASE).containsMatchIn(l) },
     )
-    val shown = remember(lines.size, filter) {
-        val f = filters[filter] ?: { _: String -> true }
-        lines.asReversed().filter { l -> (verbose || !l.contains(" FROM BIKE ") && !l.contains(" TO BIKE ")) || filter == "All" }.filter(f)
+    val active = if (filter in filters) filter else "All"      // older versions saved "Errors" / "MODE"
+    var showAll by remember { mutableStateOf(false) }
+    var openRow by remember { mutableStateOf("") }
+    val shownAll = remember(lines.size, active, verbose) {
+        val f = filters[active] ?: { _: String -> true }
+        lines.asReversed().filter { l -> (verbose || !l.contains(" FROM BIKE ") && !l.contains(" TO BIKE ")) }.filter(f)
     }
+    val shown = if (showAll) shownAll else shownAll.take(LOG_PREVIEW)
+    val share by LiveShare.status.collectAsState()
+    val hasToken = remember(share) { Prefs.shareToken(ctx).isNotBlank() }
     androidx.compose.foundation.lazy.LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
@@ -1227,115 +1307,130 @@ internal fun LogTab() {
         // 0.22.4: the newest crash, readable and shareable without a GitHub token
         CrashGuard.lastCrash(ctx)?.takeIf { crashes > 0 && CrashGuard.showOnLogPage(ctx, it) }?.let { f ->
             item {
-                Spacer(Modifier.height(8.dp))   // 0.25.0: gap between blocks, none between log lines
-                Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
+                Spacer(Modifier.height(8.dp))
+                Card(Modifier.fillMaxWidth(), colors = cardColors()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Last crash · " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(f.lastModified())), fontWeight = FontWeight.Bold)
                         Text(runCatching { f.readLines().take(8).joinToString("\n") }.getOrDefault(""), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TonalButton(shape = Corner, onClick = { shareFile(ctx, f, "text/plain", "Share RoninLink crash") }) { Text("Share crash") }
-                            TonalButton(shape = Corner, onClick = { CrashGuard.dismiss(ctx, f); crashTick++ }) { Text("Dismiss") }
+                            PillButton(onClick = { shareFile(ctx, f, "text/plain", "Share RoninLink crash") }) { Text("Share crash") }
+                            TonalButton(onClick = { CrashGuard.dismiss(ctx, f); crashTick++ }) { Text("Dismiss") }
                         }
                     }
                 }
             }
         }
-        // 0.25.0 (page mockup): live share / backup first, then the actions, the note, the filter chips and the lines
+        item { Spacer(Modifier.height(8.dp)); LiveShareCard() }
         item {
-            Spacer(Modifier.height(8.dp))   // 0.25.0: gap between blocks, none between log lines
-            // 0.21: drag a card by its ≡ handle to move it (0.22.2)
-            // 0.22.6: What's new and Reports moved to Settings
-            val keys = remember { Prefs.cardOrderFor(ctx, "log", listOf("share", "backup")) }
-            ReorderColumn(keys, onOrder = { Prefs.setCardOrderFor(ctx, "log", it) }) { k ->
-                when (k) {
-                    "share" -> LiveShareCard()
-                    "news" -> WhatsNewCard()
-                    "backup" -> BackupCard()
-                    "reports" -> if (reports.isNotEmpty()) Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Your reports (${reports.size})", fontWeight = FontWeight.Bold)
-                            val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
-                            reports.take(5).forEach { r ->
-                                Text("${fmt.format(java.util.Date(r.timeMs))} · ${r.text.ifBlank { "(marked, no words)" }}", fontSize = 13.sp)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Spacer(Modifier.height(8.dp))   // 0.25.0: gap between blocks, none between log lines
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(shape = Corner, enabled = !exporting, onClick = {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(modifier = Modifier.weight(1f), enabled = hasToken, onClick = { LiveShare.uploadNow(ctx) }) { Text("Upload now") }
+                TonalButton(modifier = Modifier.weight(1f), enabled = !exporting, onClick = {
                     exporting = true
                     scope.launch {
                         val zip = withContext(Dispatchers.IO) { runCatching { Diagnostics.exportBundle(ctx) }.getOrNull() }
                         exporting = false
                         if (zip != null) shareFile(ctx, zip)
                     }
-                }) { Text(if (exporting) "Collecting…" else "Export") }
-                TonalButton(shape = Corner, onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
-                TonalButton(shape = Corner, onClick = { RideHub.clearLogs() }) { Text("Clear") }
-            }
-            Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
-        }
-        item {
-            Spacer(Modifier.height(8.dp))   // 0.25.0: gap between blocks, none between log lines
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    note, { note = it }, label = { Text("What did the cluster show?") }, singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                PillButton(shape = Corner, enabled = note.isNotBlank(), onClick = { RideHub.note(note); note = "" }) { Text("Note") }
+                }) { Text(if (exporting) "Collecting…" else "Export zip") }
             }
         }
         item {
-            Spacer(Modifier.height(8.dp))   // 0.25.0: gap between blocks, none between log lines
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                    Text("Verbose (every Maps field, Bluetooth frames)", fontSize = 13.sp)
-                }
-                Switch(checked = verbose, onCheckedChange = { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) })
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                filters.keys.forEach { k -> Chip(k, k == active) { filter = k; showAll = false } }
             }
+            Spacer(Modifier.height(10.dp))
         }
-        if (showReport) item {
-            Spacer(Modifier.height(8.dp))   // 0.25.0: gap between blocks, none between log lines
-            val report = remember(lines.size) { Diagnostics.report(ctx) }
-            Text(
-                report, fontFamily = FontFamily.Monospace, fontSize = 10.sp,
-                modifier = Modifier.fillMaxWidth().height(260.dp).verticalScroll(rememberScrollState()),
-            )
+        if (shown.isEmpty()) item {
+            Card(Modifier.fillMaxWidth(), colors = cardColors()) { Text("No lines for $active yet.", fontSize = 13.sp, color = muted, modifier = Modifier.padding(16.dp)) }
         }
-        item {
-            Spacer(Modifier.height(8.dp))   // 0.25.0: gap between blocks, none between log lines
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                filters.keys.forEach { k -> Chip(k, k == filter) { filter = k } }
-            }
-        }
-        // lines in one card: time grey, tag in its own column, important tags in the accent colour
+        // the lines in one card: time grey, tag in its own column, important tags in the accent colour
         items(shown.size) { i ->
-            if (i == 0) Spacer(Modifier.height(8.dp))
             val l = shown[i]
+            val last = i == shown.lastIndex && shownAll.size <= LOG_PREVIEW
             val shape = when {
-                shown.size == 1 -> RoundedCornerShape(18.dp)
-                i == 0 -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
-                i == shown.lastIndex -> RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)
+                i == 0 && last -> RoundedCornerShape(22.dp)
+                i == 0 -> RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+                last -> RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
                 else -> androidx.compose.ui.graphics.RectangleShape
             }
-            val parts = l.split(' ', limit = 3)
-            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, shape)
-                .padding(start = 14.dp, end = 14.dp, top = if (i == 0) 12.dp else 2.dp, bottom = if (i == shown.lastIndex) 12.dp else 2.dp)) {
-                if (parts.size == 3 && parts[0].length == 8 && parts[0][2] == ':') {
-                    val tag = parts[1]
-                    val hot = tag in setOf("STOP", "RIDE", "FRAMES", "WARMUP", "HOT", "ALERT", "CRASH", "EXIT") ||
-                        Regex("fail|error|rejected|could not", RegexOption.IGNORE_CASE).containsMatchIn(l)
-                    Text(parts[0], fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = muted)
-                    Text(tag, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = if (hot) accent else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(start = 8.dp).width(58.dp), maxLines = 1)
-                    Text(parts[2], fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                } else Text(l, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            LogLine(l, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, shape)
+                .padding(start = 16.dp, end = 16.dp, top = if (i == 0) 14.dp else 3.dp, bottom = if (last) 14.dp else 3.dp))
+        }
+        if (shownAll.size > LOG_PREVIEW) item {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+                .clickable { showAll = !showAll }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (showAll) "Show the newest $LOG_PREVIEW" else "Show all ${shownAll.size} lines", fontSize = 13.sp, color = accent, modifier = Modifier.weight(1f))
+                Text(if (showAll) "⌃" else "›", color = muted)
             }
         }
+        item {
+            Spacer(Modifier.height(12.dp))
+            RowsCard(listOf(
+                { ListRow(dev.roninlink.ui.theme.LineIcons.Shield, "Crash reports", if (crashes == 0) "none" else "$crashes") { openRow = if (openRow == "crash") "" else "crash" } },
+                { ListRow(dev.roninlink.ui.theme.LineIcons.ListLines, "Notes & reports", if (reports.isEmpty()) null else "${reports.size}") { openRow = if (openRow == "notes") "" else "notes" } },
+                { ListRow(dev.roninlink.ui.theme.LineIcons.Up, "Backup & export", null) { openRow = if (openRow == "backup") "" else "backup" } },
+                { ListRow(dev.roninlink.ui.theme.LineIcons.Flask, "Advanced", "$sizeKb KB") { openRow = if (openRow == "adv") "" else "adv" } },
+            ))
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            when (openRow) {
+                "crash" -> Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (crashes == 0) "No crash reports kept." else "$crashes crash report(s) kept 30 days; they upload by themselves when sharing is set up.", fontSize = 13.sp, color = muted)
+                        CrashGuard.lastCrash(ctx)?.let { f -> PillButton(onClick = { shareFile(ctx, f, "text/plain", "Share RoninLink crash") }) { Text("Share the last one") } }
+                    }
+                }
+                "notes" -> Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SoftField(note, { note = it }, label = { Text("What did the cluster show?") }, singleLine = true, modifier = Modifier.weight(1f))
+                            PillButton(enabled = note.isNotBlank(), onClick = { RideHub.note(note); note = "" }) { Text("Note") }
+                        }
+                        val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
+                        reports.take(5).forEach { r -> Text("${fmt.format(java.util.Date(r.timeMs))} · ${r.text.ifBlank { "(marked, no words)" }}", fontSize = 13.sp) }
+                    }
+                }
+                "backup" -> BackupCard()
+                "adv" -> Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dev.roninlink.ToggleRow("Verbose", "Every Maps field and Bluetooth frame in the log", verbose) { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TonalButton(enabled = hasToken, onClick = { LiveShare.uploadBundle(ctx) }) { Text("Upload zip") }
+                            TonalButton(onClick = { showReport = !showReport }) { Text(if (showReport) "Hide report" else "Report") }
+                            TonalButton(onClick = { RideHub.clearLogs() }) { Text("Clear") }
+                        }
+                        Text("Logs $sizeKb KB · crash reports $crashes · kept 30 days", fontSize = 12.sp, color = muted)
+                        if (showReport) {
+                            val report = remember(lines.size) { Diagnostics.report(ctx) }
+                            Text(report, fontFamily = FontFamily.Monospace, fontSize = 10.sp,
+                                modifier = Modifier.fillMaxWidth().height(260.dp).verticalScroll(rememberScrollState()))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val LOG_PREVIEW = 40
+
+/** One log line: time in grey, the tag in its own column (accent for the important ones), the text. */
+@Composable
+private fun LogLine(l: String, modifier: Modifier) {
+    val parts = l.split(' ', limit = 3)
+    Row(modifier) {
+        if (parts.size == 3 && parts[0].length == 8 && parts[0][2] == ':') {
+            val tag = parts[1]
+            val hot = tag in setOf("STOP", "RIDE", "FRAMES", "WARMUP", "HOT", "ALERT", "CRASH", "EXIT") ||
+                Regex("fail|error|rejected|could not", RegexOption.IGNORE_CASE).containsMatchIn(l)
+            Text(parts[0], fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = muted, lineHeight = 15.sp)
+            Text(tag, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 1,
+                color = if (hot) accent else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 8.dp).width(64.dp))
+            Text(parts[2], fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.weight(1f))
+        } else Text(l, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
     }
 }
 
@@ -1420,21 +1515,24 @@ private fun LiveShareCard() {
     var repo by remember { mutableStateOf(Prefs.shareRepo(ctx)) }
     var token by remember { mutableStateOf(Prefs.shareToken(ctx)) }
     var testResult by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 0.25.1 (Log mockup): green dot + "Sharing live", how often, the last upload; switch on the right
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Share live to GitHub", fontWeight = FontWeight.Bold)
+                Box(Modifier.size(10.dp).background(if (st.on) RoninTheme.ext.good else muted, androidx.compose.foundation.shape.CircleShape))
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(if (st.on) "Sharing live" else "Not sharing", fontSize = 15.sp)
                     Text(
                         when {
-                            token.isBlank() -> "Set up repo and token first"
-                            st.on -> "On · session ${st.session} · ${st.chunks} chunks sent"
-                            else -> "Off"
+                            token.isBlank() -> "Set up the private repo and token below"
+                            st.on -> "Last upload ${st.lastUpload ?: "–"} · ${st.chunks} files · private logs repo"
+                            else -> st.lastUpload?.let { "Last upload $it" } ?: "Off"
                         },
-                        fontSize = 12.sp, color = muted,
+                        fontSize = 12.5.sp, color = muted,
                     )
                 }
-                TonalButton(shape = Corner, onClick = { open = !open }) { Text(if (open) "Done" else "Setup") }
+                val every = dev.roninlink.protocol.ShareInterval.choices.firstOrNull { it.first == Prefs.shareEvery(ctx) }?.second ?: ""
+                Text(every.replace("Every ", "every ").replace("Automatic", "auto"), fontSize = 12.sp, color = muted, modifier = Modifier.padding(horizontal = 8.dp))
                 Switch(
                     checked = st.on, enabled = token.isNotBlank(),
                     onCheckedChange = { if (it) LiveShare.start(ctx) else LiveShare.stop(ctx) },
@@ -1458,22 +1556,20 @@ private fun LiveShareCard() {
                     fontSize = 12.sp, color = muted,
                 )
             }
-            TonalButton(shape = Corner, enabled = token.isNotBlank(), onClick = { LiveShare.uploadNow(ctx) }) {
-                Text(if (st.on) "Upload now" else "Upload today's log now")
-            }
-            TonalButton(shape = Corner, enabled = token.isNotBlank(), onClick = { LiveShare.uploadBundle(ctx) }) {
-                Text("Upload diagnostics zip")
+            Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Setup: repo, token, how often", fontSize = 13.sp, color = muted, modifier = Modifier.weight(1f))
+                Text(if (open) "⌃" else "›", fontSize = 16.sp, color = muted)
             }
             if (open) {
                 Text("New log lines go to a private repo while this is on.", fontSize = 12.sp)
                 var every by remember { mutableStateOf(Prefs.shareEvery(ctx)) }
                 Dropdown("Upload every", dev.roninlink.protocol.ShareInterval.choices, every) { every = it; Prefs.setShareEvery(ctx, it) }
                 if (every == dev.roninlink.protocol.ShareInterval.AUTO) Text("Automatic: 10 s while riding or navigating, 1 min parked, 5 min without the bike.", fontSize = 12.sp, color = muted)
-                OutlinedTextField(
+                SoftField(
                     repo, { repo = it; Prefs.setShareRepo(ctx, it) }, label = { Text("Private repo (owner/name)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                SoftField(
                     token, { token = it; Prefs.setShareToken(ctx, it) }, label = { Text("Fine-grained token") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),

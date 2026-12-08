@@ -30,6 +30,9 @@ never get in the way of riding.
    (file outside the FileProvider folder) crashed 3x, and safe mode's Open normally looped (shared settings cached per
    process + `apply()` then process exit). Safety features need the same care as features.
 10. **Two processes = no shared settings.** Anything `:safe` and the main process both read lives in a file.
+11. **UI = the approved mockup, element by element.** Before saying a page "follows the mockup", list every element of
+   the mockup and find it in the code; never put a new header on top of the old card (0.25.0 Log/Fuel did, rider 8 Dec).
+   Nothing heavy while drawing: Bluetooth lists, TTS voices, files go to a background `produceState` (Voice page 100 ms).
 
 ## Build and release
 * CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleRelease` (0.24.0: R8 on, `proguard-rules.pro` keeps
@@ -198,6 +201,10 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   (fields); Pages.kt: PageTitle round Back, SectionLabel, Chip, RollText, PageSwitch (slide pages; Ride tab `RidePage`,
   Settings sections), FuelHero; Log lines in one card (no LazyColumn spacing; blocks get a Spacer); manifest
   enableOnBackInvokedCallback (predictive back; never override onBackPressed, use BackHandler).
+* 0.25.1: `SoftField` (filled TextField) + `AppSlider` (thin track, round knob) in Controls.kt replace OutlinedTextField/Slider
+  (ColorPicker keeps its gradient Slider); `FuelPage` (FuelHero, REFUELS list, Add refuel / Fuel price dialog, FuelCard
+  details with `showActions = false`); Log = LiveShareCard (dot/status/switch, setup row) + Upload now/Export zip + chips
+  + `LogLine` preview of 40 (`LOG_PREVIEW`) + RowsCard (crash/notes/backup/advanced); `ToggleRow` + grouped `FeatureToggles`.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

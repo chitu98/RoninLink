@@ -315,8 +315,8 @@ fun PlacesCard() {
                 }
             }
             if (places.size < 5) {
-                androidx.compose.material3.OutlinedTextField(name, { name = it.take(20) }, label = { Text("Name (Home, Office …)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                androidx.compose.material3.OutlinedTextField(addr, { addr = it }, label = { Text("Address, place name or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                dev.roninlink.ui.theme.SoftField(name, { name = it.take(20) }, label = { Text("Name (Home, Office …)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                dev.roninlink.ui.theme.SoftField(addr, { addr = it }, label = { Text("Address, place name or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 PillButton(shape = Corner, enabled = name.isNotBlank() && addr.isNotBlank(), onClick = {
                     places = places + Prefs.Entry(name.trim(), addr.trim()); Prefs.setPlaces(ctx, places); name = ""; addr = ""
                 }) { Text("Add place") }

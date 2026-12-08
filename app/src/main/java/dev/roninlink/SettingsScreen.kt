@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.SoftField
 import dev.roninlink.ui.theme.TonalButton
 import kotlinx.coroutines.launch
 import android.text.format.DateFormat
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -125,9 +127,9 @@ fun SettingsTab() {
             return@Column
         }
         PageTitle("Settings")
-        OutlinedTextField(
+        SoftField(
             query, { query = it.take(40) }, label = { Text("Search settings") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            shape = dev.roninlink.ui.theme.Corner,
+            leading = { androidx.compose.material3.Icon(dev.roninlink.ui.theme.LineIcons.Search, null, Modifier.size(20.dp)) },
         )
         val shown = sections.filter { words.isEmpty() || hit(it) }
         if (shown.isEmpty()) Text("Nothing found for \"$query\".", fontSize = 13.sp, color = muted)
@@ -173,7 +175,7 @@ private fun BikeBasics() {
     var saved by remember { mutableStateOf(Prefs.address(ctx)) }
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
+            SoftField(
                 value = rider, onValueChange = { rider = it.take(40); Prefs.setRiderName(ctx, rider) },
                 label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
@@ -199,7 +201,7 @@ private fun FuelSettings() {
     var petrol by remember { mutableStateOf(Prefs.petrolPrice(ctx).toString()) }
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp)) {
-            OutlinedTextField(
+            SoftField(
                 value = petrol, onValueChange = { v -> petrol = v.filter { it.isDigit() || it == '.' }.take(6); petrol.toDoubleOrNull()?.let { Prefs.setPetrolPrice(ctx, it) } },
                 label = { Text("Petrol price ₹/litre (for ride cost)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -208,9 +210,9 @@ private fun FuelSettings() {
             var reserve by remember { mutableStateOf(Prefs.refuelReserveL(ctx).toString()) }
             Text("Refuel reminder: keep fuel for", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(rides, { v -> rides = v.filter { it.isDigit() }.take(2); rides.toIntOrNull()?.takeIf { it in 1..20 }?.let { Prefs.setRefuelRides(ctx, it) } },
+                SoftField(rides, { v -> rides = v.filter { it.isDigit() }.take(2); rides.toIntOrNull()?.takeIf { it in 1..20 }?.let { Prefs.setRefuelRides(ctx, it) } },
                     label = { Text("rides") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(reserve, { v -> reserve = v.filter { it.isDigit() || it == '.' }.take(4); reserve.toFloatOrNull()?.takeIf { it in 0f..10f }?.let { Prefs.setRefuelReserveL(ctx, it) } },
+                SoftField(reserve, { v -> reserve = v.filter { it.isDigit() || it == '.' }.take(4); reserve.toFloatOrNull()?.takeIf { it in 0f..10f }?.let { Prefs.setRefuelReserveL(ctx, it) } },
                     label = { Text("+ litres") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
         }
@@ -221,23 +223,43 @@ private fun FuelSettings() {
 @Composable
 private fun FeatureToggles(query: String) {
     val ctx = LocalContext.current
-    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SettingsRegistry.toggles.filter { SettingsRegistry.matches(it, query) }.forEach { t ->
-                var on by remember(t.key) { mutableStateOf(Prefs.bool(ctx, t.key, t.default)) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                        Column {
-                        Text(t.title)
-                        Text(t.help, fontSize = 12.sp, color = muted)
-                    }
-                    }
-                    Switch(checked = on, onCheckedChange = { on = it; Prefs.setBool(ctx, t.key, it) })
+    // 0.25.1 (page mockup): grouped under small grey labels, one row per option, switch on the right
+    val groups = linkedMapOf(
+        "Warm-up & engine" to setOf("warmUpGuide", "warmUpVoice", "hotEngineAlert", "warmIconCue"),
+        "On the cluster" to setOf("songOnCluster", "dashIdle", "dashOverRoad", "brightPulse"),
+        "Helmet voice" to setOf("spokenMenu", "spokenAlerts", "refuelReminder"),
+        "Menu & MODE" to setOf("modeOnlyStopped", "shareEtaNoNav"),
+    )
+    val shown = SettingsRegistry.toggles.filter { SettingsRegistry.matches(it, query) }
+    val other = shown.filter { t -> groups.values.none { t.key in it } }
+    (groups.map { (label, keys) -> label to shown.filter { it.key in keys } } + ("Other" to other)).forEach { (label, list) ->
+        if (list.isEmpty()) return@forEach
+        SectionLabel(label)
+        Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                list.forEachIndexed { i, t ->
+                    if (i > 0) androidx.compose.material3.HorizontalDivider(color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
+                    var on by remember(t.key) { mutableStateOf(Prefs.bool(ctx, t.key, t.default)) }
+                    ToggleRow(t.title, t.help, on) { on = it; Prefs.setBool(ctx, t.key, it) }
                 }
             }
-            if (Prefs.spokenAlerts(ctx)) TonalButton(shape = Corner, onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
-            AutoReplySetting()
         }
+    }
+    if (query.isBlank() || "auto reply sms missed calls".contains(query.lowercase().trim())) {
+        SectionLabel("Missed calls")
+        Card(Modifier.fillMaxWidth(), colors = cardColors()) { Column(Modifier.padding(16.dp)) { AutoReplySetting() } }
+    }
+}
+
+/** One option: title, grey help line, switch on the right; the whole row toggles. */
+@Composable
+internal fun ToggleRow(title: String, help: String?, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, fontSize = 15.sp)
+            if (!help.isNullOrBlank()) Text(help, fontSize = 12.5.sp, color = muted, lineHeight = 17.sp)
+        }
+        Switch(checked = on, onCheckedChange = onChange)
     }
 }
 
@@ -261,7 +283,7 @@ private fun AutoReplySetting() {
             else { reply = on; Prefs.setAutoReply(ctx, on) }
         })
     }
-    if (reply) OutlinedTextField(
+    if (reply) SoftField(
         replyText, { replyText = it.take(140); Prefs.setAutoReplyText(ctx, replyText) },
         label = { Text("Auto-reply text") }, modifier = Modifier.fillMaxWidth(),
     )
@@ -284,30 +306,56 @@ fun SubTabs(items: List<String>, selected: String, onSelect: (String) -> Unit) {
 private fun VoiceSettings() {
     val ctx = LocalContext.current
     val svc = RideService.instance
-    val voices = remember { svc?.voices().orEmpty() }
+    // 0.25.1: voices are read in the background and again until the voice engine is ready (8 Dec: "0 on this phone",
+    // and listing them while drawing made the page open with a 100 ms stutter)
+    val voices by androidx.compose.runtime.produceState(emptyList<Pair<String, String>>(), svc) {
+        repeat(10) {
+            val v = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { svc?.voices().orEmpty() }.getOrDefault(emptyList()) }
+            if (v.isNotEmpty()) { value = v; return@produceState }
+            kotlinx.coroutines.delay(1_000)
+        }
+    }
     var voice by remember { mutableStateOf(Prefs.voiceName(ctx)) }
     var rate by remember { mutableStateOf(Prefs.voiceRate(ctx)) }
     var pitch by remember { mutableStateOf(Prefs.voicePitch(ctx)) }
     var cue by remember { mutableStateOf(Prefs.cueStyle(ctx)) }
-    Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TonalButton(shape = Corner, enabled = svc != null, onClick = { svc?.applyVoice(sample = true) }) { Text("Test voice") }
+    // 0.25.1 (page mockup): HELMET VOICE and PRESS CUES groups, test buttons at the bottom
+    SectionLabel("Helmet voice")
+    Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             VoiceDevices()
-            if (svc == null) Text("Connect the bike once (the ride service runs) to list the voices.", fontSize = 12.sp, color = muted)
-            Text("Voice", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             val pick = { id: String -> voice = id; Prefs.setVoiceName(ctx, id); svc?.applyVoice(sample = true) }
-            Dropdown("Voice (${voices.size} on this phone)", listOf("" to "Phone default") + voices, voice) { pick(it) }
-            Text("More voices: phone Settings → Text-to-speech → Google → Install voice data.", fontSize = 12.sp, color = muted)
-            Text("Speed %.1f×".format(rate), fontSize = 14.sp)
-            androidx.compose.material3.Slider(value = rate, onValueChange = { rate = it }, valueRange = 0.7f..1.6f,
+            Dropdown(if (voices.isEmpty()) "Voice" else "Voice (${voices.size} on this phone)", listOf("" to "Phone default") + voices, voice) { pick(it) }
+            Text(if (svc == null) "Connect the bike once (the ride service runs) to list the voices."
+                else "More voices: phone Settings → Text-to-speech → Google → Install voice data.", fontSize = 12.sp, color = muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Speed", fontSize = 15.sp, modifier = Modifier.weight(1f)); Text("%.1f×".format(rate), fontSize = 13.sp, color = muted)
+            }
+            dev.roninlink.ui.theme.AppSlider(value = rate, onValueChange = { rate = it }, valueRange = 0.7f..1.6f,
                 onValueChangeFinished = { Prefs.setVoiceRate(ctx, rate); svc?.applyVoice(sample = true) })
-            Text("Pitch %.1f".format(pitch), fontSize = 14.sp)
-            androidx.compose.material3.Slider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.7f..1.4f,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Pitch", fontSize = 15.sp, modifier = Modifier.weight(1f)); Text("%.1f".format(pitch), fontSize = 13.sp, color = muted)
+            }
+            dev.roninlink.ui.theme.AppSlider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.7f..1.4f,
                 onValueChangeFinished = { Prefs.setVoicePitch(ctx, pitch); svc?.applyVoice(sample = true) })
-            Text("Press cues (when \"Beeps in the helmet\" is on in i-button, menu & MODE)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            ChoiceRow("Voice: \"ok\" when the bike registers a press, \"ready\" when it accepts the next one", cue == "voice") { cue = "voice"; Prefs.setCueStyle(ctx, "voice") }
-            ChoiceRow("Beep (longer, on the voice's audio path)", cue == "beep") { cue = "beep"; Prefs.setCueStyle(ctx, "beep") }
         }
+    }
+    SectionLabel("Press cues")
+    Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Voice", cue == "voice") { cue = "voice"; Prefs.setCueStyle(ctx, "voice") }
+                Chip("Beep", cue == "beep") { cue = "beep"; Prefs.setCueStyle(ctx, "beep") }
+            }
+            Text(if (cue == "voice") "\"ok\" when the bike registers a press, \"ready\" when it accepts the next one."
+                else "A longer beep on the voice's audio path.", fontSize = 12.5.sp, color = muted)
+            Text("Used when \"Beeps in the helmet\" is on (i-button, menu & MODE).", fontSize = 12.sp, color = muted)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TonalButton(modifier = Modifier.weight(1f), enabled = svc != null, onClick = { svc?.applyVoice(sample = true) }) { Text("Test voice") }
+        dev.roninlink.ui.theme.PillButton(modifier = Modifier.weight(1f), enabled = svc != null,
+            onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test alert") }
     }
 }
 
@@ -327,7 +375,8 @@ private fun VoiceDevices() {
     var chosen by remember { mutableStateOf(Prefs.voiceDevices(ctx)) }
     var mic by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { mic = it }
-    val paired = remember {
+    // 0.25.1: 37 paired devices were listed while drawing (page stutter); now in the background
+    val paired by androidx.compose.runtime.produceState(emptyList<String>()) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val bm = ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)
             @Suppress("MissingPermission")
@@ -335,7 +384,7 @@ private fun VoiceDevices() {
                 d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO
             }.mapNotNull { it.name?.trim() }.distinct().sorted()
         }.getOrDefault(emptyList())
-    }
+    } }
     // 0.22.3 (rider 5 Dec 2026): one choice, made once, so a dropdown instead of tick boxes
     val options = listOf("" to "Any (also the phone speaker)") + (paired + chosen).distinct().map { it to it }
     Dropdown("Speak only when connected to", options, chosen.firstOrNull().orEmpty()) { pick ->

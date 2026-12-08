@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.SoftField
 import dev.roninlink.ui.theme.PillButton
 import dev.roninlink.ui.theme.TonalButton
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,7 @@ fun BikeFinderCard(ready: Boolean) {
             Text("Value finder", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             Text("Type a number the cluster shows now (avg speed, top speed, engine hours, service km …).", fontSize = 12.sp, color = muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value, { value = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text("Number") },
+                SoftField(value, { value = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text("Number") },
                     singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 PillButton(shape = Corner, enabled = ready && value.toDoubleOrNull() != null, onClick = {
                     val v = value.toDouble()

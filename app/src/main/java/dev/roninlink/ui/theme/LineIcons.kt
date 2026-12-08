@@ -45,6 +45,7 @@ object LineIcons {
     // 0.23.1
     val ChevronDown = icon("chevron", "M7 10l5 5 5-5")
     val ChevronLeft = icon("back", "M15 6l-6 6 6 6")
+    val Search = icon("search", "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14", "M20 20l-4-4")
     val Shield = icon("shield", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", "M9 12l2 2 4-4")
     val Palette = icon("palette", circle(12f, 12f, 9f), circle(8f, 10f, 1f), circle(12f, 7.5f, 1f), circle(16f, 10f, 1f))
     val Info = icon("info", circle(12f, 12f, 9f), "M12 11v5M12 8h.01")
