@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.activity.ComponentActivity
 import dev.roninlink.protocol.Fuel
 import dev.roninlink.protocol.Telemetry
 import dev.roninlink.ui.theme.RoninTheme
@@ -33,7 +31,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = android.app.Application::class, sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class ScreenshotTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Before fun sampleData() {
         val ctx = RuntimeEnvironment.getApplication()
@@ -61,9 +59,15 @@ class ScreenshotTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { RoninTheme { Surface(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) { content() } } } }
         repeat(15) { rule.mainClock.advanceTimeBy(100) }     // let slide / fade animations finish
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        // the pages never go fully idle (timers, live values), so draw the window directly instead of waiting
+        var bmp: Bitmap? = null
+        rule.activityRule.scenario.onActivity { a ->
+            val v = a.window.decorView
+            bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                .also { v.draw(android.graphics.Canvas(it)) }
+        }
         val dir = File("build/screenshots").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "$name.png").outputStream().use { bmp!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun home() = shot("01-home") { RideTab() }
