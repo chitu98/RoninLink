@@ -1,5 +1,7 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.PillButton
+import dev.roninlink.ui.theme.TonalButton
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -50,18 +52,18 @@ class SafeActivity : ComponentActivity() {
                     ) {
                         Text("RoninLink safe mode", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text("The bike connection is not running. Share the crash, then open the app normally.", fontSize = 13.sp, color = muted)
-                        Button(shape = Corner, enabled = crash != null, onClick = { crash?.let { share(it) } }) { Text("Share crash") }
-                        OutlinedButton(shape = Corner, onClick = {
+                        PillButton(shape = Corner, enabled = crash != null, onClick = { crash?.let { share(it) } }) { Text("Share crash") }
+                        TonalButton(shape = Corner, onClick = {
                             runCatching { BikePresence.off(this@SafeActivity) }
                             Prefs.setBool(this@SafeActivity, "presenceAutoOff", true)
                             note = "Wake up near the bike is off."
                         }) { Text("Turn off Wake up near the bike") }
-                        OutlinedButton(shape = Corner, onClick = {
+                        TonalButton(shape = Corner, onClick = {
                             CrashGuard.leaveSafeMode(this@SafeActivity)      // a file, deleted before the app opens (0.22.7)
                             SafeOpen.open(this@SafeActivity, Intent(this@SafeActivity, MainActivity::class.java), "the app")
                             finishAndRemoveTask()
                         }) { Text("Open normally") }
-                        OutlinedButton(shape = Corner, onClick = {
+                        TonalButton(shape = Corner, onClick = {
                             SafeOpen.open(this@SafeActivity, Intent(Intent.ACTION_VIEW,
                                 android.net.Uri.parse("https://github.com/chitu98/RoninLink/releases/download/latest/RoninLink-debug.apk")), "the browser")
                         }) { Text("Install update") }

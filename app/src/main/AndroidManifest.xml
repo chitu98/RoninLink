@@ -66,6 +66,7 @@
 
     <application
         android:name=".App"
+        android:enableOnBackInvokedCallback="true"
         android:allowBackup="false"
         android:icon="@drawable/ic_app"
         android:roundIcon="@drawable/ic_app"

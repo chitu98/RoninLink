@@ -1,5 +1,7 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.PillButton
+import dev.roninlink.ui.theme.TonalButton
 import dev.roninlink.ui.theme.Corner
 import dev.roninlink.ui.theme.accent
 import dev.roninlink.ui.theme.muted
@@ -224,13 +226,15 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
             Text("Test bench", fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Scenarios", "Replay ride", "Any place").forEachIndexed { i, label ->
-                    if (tab == i) Button(shape = Corner, onClick = {}) { Text(label, fontSize = 12.sp) }
-                    else OutlinedButton(shape = Corner, onClick = { tab = i; idx = 0; playing = false; error = null }) { Text(label, fontSize = 12.sp) }
+                    if (tab == i) PillButton(shape = Corner, onClick = {}) { Text(label, fontSize = 12.sp) }
+                    else TonalButton(shape = Corner, onClick = { tab = i; idx = 0; playing = false; error = null }) { Text(label, fontSize = 12.sp) }
                 }
             }
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                    Text("Send to the bike", fontSize = 13.sp)
+                }
                 androidx.compose.material3.Switch(checked = send, onCheckedChange = { Bench.sendToBike.value = it; if (!it) Bench.release() })
-                Text("  Send to the bike", fontSize = 13.sp)
             }
             if (send && blocked != null) Text(blocked, fontSize = 12.sp, color = RoninTheme.ext.ok)
             if (!send) Text("Phone only: the replica shows what would be sent.", fontSize = 12.sp, color = muted)
@@ -239,7 +243,7 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
             when (tab) {
                 0 -> if (sc == null) {
                     Bench.all().forEach { s ->
-                        OutlinedButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = { scenario = s; idx = 0; Prefs.setBool(ctx, benchRanKey(s.id), true); RideHub.log("TEST start ${s.id}") }) {
+                        TonalButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = { scenario = s; idx = 0; Prefs.setBool(ctx, benchRanKey(s.id), true); RideHub.log("TEST start ${s.id}") }) {
                             Text(s.title + if (s.remote) "  · remote" else "", fontSize = 13.sp)
                         }
                     }
@@ -248,14 +252,14 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
                     Text(sc.help, fontSize = 12.sp, color = muted)
                 }
                 1 -> if (simList == null) {
-                    if (trips == null) Button(shape = Corner, enabled = busy == null, onClick = {
+                    if (trips == null) PillButton(shape = Corner, enabled = busy == null, onClick = {
                         busy = "Reading logs…"
                         scope.launch { trips = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Bench.trips() }.getOrDefault(emptyList()) }; busy = null }
                     }) { Text("Find rides with navigation (last 7 days)") }
                     trips?.let { list ->
                         if (list.isEmpty()) Text("No navigation found in the logs.", fontSize = 12.sp, color = muted)
                         list.take(15).forEach { (day, trip) ->
-                            OutlinedButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = {
+                            TonalButton(shape = Corner, modifier = Modifier.fillMaxWidth(), onClick = {
                                 sim = trip.steps; simName = "$day ${trip.label}"; idx = 0; RideHub.log("TEST replay $day ${trip.start}–${trip.end}")
                             }) { Text("$day · ${trip.label}", fontSize = 12.sp) }
                         }
@@ -264,7 +268,7 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
                 2 -> if (simList == null) {
                     OutlinedTextField(from, { from = it }, label = { Text("From (place, address or lat,lng)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(to, { to = it }, label = { Text("To") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Button(shape = Corner, enabled = busy == null && from.isNotBlank() && to.isNotBlank(), onClick = {
+                    PillButton(shape = Corner, enabled = busy == null && from.isNotBlank() && to.isNotBlank(), onClick = {
                         busy = "Finding the route…"; error = null
                         scope.launch {
                             val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Bench.route(ctx, from, to) } }
@@ -290,10 +294,10 @@ private fun TestBenchCard(now: Long, onView: (BenchView?) -> Unit) {
                     valueRange = 0f..(count - 1).toFloat(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(shape = Corner, enabled = idx > 0, onClick = { idx--; playing = false }) { Text("◀") }
-                    if (step?.type == "menu-pick" || step?.type == "menu-open") OutlinedButton(shape = Corner, onClick = { Bench.run(Bench.Step("menu-pick", "pick")) }) { Text("Pick now") }
-                    if (tab != 0) OutlinedButton(shape = Corner, onClick = { playing = !playing }) { Text(if (playing) "Pause" else "Play") }
-                    OutlinedButton(shape = Corner, enabled = idx < count - 1, onClick = { idx++; playing = false }) { Text("▶") }
+                    TonalButton(shape = Corner, enabled = idx > 0, onClick = { idx--; playing = false }) { Text("◀") }
+                    if (step?.type == "menu-pick" || step?.type == "menu-open") TonalButton(shape = Corner, onClick = { Bench.run(Bench.Step("menu-pick", "pick")) }) { Text("Pick now") }
+                    if (tab != 0) TonalButton(shape = Corner, onClick = { playing = !playing }) { Text(if (playing) "Pause" else "Play") }
+                    TonalButton(shape = Corner, enabled = idx < count - 1, onClick = { idx++; playing = false }) { Text("▶") }
                 }
                 MarkRow(stepKey) { ok, note ->
                     val where = if (tab == 0) sc!!.id else "route $simName"
@@ -321,8 +325,8 @@ private fun MarkRow(key: String, onMark: (Boolean, String) -> Unit) {
     var note by remember(key) { mutableStateOf("") }
     OutlinedTextField(note, { note = it }, label = { Text("Note (what the cluster showed)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(shape = Corner, onClick = { onMark(true, note); note = "" }) { Text("✓ Matches") }
-        OutlinedButton(shape = Corner, onClick = { onMark(false, note); note = "" }) { Text("✗ Different") }
+        PillButton(shape = Corner, onClick = { onMark(true, note); note = "" }) { Text("✓ Matches") }
+        TonalButton(shape = Corner, onClick = { onMark(false, note); note = "" }) { Text("✗ Different") }
     }
 }
 

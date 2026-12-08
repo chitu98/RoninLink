@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.PillButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,7 +91,7 @@ fun ColorPickerDialog(title: String, start: Color, maxValue: Float = 1f, onPick:
                 if (maxValue < 1f) Text("Backgrounds stay dark so text is always readable.", fontSize = 12.sp, color = muted)
             }
         },
-        confirmButton = { Button(shape = Corner, onClick = { onPick(color) }) { Text("Use", fontWeight = FontWeight.Medium) } },
+        confirmButton = { PillButton(shape = Corner, onClick = { onPick(color) }) { Text("Use", fontWeight = FontWeight.Medium) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

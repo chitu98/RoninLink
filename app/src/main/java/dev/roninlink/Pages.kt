@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,14 +39,45 @@ import dev.roninlink.ui.theme.accent
 import dev.roninlink.ui.theme.cardColors
 import dev.roninlink.ui.theme.muted
 
-/** Page title in the new look ("‹ Title" when [onBack] is given). */
+/** Page title in the new look; with [onBack] a round Back button sits before it (0.25.0 page mockups). */
 @Composable
 fun PageTitle(title: String, right: String? = null, onBack: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().then(if (onBack != null) Modifier.clickable(onClick = onBack) else Modifier).padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text((if (onBack != null) "‹  " else "") + title, fontSize = 26.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center) {
+                Icon(LineIcons.ChevronLeft, "Back", Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)
+            }
+            Spacer(Modifier.size(12.dp))
+        }
+        Text(title, fontSize = 26.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         right?.let { Text(it, fontSize = 13.sp, color = muted) }
     }
+}
+
+/** Small grey caps label above a group of cards ("HELMET VOICE"). */
+@Composable
+fun SectionLabel(text: String) {
+    Text(text.uppercase(), fontSize = 12.sp, color = muted, letterSpacing = 0.8.sp, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
+}
+
+/** Filter chip: accent when on, grey otherwise; the colour fades. */
+@Composable
+fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
+    val bg by androidx.compose.animation.animateColorAsState(if (on) accent else MaterialTheme.colorScheme.surfaceContainer, label = "chip")
+    val fg by androidx.compose.animation.animateColorAsState(if (on) MaterialTheme.colorScheme.onPrimary else muted, label = "chipText")
+    Text(text, fontSize = 13.sp, color = fg, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick)
+        .padding(horizontal = 14.dp, vertical = 8.dp))
+}
+
+/** A number that rolls up/down when it changes (0.25.0 motion). */
+@Composable
+fun RollText(text: String, fontSize: androidx.compose.ui.unit.TextUnit, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier,
+             fontWeight: FontWeight? = null) {
+    androidx.compose.animation.AnimatedContent(text, modifier = modifier, label = "roll", transitionSpec = {
+        (androidx.compose.animation.slideInVertically { it / 2 } + androidx.compose.animation.fadeIn()) togetherWith
+            (androidx.compose.animation.slideOutVertically { -it / 2 } + androidx.compose.animation.fadeOut())
+    }) { v -> Text(v, fontSize = fontSize, color = color, fontWeight = fontWeight, maxLines = 1) }
 }
 
 /** A list row: icon, title, a right-hand value and ›. */
@@ -100,7 +134,7 @@ fun BikeLive(t: dev.roninlink.protocol.Telemetry) {
             row.forEach { (icon, v, label) ->
                 Column(Modifier.weight(1f).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icon, label, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurface)
-                    Text(v, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = if (label == "engine" && warm != null) accent else MaterialTheme.colorScheme.onSurface,
+                    RollText(v, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = if (label == "engine" && warm != null) accent else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(top = 6.dp))
                     Text(label, fontSize = 12.sp, color = muted)
                 }
@@ -178,4 +212,64 @@ fun ToolsSwitch(selected: String, onSelect: (String) -> Unit) {
             }
         }
     }
+}
+
+/**
+ * Fuel page top (0.25.0 mockup): the range as a big number, the gauge bars, then three tiles (this ride km/l,
+ * recent km/l, cost per km). The details card follows below unchanged.
+ */
+@Composable
+fun FuelHero() {
+    val ctx = LocalContext.current
+    val t by RideHub.telemetry.collectAsState()
+    val live by RideHub.fuelLive.collectAsState()
+    val range = remember(live?.km?.toInt(), t.odometerKm?.toInt()) { runCatching { FuelModel.range(ctx) }.getOrNull() }
+    Card(Modifier.fillMaxWidth(), colors = cardColors()) {
+        Column(Modifier.padding(18.dp)) {
+            Text("Range", fontSize = 13.sp, color = muted)
+            Row(verticalAlignment = Alignment.Bottom) {
+                RollText(range?.let { "%.0f".format(it.km) } ?: "–", fontSize = 44.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(range?.let { "  km · about %.1f L left".format(it.leftL) } ?: "  km", fontSize = 15.sp, color = muted, modifier = Modifier.padding(bottom = 7.dp))
+            }
+            val bars = t.fuelRaw?.coerceIn(0, 9)
+            val slots = maxOf(7, bars ?: 0)
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(slots) { i ->
+                    Box(Modifier.weight(1f).height(10.dp).background(if (bars != null && i < bars) accent else MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(5.dp)))
+                }
+            }
+            Text(bars?.let { "$it bars on the gauge" } ?: "Gauge shows when the bike is connected", fontSize = 12.sp, color = muted, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+    val price = Prefs.petrolPrice(ctx)
+    val recent = range?.kmPerL
+    val tiles = listOf(
+        (live?.rideKmPerL?.let { "%.0f".format(it) } ?: "–") to "km/l this ride",
+        (recent?.let { "%.0f".format(it) } ?: "–") to "km/l recent",
+        (recent?.takeIf { it > 0 && price > 0 }?.let { "₹%.1f".format(price / it) } ?: "–") to "per km",
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.forEach { (v, label) ->
+            Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(18.dp)).padding(12.dp)) {
+                RollText(v, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                Text(label, fontSize = 12.sp, color = muted)
+            }
+        }
+    }
+}
+
+/**
+ * 0.25.0 motion: switches between a tab's main view ("") and an opened page. Opening slides the page in from the
+ * right over a slightly moving list; Back slides it out to the right.
+ */
+@Composable
+fun PageSwitch(page: String, content: @Composable (String) -> Unit) {
+    androidx.compose.animation.AnimatedContent(page, label = "page", transitionSpec = {
+        val opening = initialState.isEmpty() && targetState.isNotEmpty()
+        val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+        if (opening) (androidx.compose.animation.slideInHorizontally(spec) { it } + androidx.compose.animation.fadeIn()) togetherWith
+            (androidx.compose.animation.slideOutHorizontally(spec) { -it / 5 } + androidx.compose.animation.fadeOut())
+        else (androidx.compose.animation.slideInHorizontally(spec) { -it / 5 } + androidx.compose.animation.fadeIn()) togetherWith
+            (androidx.compose.animation.slideOutHorizontally(spec) { it } + androidx.compose.animation.fadeOut())
+    }) { p -> content(p) }
 }

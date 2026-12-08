@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.PillButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,7 @@ fun ToRunCard(ready: Boolean, busy: Boolean) {
                         Text(s.title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Text("Test bench (Bike → Cluster)", fontSize = 11.sp, color = muted)
                     }
-                    Button(shape = Corner, onClick = { RideHub.goTo.value = "bench:${s.id}" }) { Text("Open") }
+                    PillButton(shape = Corner, onClick = { RideHub.goTo.value = "bench:${s.id}" }) { Text("Open") }
                 }
             }
             labOpen.forEach { r ->
@@ -67,7 +68,7 @@ fun ToRunCard(ready: Boolean, busy: Boolean) {
                         Text(r.title.replace(Regex("^(NEW · |✓ done · )"), ""), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Text("Lab test · ${r.steps.size} steps (below under Downloaded tests)", fontSize = 11.sp, color = muted)
                     }
-                    Button(shape = Corner, enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run") }
+                    PillButton(shape = Corner, enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run") }
                 }
             }
             if (deleted.isNotEmpty()) Text("${deleted.size} downloaded test(s) deleted: Restore under Downloaded tests.", fontSize = 12.sp, color = muted)

@@ -1,10 +1,13 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.TonalButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -237,14 +240,20 @@ fun BottomBar(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
             tabs.forEachIndexed { i, name ->
                 val on = i == selected
+                // 0.25.0: the pill grows and fades between tabs instead of jumping
+                val edge by androidx.compose.animation.animateColorAsState(if (on) accent else Color.Transparent, label = "tabEdge")
                 Row(
-                    Modifier.clickable { onSelect(i) }
-                        .then(if (on) Modifier.border(1.5.dp, accent, RoundedCornerShape(18.dp)) else Modifier)
+                    Modifier.clip(RoundedCornerShape(18.dp)).clickable { onSelect(i) }
+                        .border(1.5.dp, edge, RoundedCornerShape(18.dp))
+                        .animateContentSize()
                         .padding(horizontal = if (on) 20.dp else 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(icons.getOrElse(i) { LineIcons.Home }, name, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurface)
-                    if (on) Text("  $name", fontSize = 16.sp)
+                    androidx.compose.animation.AnimatedVisibility(on, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandHorizontally(),
+                        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkHorizontally()) {
+                        Text("  $name", fontSize = 16.sp)
+                    }
                 }
             }
         }
@@ -285,8 +294,8 @@ fun LookSettings() {
             Text("Best: a transparent PNG, side view facing right, about 1600 × 900 px (at least 1200 px wide), under 2 MB. " +
                 "Kept on this phone and in your private backup only.", fontSize = 12.sp, color = muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(shape = Corner, onClick = { runCatching { pick.launch("image/*") }.onFailure { msg = "Could not open the picker" } }) { Text("Choose photo") }
-                if (hasPhoto) OutlinedButton(shape = Corner, onClick = { BikePhoto.reset(ctx); msg = "Back to the drawing" }) { Text("Reset") }
+                TonalButton(shape = Corner, onClick = { runCatching { pick.launch("image/*") }.onFailure { msg = "Could not open the picker" } }) { Text("Choose photo") }
+                if (hasPhoto) TonalButton(shape = Corner, onClick = { BikePhoto.reset(ctx); msg = "Back to the drawing" }) { Text("Reset") }
             }
             msg?.let { Text(it, fontSize = 12.sp, color = accent) }
         }

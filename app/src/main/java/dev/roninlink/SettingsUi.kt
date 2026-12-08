@@ -1,5 +1,7 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.PillButton
+import dev.roninlink.ui.theme.TonalButton
 import dev.roninlink.ui.theme.Corner
 import dev.roninlink.ui.theme.RoninTheme
 import dev.roninlink.ui.theme.accent
@@ -51,10 +53,11 @@ import kotlinx.coroutines.withContext
 
 @Composable
 private fun SwitchRow(label: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            Column { Text(label); Text(sub, fontSize = 12.sp, color = muted) }
+        }
         Switch(checked = checked, onCheckedChange = onChange)
-        Spacer(Modifier.padding(4.dp))
-        Column { Text(label); Text(sub, fontSize = 12.sp, color = muted) }
     }
 }
 
@@ -77,7 +80,7 @@ fun Dropdown(title: String, options: List<Pair<String, String>>, selected: Strin
     Column(Modifier.fillMaxWidth()) {
         Text(title, fontSize = 13.sp, color = muted)
         androidx.compose.foundation.layout.Box {
-            OutlinedButton(shape = Corner, onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            TonalButton(shape = Corner, onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
                 leading?.let { it(selected); Spacer(Modifier.padding(4.dp)) }
                 Text(current, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
                 Text(" ▾")
@@ -127,8 +130,8 @@ fun NavigationSettings() {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(2 to "20%", 3 to "30%", 4 to "40%", 5 to "50%", 10 to "Max").forEach { (lv, label) ->
                     val chosen = bright == lv
-                    if (chosen) Button(shape = Corner, enabled = link == Link.READY, onClick = { RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
-                    else OutlinedButton(shape = Corner, enabled = link == Link.READY, onClick = { bright = lv; RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+                    if (chosen) PillButton(shape = Corner, enabled = link == Link.READY, onClick = { RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+                    else TonalButton(shape = Corner, enabled = link == Link.READY, onClick = { bright = lv; RideService.instance?.setBrightness(lv) }, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
                 }
             }
             Text("Applied again at every connection once set.", fontSize = 12.sp, color = muted)
@@ -166,9 +169,9 @@ private fun TimingSettings() {
                 Text(title, fontSize = 14.sp)
                 Text(show(value) + if (own) " (yours; default ${show(remote)})" else " (default)", fontSize = 12.sp, color = if (own) accent else muted, style = LiveValue)
             }
-            OutlinedButton(shape = Corner, enabled = value > min, onClick = { Remote.Local.set(ctx, key, (value - step).coerceAtLeast(min)) }) { Text("−") }
+            TonalButton(shape = Corner, enabled = value > min, onClick = { Remote.Local.set(ctx, key, (value - step).coerceAtLeast(min)) }) { Text("−") }
             Spacer(Modifier.padding(2.dp))
-            OutlinedButton(shape = Corner, enabled = value < max, onClick = { Remote.Local.set(ctx, key, (value + step).coerceAtMost(max)) }) { Text("+") }
+            TonalButton(shape = Corner, enabled = value < max, onClick = { Remote.Local.set(ctx, key, (value + step).coerceAtMost(max)) }) { Text("+") }
             if (own) androidx.compose.material3.TextButton(onClick = { Remote.Local.set(ctx, key, null) }) { Text("Default") }
         }
     }
@@ -237,13 +240,14 @@ fun IButtonSettings() {
                 }
             }
             var smart by remember { mutableStateOf(Prefs.smartMenu(ctx)) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = smart, onCheckedChange = { smart = it; Prefs.setSmartMenu(ctx, it) })
-                Spacer(Modifier.padding(4.dp))
-                Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                    Column {
                     Text("Smart order")
                     Text("Ringing: ANSWER, REJECT first. Navigating: NAV INFO, SHARE ETA, FUEL, STOP NAV. Music: NEXT SONG. Then your order.", fontSize = 12.sp, color = muted)
                 }
+                }
+                Switch(checked = smart, onCheckedChange = { smart = it; Prefs.setSmartMenu(ctx, it) })
             }
             TimingSettings()
             ModeButtonSettings()
@@ -253,14 +257,14 @@ fun IButtonSettings() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}. ${f.name}", fontSize = 14.sp, modifier = Modifier.weight(1f))
                     UpDown(i, favs.size) { d -> favs = favs.moved(i, d); Prefs.setFavourites(ctx, favs) }
-                    OutlinedButton(shape = Corner, onClick = { favs = favs - f; Prefs.setFavourites(ctx, favs) }) { Text("Remove") }
+                    TonalButton(shape = Corner, onClick = { favs = favs - f; Prefs.setFavourites(ctx, favs) }) { Text("Remove") }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(shape = Corner, enabled = favs.size < 5, onClick = {
+                TonalButton(shape = Corner, enabled = favs.size < 5, onClick = {
                     pick.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
                 }) { Text("Add favourite") }
-                if (favs.isNotEmpty() && !canCall) OutlinedButton(shape = Corner, onClick = { askCall.launch(Manifest.permission.CALL_PHONE) }) { Text("Allow calls") }
+                if (favs.isNotEmpty() && !canCall) TonalButton(shape = Corner, onClick = { askCall.launch(Manifest.permission.CALL_PHONE) }) { Text("Allow calls") }
             }
             var bg by remember { mutableStateOf(Actions.canOpenFromBackground(ctx)) }
             if (!bg) {
@@ -269,10 +273,10 @@ fun IButtonSettings() {
                     fontSize = 13.sp, color = accent,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(shape = Corner, onClick = {
+                    PillButton(shape = Corner, onClick = {
                         SafeOpen.open(ctx, Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${ctx.packageName}")), "overlay settings")
                     }) { Text("Allow") }
-                    OutlinedButton(shape = Corner, onClick = { bg = Actions.canOpenFromBackground(ctx) }) { Text("I have allowed it") }
+                    TonalButton(shape = Corner, onClick = { bg = Actions.canOpenFromBackground(ctx) }) { Text("I have allowed it") }
                 }
             }
             Text("Music app to start when nothing is playing", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
@@ -280,7 +284,7 @@ fun IButtonSettings() {
                 music = it; Prefs.setMusicApp(ctx, it)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(shape = Corner, onClick = { RideService.instance?.onIButtonLong(simulated = true) }) { Text("Try it (as a long press)") }
+                PillButton(shape = Corner, onClick = { RideService.instance?.onIButtonLong(simulated = true) }) { Text("Try it (as a long press)") }
             }
             val marks = Prefs.marks(ctx)
             if (marks.isNotEmpty()) Text("Marked: " + marks.takeLast(3).reversed().joinToString(" · "), fontSize = 12.sp, color = muted)
@@ -307,13 +311,13 @@ fun PlacesCard() {
                         Text(pl.value, fontSize = 12.sp, color = muted)
                     }
                     UpDown(i, places.size) { d -> places = places.moved(i, d); Prefs.setPlaces(ctx, places) }
-                    OutlinedButton(shape = Corner, onClick = { places = places - pl; Prefs.setPlaces(ctx, places) }) { Text("Remove") }
+                    TonalButton(shape = Corner, onClick = { places = places - pl; Prefs.setPlaces(ctx, places) }) { Text("Remove") }
                 }
             }
             if (places.size < 5) {
                 androidx.compose.material3.OutlinedTextField(name, { name = it.take(20) }, label = { Text("Name (Home, Office …)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 androidx.compose.material3.OutlinedTextField(addr, { addr = it }, label = { Text("Address, place name or lat,lng") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Button(shape = Corner, enabled = name.isNotBlank() && addr.isNotBlank(), onClick = {
+                PillButton(shape = Corner, enabled = name.isNotBlank() && addr.isNotBlank(), onClick = {
                     places = places + Prefs.Entry(name.trim(), addr.trim()); Prefs.setPlaces(ctx, places); name = ""; addr = ""
                 }) { Text("Add place") }
             }
@@ -352,7 +356,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Downloaded tests", fontWeight = FontWeight.Bold)
             Text("New tests arrive here without an app update. They run only when the bike is stopped.", fontSize = 13.sp)
-            OutlinedButton(shape = Corner, onClick = { scope.launch { result = withContext(Dispatchers.IO) { Remote.refresh(ctx) } } }) { Text("Check for tests") }
+            TonalButton(shape = Corner, onClick = { scope.launch { result = withContext(Dispatchers.IO) { Remote.refresh(ctx) } } }) { Text("Check for tests") }
             Text("Last check: $result", fontSize = 12.sp, color = muted)
             val fmt = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
             @Suppress("UNUSED_EXPRESSION") runs   // re-read the marks after a test finishes
@@ -364,7 +368,7 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             undo?.let { u ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Deleted: ${u.title.take(30)}", fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Button(shape = Corner, onClick = { deleted = deleted - u.id; Prefs.setTestsDeleted(ctx, deleted); undo = null }) { Text("Undo") }
+                    PillButton(shape = Corner, onClick = { deleted = deleted - u.id; Prefs.setTestsDeleted(ctx, deleted); undo = null }) { Text("Undo") }
                 }
             }
             val visible = recipes.filter { it.id !in deleted }
@@ -385,13 +389,13 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
                     if (!isDone && r.help.isNotBlank()) Text(r.help, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!isDone) {
-                            Button(shape = Corner, enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run (${r.steps.size})") }
-                            OutlinedButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
-                            OutlinedButton(shape = Corner, onClick = { done = done + r.id; Prefs.setTestsDone(ctx, done) }) { Text("Done") }
+                            PillButton(shape = Corner, enabled = ready && !busy, onClick = { note = svc?.runRecipe(r) ?: "" }) { Text("Run (${r.steps.size})") }
+                            TonalButton(shape = Corner, enabled = busy, onClick = { svc?.labStop() }) { Text("Stop") }
+                            TonalButton(shape = Corner, onClick = { done = done + r.id; Prefs.setTestsDone(ctx, done) }) { Text("Done") }
                         } else {
-                            OutlinedButton(shape = Corner, onClick = { done = done - r.id; Prefs.setTestsDone(ctx, done) }) { Text("Back to list") }
+                            TonalButton(shape = Corner, onClick = { done = done - r.id; Prefs.setTestsDone(ctx, done) }) { Text("Back to list") }
                         }
-                        OutlinedButton(shape = Corner, onClick = { deleted = deleted + r.id; Prefs.setTestsDeleted(ctx, deleted); undo = r }) { Text("Delete") }
+                        TonalButton(shape = Corner, onClick = { deleted = deleted + r.id; Prefs.setTestsDeleted(ctx, deleted); undo = r }) { Text("Delete") }
                     }
                 }
             }
@@ -399,10 +403,10 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             open.sortedBy { if (Prefs.recipeRan(ctx, it.id) == 0L) 0 else 1 }.forEach { TestRow(it, false) }
             if (open.isEmpty()) Text("No open tests.", fontSize = 13.sp, color = muted)
             if (finished.isNotEmpty()) {
-                OutlinedButton(shape = Corner, onClick = { showDone = !showDone }) { Text((if (showDone) "▾ " else "▸ ") + "Done (${finished.size})") }
+                TonalButton(shape = Corner, onClick = { showDone = !showDone }) { Text((if (showDone) "▾ " else "▸ ") + "Done (${finished.size})") }
                 if (showDone) finished.forEach { TestRow(it, true) }
             }
-            if (deleted.isNotEmpty()) OutlinedButton(shape = Corner, onClick = { deleted = emptySet(); Prefs.setTestsDeleted(ctx, deleted) }) {
+            if (deleted.isNotEmpty()) TonalButton(shape = Corner, onClick = { deleted = emptySet(); Prefs.setTestsDeleted(ctx, deleted) }) {
                 Text("Restore ${deleted.size} deleted")
             }
             if (note.isNotEmpty()) Text(note, color = RoninTheme.ext.bad)
@@ -414,15 +418,15 @@ fun LabExtras(ready: Boolean, busy: Boolean) {
             Text("Music and i-button test", fontWeight = FontWeight.Bold)
             Text("Play something in your music app first. Listen in the helmet.", fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(shape = Corner, onClick = { Actions.media(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Text("⏮") }
-                OutlinedButton(shape = Corner, onClick = { Actions.playPause(ctx) }) { Text("⏯") }
-                OutlinedButton(shape = Corner, onClick = { Actions.nextTrack(ctx) }) { Text("⏭") }
-                OutlinedButton(shape = Corner, enabled = ready, onClick = { svc?.labShowSong() }) { Text("Show song") }
+                TonalButton(shape = Corner, onClick = { Actions.media(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Text("⏮") }
+                TonalButton(shape = Corner, onClick = { Actions.playPause(ctx) }) { Text("⏯") }
+                TonalButton(shape = Corner, onClick = { Actions.nextTrack(ctx) }) { Text("⏭") }
+                TonalButton(shape = Corner, enabled = ready, onClick = { svc?.labShowSong() }) { Text("Show song") }
             }
             Text("Now playing: ${track ?: "–"}", fontSize = 12.sp, color = muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(shape = Corner, onClick = { svc?.onIButtonLong(simulated = true) }) { Text("Simulate long press") }
-                OutlinedButton(shape = Corner, onClick = { svc?.runAction(IAction.STATUS) }) { Text("Speak status") }
+                PillButton(shape = Corner, onClick = { svc?.onIButtonLong(simulated = true) }) { Text("Simulate long press") }
+                TonalButton(shape = Corner, onClick = { svc?.runAction(IAction.STATUS) }) { Text("Speak status") }
             }
         }
     }
@@ -437,14 +441,15 @@ private fun ModeButtonSettings() {
     var on by remember { mutableStateOf(Prefs.modeGestures(ctx)) }
     var dbl by remember { mutableStateOf(Prefs.modeDouble(ctx)) }
     Text("MODE button", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = on, onCheckedChange = { on = it; Prefs.setModeGestures(ctx, it) })
-        Spacer(Modifier.padding(4.dp))
-        Text(
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            Text(
             "Each press still switches Urban/Rain. Menu open: press = next item. Parked: press = next info (range, trip, " +
                 "engine, battery, ETA). Double press = shortcut below (mode ends as before). Hold 4 s = back / close.",
             fontSize = 12.sp, color = muted,
         )
+        }
+        Switch(checked = on, onCheckedChange = { on = it; Prefs.setModeGestures(ctx, it) })
     }
     var back by remember { mutableStateOf(Prefs.modeMenuBack(ctx)) }
     var cues by remember { mutableStateOf(Prefs.buttonCues(ctx)) }
@@ -454,24 +459,26 @@ private fun ModeButtonSettings() {
         Choice("Back one item (the menu moves forward by itself)", back) { back = true; Prefs.setModeMenuBack(ctx, true) }
         Choice("Next item", !back) { back = false; Prefs.setModeMenuBack(ctx, false) }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = cues, onCheckedChange = { cues = it; Prefs.setButtonCues(ctx, it) })
-        Spacer(Modifier.padding(4.dp))
-        Text(
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            Text(
             "Beeps in the helmet. i-button: hold ~1 s until the beep, let go; wait for the \"ready\" chime (5–6 s) before " +
                 "the next press. MODE: a short pip = press seen; keep holding ~3 s until the double beep = back / close.",
             fontSize = 12.sp, color = muted,
         )
+        }
+        Switch(checked = cues, onCheckedChange = { cues = it; Prefs.setButtonCues(ctx, it) })
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = learnOn, onCheckedChange = { learnOn = it; Prefs.setMenuLearning(ctx, it) })
-        Spacer(Modifier.padding(4.dp))
-        Column {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            Column {
             Text("Learn menu order", fontSize = 14.sp)
             Text("What you pick at this time of day comes first (e.g. WORK in the morning, HOME after 6 pm).", fontSize = 12.sp, color = muted)
         }
+        }
+        Switch(checked = learnOn, onCheckedChange = { learnOn = it; Prefs.setMenuLearning(ctx, it) })
     }
-    if (learnOn) OutlinedButton(shape = Corner, onClick = { Prefs.setMenuLearn(ctx, null) }) { Text("Forget learned order") }
+    if (learnOn) TonalButton(shape = Corner, onClick = { Prefs.setMenuLearn(ctx, null) }) { Text("Forget learned order") }
     if (on) {
         Dropdown("Double press does", listOf(IAction.NAV_INFO, IAction.STATUS, IAction.DASH, IAction.ENGINE, IAction.SHARE_ETA,
             IAction.NEXT, IAction.PLAY_PAUSE, IAction.MARK, IAction.REPORT, IAction.MENU, IAction.OFF).map { it.name to it.label }, dbl.name) {
@@ -497,9 +504,9 @@ private fun NewItemPermissions(favs: List<Prefs.Entry>) {
             "(and where you are, if allowed) to the contact below.", fontSize = 12.sp, color = muted,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!answer) OutlinedButton(shape = Corner, onClick = { askAnswer.launch(Manifest.permission.ANSWER_PHONE_CALLS) }) { Text("Allow answering") }
-        if (!sms) OutlinedButton(shape = Corner, onClick = { askSms.launch(Manifest.permission.SEND_SMS) }) { Text("Allow SMS") }
-        if (!loc) OutlinedButton(shape = Corner, onClick = {
+        if (!answer) TonalButton(shape = Corner, onClick = { askAnswer.launch(Manifest.permission.ANSWER_PHONE_CALLS) }) { Text("Allow answering") }
+        if (!sms) TonalButton(shape = Corner, onClick = { askSms.launch(Manifest.permission.SEND_SMS) }) { Text("Allow SMS") }
+        if (!loc) TonalButton(shape = Corner, onClick = {
             askLoc.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }) { Text("Allow location") }
     }
@@ -544,8 +551,8 @@ fun IconSettings() {
                 }
                 if (open == key) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(shape = Corner, enabled = now != dev.roninlink.protocol.TurnCodes.BLANK, onClick = { msg = RideService.instance?.previewIcon(now) }) { Text("Show on bike") }
-                        OutlinedButton(shape = Corner, onClick = { Prefs.setIcon(ctx, key, null); ver++ }) { Text("Default") }
+                        TonalButton(shape = Corner, enabled = now != dev.roninlink.protocol.TurnCodes.BLANK, onClick = { msg = RideService.instance?.previewIcon(now) }) { Text("Show on bike") }
+                        TonalButton(shape = Corner, onClick = { Prefs.setIcon(ctx, key, null); ver++ }) { Text("Default") }
                     }
                     Dropdown("Picture", listOf(dev.roninlink.protocol.TurnCodes.BLANK.toString() to "Blank (no picture)") +
                         dev.roninlink.protocol.Icons.all.map { it.code.toString() to "%02X · %s".format(it.code, it.name) }, now.toString(),

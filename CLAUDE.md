@@ -193,6 +193,11 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   `HotEngineFeature` (toggle `hotEngineAlert`, rearm < 100 °C, 10 min gap); UNLOCK (was 12 chars); USED/COST from 10 ml.
   Look stores ARGB (`accentArgb`/`backgroundArgb`, old index keys migrated), presets incl. Black, `ColorPickerDialog` +
   `SwatchRow` (ColorPicker.kt), background capped at HSV value `BG_MAX_VALUE` 0.30 (text is always light).
+* 0.25.0 (page mockups v5): `ui/theme/Controls.kt` PillButton/TonalButton replace Button/OutlinedButton everywhere
+  (use them, not Material's); switch rows = label (weight 1) then Switch; `AppShapes` medium 22 dp (cards), extraSmall 14 dp
+  (fields); Pages.kt: PageTitle round Back, SectionLabel, Chip, RollText, PageSwitch (slide pages; Ride tab `RidePage`,
+  Settings sections), FuelHero; Log lines in one card (no LazyColumn spacing; blocks get a Spacer); manifest
+  enableOnBackInvokedCallback (predictive back; never override onBackPressed, use BackHandler).
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

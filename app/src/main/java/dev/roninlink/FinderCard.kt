@@ -1,5 +1,7 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.PillButton
+import dev.roninlink.ui.theme.TonalButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,7 +64,7 @@ fun BikeFinderCard(ready: Boolean) {
             running?.let { Text(prompt, fontWeight = FontWeight.Bold, color = accent) }
             FINDER_STEPS.forEach { step ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(shape = Corner, enabled = ready && parked && running == null, onClick = {
+                    TonalButton(shape = Corner, enabled = ready && parked && running == null, onClick = {
                         running = step
                         scope.launch {
                             val f = RideHub.finder
@@ -84,7 +86,7 @@ fun BikeFinderCard(ready: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value, { value = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text("Number") },
                     singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                Button(shape = Corner, enabled = ready && value.toDoubleOrNull() != null, onClick = {
+                PillButton(shape = Corner, enabled = ready && value.toDoubleOrNull() != null, onClick = {
                     val v = value.toDouble()
                     found = RideHub.finder.findValue(v)
                     RideHub.log("VALUE $value: " + (found.orEmpty().joinToString("; ").ifBlank { "not found" }))

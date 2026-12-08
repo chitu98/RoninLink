@@ -1,6 +1,12 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.25.0
+* New look on every page: buttons are filled pills (yellow = main action, grey = second), switches sit on the right of their text, cards are rounder, and opened pages have a round Back button.
+* Pages slide in from the right and back out on Back (with Android's predictive back gesture); the bottom bar's pill grows and fades between tabs; live numbers roll when they change.
+* Log: live share and backup first, then Export / Report / Clear, filter chips, and the lines in one card with the time in grey and important tags (STOP, RIDE, FRAMES, WARMUP, HOT, errors) in your accent colour.
+* Fuel: the range as a big number with the gauge bars, then km/l this ride, recent km/l and cost per km; the details follow below.
+
 ## 0.24.0
 * Settings → Look: background presets from Black and Night to Light grey, a darker ↔ lighter slider down to pure black, and a colour picker (+) for both the accent and the background (colour, strength, brightness or a hex code). Text on the accent turns white on dark accents.
 * Smoother app: the update is now an optimised build (the old ones were debug builds, which run much slower), with Compose's startup profiles applied at install.

@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.TonalButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +60,7 @@ fun PermissionsSection() {
                             color = if (ok) RoninTheme.ext.good else if (p.needed) accent else muted)
                         Text(p.why, fontSize = 12.sp, color = muted)
                     }
-                    if (!ok) OutlinedButton(shape = Corner, onClick = {
+                    if (!ok) TonalButton(shape = Corner, onClick = {
                         runCatching {
                             if (p.runtime.isNotEmpty()) launcher.launch(p.runtime.toTypedArray())
                             else p.settings?.let { SafeOpen.open(ctx, it(ctx), p.title) }
@@ -86,8 +87,8 @@ fun PermissionNotice(onOpen: () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${missing.size} permission${if (missing.size > 1) "s" else ""} missing", color = accent, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            OutlinedButton(shape = Corner, onClick = onOpen) { Text("Open") }
-            OutlinedButton(shape = Corner, onClick = { hidden = key; Prefs.setStr(ctx, "permNoticeHidden", key) }, modifier = Modifier.padding(start = 8.dp)) { Text("×") }
+            TonalButton(shape = Corner, onClick = onOpen) { Text("Open") }
+            TonalButton(shape = Corner, onClick = { hidden = key; Prefs.setStr(ctx, "permNoticeHidden", key) }, modifier = Modifier.padding(start = 8.dp)) { Text("×") }
         }
     }
 }
@@ -130,9 +131,11 @@ fun MenuSlotsSettings() {
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Main menu: 4 fixed items, then MORE", fontWeight = FontWeight.Bold)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                    Text("Same places every time, so you can count presses", fontSize = 13.sp)
+                }
                 androidx.compose.material3.Switch(checked = on, onCheckedChange = { on = it; Prefs.setBool(ctx, "fixedSlots", it) })
-                Text("  Same places every time, so you can count presses", fontSize = 13.sp)
             }
             if (on) {
                 val kinds = listOf(MenuSlots.AUTO to "ENGINE while warming, else most used", MenuSlots.PLACE to "Place for the time of day",

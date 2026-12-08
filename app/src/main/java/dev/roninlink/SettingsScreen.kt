@@ -1,5 +1,6 @@
 package dev.roninlink
 
+import dev.roninlink.ui.theme.TonalButton
 import kotlinx.coroutines.launch
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -113,9 +114,11 @@ fun SettingsTab() {
     val ctx = LocalContext.current
     // 0.23.1: one list of rows (reference design); a row opens its section as a page, Back returns
     androidx.activity.compose.BackHandler(enabled = open.isNotEmpty() && words.isEmpty()) { open = "" }
+    // 0.25.0: a section page slides in from the right, Back slides it out
+    PageSwitch(if (words.isEmpty()) open else "") { shownPage ->
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val page = sections.firstOrNull { it.title == open }
-        if (page != null && words.isEmpty()) {
+        val page = sections.firstOrNull { it.title == shownPage }
+        if (page != null) {
             PageTitle(page.title, onBack = { open = "" })
             page.content(query)
             Spacer(Modifier.height(16.dp))
@@ -158,6 +161,7 @@ fun SettingsTab() {
             Spacer(Modifier.height(16.dp))
         }
     }
+    }
 }
 
 /** Welcome text, 24-hour clock, forget the bike. */
@@ -174,13 +178,14 @@ private fun BikeBasics() {
                 label = { Text("Welcome text on cluster (up to 40, long text scrolls)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
             Text("Long-press the app icon for a \"Ride home\" shortcut.", fontSize = 12.sp, color = muted)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                    Text("24-hour clock on cluster")
+                }
                 Switch(checked = use24, onCheckedChange = { use24 = it; Prefs.setUse24h(ctx, it) })
-                Spacer(Modifier.padding(4.dp))
-                Text("24-hour clock on cluster")
             }
             if (saved != null && BikePresence.supported) NearBike()
-            if (saved != null) OutlinedButton(shape = Corner, onClick = {
+            if (saved != null) TonalButton(shape = Corner, onClick = {
                 RideService.start(ctx, RideService.ACTION_DISCONNECT)
                 Prefs.forgetBike(ctx); saved = null; RideHub.prefsVersion.value++
             }) { Text("Forget this bike") }
@@ -220,16 +225,17 @@ private fun FeatureToggles(query: String) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SettingsRegistry.toggles.filter { SettingsRegistry.matches(it, query) }.forEach { t ->
                 var on by remember(t.key) { mutableStateOf(Prefs.bool(ctx, t.key, t.default)) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = on, onCheckedChange = { on = it; Prefs.setBool(ctx, t.key, it) })
-                    Spacer(Modifier.padding(4.dp))
-                    Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                        Column {
                         Text(t.title)
                         Text(t.help, fontSize = 12.sp, color = muted)
                     }
+                    }
+                    Switch(checked = on, onCheckedChange = { on = it; Prefs.setBool(ctx, t.key, it) })
                 }
             }
-            if (Prefs.spokenAlerts(ctx)) OutlinedButton(shape = Corner, onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
+            if (Prefs.spokenAlerts(ctx)) TonalButton(shape = Corner, onClick = { RideService.instance?.alert("RoninLink voice check.", "VOICE OK", "ALERT test") }) { Text("Test voice") }
             AutoReplySetting()
         }
     }
@@ -243,16 +249,17 @@ private fun AutoReplySetting() {
     val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         reply = AutoReply.hasPermissions(ctx); Prefs.setAutoReply(ctx, reply)
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            Column {
+            Text("Auto-reply to missed calls while riding")
+            Text("Sends an SMS once per caller per 30 min", fontSize = 12.sp, color = muted)
+        }
+        }
         Switch(checked = reply, onCheckedChange = { on ->
             if (on && !AutoReply.hasPermissions(ctx)) askSms.launch(AutoReply.PERMISSIONS)
             else { reply = on; Prefs.setAutoReply(ctx, on) }
         })
-        Spacer(Modifier.padding(4.dp))
-        Column {
-            Text("Auto-reply to missed calls while riding")
-            Text("Sends an SMS once per caller per 30 min", fontSize = 12.sp, color = muted)
-        }
     }
     if (reply) OutlinedTextField(
         replyText, { replyText = it.take(140); Prefs.setAutoReplyText(ctx, replyText) },
@@ -265,8 +272,8 @@ private fun AutoReplySetting() {
 fun SubTabs(items: List<String>, selected: String, onSelect: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { name ->
-            if (name == selected) androidx.compose.material3.Button(shape = Corner, onClick = { onSelect(name) }) { Text(name) }
-            else OutlinedButton(shape = Corner, onClick = { onSelect(name) }) { Text(name, color = accent) }
+            if (name == selected) dev.roninlink.ui.theme.PillButton(shape = Corner, onClick = { onSelect(name) }) { Text(name) }
+            else TonalButton(shape = Corner, onClick = { onSelect(name) }) { Text(name, color = accent) }
         }
     }
 }
@@ -284,7 +291,7 @@ private fun VoiceSettings() {
     var cue by remember { mutableStateOf(Prefs.cueStyle(ctx)) }
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(shape = Corner, enabled = svc != null, onClick = { svc?.applyVoice(sample = true) }) { Text("Test voice") }
+            TonalButton(shape = Corner, enabled = svc != null, onClick = { svc?.applyVoice(sample = true) }) { Text("Test voice") }
             VoiceDevices()
             if (svc == null) Text("Connect the bike once (the ride service runs) to list the voices.", fontSize = 12.sp, color = muted)
             Text("Voice", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -337,7 +344,7 @@ private fun VoiceDevices() {
     }
     Text("Pick your helmet intercom to keep the phone quiet without it. Any = always, also on the phone speaker.", fontSize = 12.sp, color = muted)
     if (paired.isEmpty()) Text("No paired Bluetooth audio devices found.", fontSize = 12.sp, color = muted)
-    if (!mic) OutlinedButton(shape = Corner, onClick = { askMic.launch(android.Manifest.permission.RECORD_AUDIO) }) { Text("Allow microphone (menu REPORT)") }
+    if (!mic) TonalButton(shape = Corner, onClick = { askMic.launch(android.Manifest.permission.RECORD_AUDIO) }) { Text("Allow microphone (menu REPORT)") }
 }
 
 
@@ -367,7 +374,7 @@ private fun NearBike() {
         fontSize = 12.sp, color = muted,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!on) androidx.compose.material3.Button(shape = Corner, enabled = act != null, onClick = {
+        if (!on) dev.roninlink.ui.theme.PillButton(shape = Corner, enabled = act != null, onClick = {
             msg = "Letting go of the bike so Android can find it… (ignition on)"
             RideHub.log("PRESENCE pairing: app disconnects so the bike advertises again")
             RideService.start(ctx, RideService.ACTION_DISCONNECT)
@@ -381,7 +388,7 @@ private fun NearBike() {
                 }
             }
         }) { Text("Turn on") }
-        else OutlinedButton(shape = Corner, onClick = { BikePresence.off(ctx); on = false; msg = "Off: the app connects only when it runs." }) { Text("Turn off") }
+        else TonalButton(shape = Corner, onClick = { BikePresence.off(ctx); on = false; msg = "Off: the app connects only when it runs." }) { Text("Turn off") }
     }
     Text(if (on) "On" else "Off", fontSize = 12.sp, color = if (on) dev.roninlink.ui.theme.RoninTheme.ext.good else muted)
     msg?.let { Text(it, fontSize = 12.sp, color = accent) }
