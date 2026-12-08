@@ -17,7 +17,8 @@
       "Bash(mkdir:*)",
       "Bash(cp:*)",
       "Bash(unzip:*)",
-      "Bash(curl -s https://raw.githubusercontent.com/chitu98/:*)"
+      "Bash(curl -s https://raw.githubusercontent.com/chitu98/:*)",
+      "Bash(bash tools/audit.sh)"
     ]
   }
 }
