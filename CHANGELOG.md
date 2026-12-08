@@ -2,6 +2,7 @@
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
 ## 0.24.0
+* Settings → Look: background presets from Black and Night to Light grey, a darker ↔ lighter slider down to pure black, and a colour picker (+) for both the accent and the background (colour, strength, brightness or a hex code). Text on the accent turns white on dark accents.
 * Smoother app: the update is now an optimised build (the old ones were debug builds, which run much slower), with Compose's startup profiles applied at install.
 * 120 Hz: while the app is on screen it asks the phone for its top refresh rate (on the S23 keep Settings → Display → Motion smoothness on Adaptive). The log gets one FRAMES line per screen and minute (slow frames, worst frame) to find what still stutters.
 * Navigation: warm-up stages and alerts that had to wait now show over the road name when the next turn is more than 400 m away (8 Dec: NO REDLINE was dropped).

@@ -146,7 +146,7 @@ fun SettingsTab() {
             }
             fun right(t: String): Pair<String?, Boolean> = when (t) {
                 PERMS -> (if (missing > 0) "$missing missing" else "all set") to (missing > 0)
-                "Look" -> dev.roninlink.ui.theme.Look.accents[dev.roninlink.ui.theme.Look.accent.value].first to false
+                "Look" -> dev.roninlink.ui.theme.Look.accentName(dev.roninlink.ui.theme.Look.accent.value) to false
                 "Fuel" -> "₹%.0f/L".format(Prefs.petrolPrice(ctx)) to false
                 "What's new" -> ReleaseNotes.all.firstOrNull()?.version to false
                 else -> null to false

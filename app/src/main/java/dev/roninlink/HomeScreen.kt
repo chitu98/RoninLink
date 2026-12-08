@@ -258,21 +258,24 @@ fun LookSettings() {
     val a by Look.accent.collectAsState()
     val b by Look.background.collectAsState()
     var numbers by remember { mutableStateOf(Prefs.bool(ctx, "homeNumbers", true)) }
+    var picking by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf<String?>(null) }
     val v by BikePhoto.version.collectAsState()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) msg = BikePhoto.save(ctx, uri) }
     Card(Modifier.fillMaxWidth(), colors = cardColors()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Accent colour · ${Look.accents[a].first}", fontWeight = FontWeight.Medium)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Look.accents.forEachIndexed { i, (_, c) ->
-                    Box(Modifier.size(32.dp).then(if (i == a) Modifier.border(2.dp, Color.White, CircleShape) else Modifier).padding(3.dp)
-                        .background(c, CircleShape).clickable { Look.setAccent(ctx, i) })
-                }
+            // 0.24.0: presets + a colour picker for both (rider 8 Dec: "darker or black", "colour picker")
+            Text("Accent colour · ${Look.accentName(a)}", fontWeight = FontWeight.Medium)
+            SwatchRow(Look.accents.map { it.second }, a, { Look.setAccent(ctx, it) }) { picking = "accent" }
+            Text("Background · ${Look.backgroundName(b)}", fontWeight = FontWeight.Medium)
+            SwatchRow(Look.backgrounds.map { it.second }, b, { Look.setBackground(ctx, it) }) { picking = "background" }
+            val bv = hsvOf(b)
+            Text("Darker ↔ lighter", fontSize = 12.sp, color = muted)
+            Slider(value = bv[2], onValueChange = { Look.setBackground(ctx, hsvColor(bv[0], bv[1], it)) }, valueRange = 0f..Look.BG_MAX_VALUE)
+            when (picking) {
+                "accent" -> ColorPickerDialog("Accent colour", a, onPick = { Look.setAccent(ctx, it); picking = "" }, onDismiss = { picking = "" })
+                "background" -> ColorPickerDialog("Background", b, maxValue = Look.BG_MAX_VALUE, onPick = { Look.setBackground(ctx, it); picking = "" }, onDismiss = { picking = "" })
             }
-            Text("Background · darker ↔ lighter", fontWeight = FontWeight.Medium)
-            Slider(value = b.toFloat(), onValueChange = { Look.setBackground(ctx, it.toInt()) }, valueRange = 0f..(Look.backgrounds.size - 1).toFloat(),
-                steps = Look.backgrounds.size - 2)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Numbers under home icons", modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = numbers, onCheckedChange = { numbers = it; Prefs.setBool(ctx, "homeNumbers", it); RideHub.prefsVersion.value++ })

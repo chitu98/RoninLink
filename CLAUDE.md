@@ -191,6 +191,8 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   false while navigation owns the line; flashText pauses the road line; long road names scroll once (`scrolledRoad`,
   reset at READY) then hold `StreetText.short`; `WarmUp.spoken` (toggle `warmUpVoice`), `WarmUp.HOT_C` 110 for page +
   `HotEngineFeature` (toggle `hotEngineAlert`, rearm < 100 °C, 10 min gap); UNLOCK (was 12 chars); USED/COST from 10 ml.
+  Look stores ARGB (`accentArgb`/`backgroundArgb`, old index keys migrated), presets incl. Black, `ColorPickerDialog` +
+  `SwatchRow` (ColorPicker.kt), background capped at HSV value `BG_MAX_VALUE` 0.30 (text is always light).
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 
