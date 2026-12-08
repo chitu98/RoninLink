@@ -57,9 +57,10 @@ class ScreenshotTest {
     }
 
     private fun shot(name: String, content: @Composable () -> Unit) {
+        // pages run endless timers (countdowns, blink loops): a running clock never goes idle, so step it by hand
+        rule.mainClock.autoAdvance = false
         rule.setContent { RoninTheme { Surface(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) { content() } } } }
-        rule.mainClock.advanceTimeBy(1_500)     // let slide / fade animations finish
-        rule.waitForIdle()
+        repeat(15) { rule.mainClock.advanceTimeBy(100) }     // let slide / fade animations finish
         val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
