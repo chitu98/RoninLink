@@ -182,6 +182,8 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
 * 0.23.1 (step 2): `Pages.kt` (PageTitle, ListRow, RowsCard, ThinBar, BikeLive, RidesList, ToolsSwitch); BikeTab = BikeLive +
   ChainCard (bar) + rows to cluster/all data; Settings = one RowsCard, a row opens the section as a page (no reorder);
   Tools = ToolsSwitch; home chevron icon, bottom bar 76 dp.
+* 0.23.2: TRIP + SMOOTH merged into DASH (rider 8 Dec): `DashPages` ends with SMOOTH; menu DASH = one round now + spoken
+  (`dashText`), no per-ride on/off (`dashSession` gone); `IAction.merged()` maps saved TRIP/SMOOTH to DASH; MenuPlan justStopped -> DASH.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

@@ -1077,11 +1077,10 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         fun item(k: String): MenuItem? =
             if (k.startsWith("PLACE:")) places.indexOfFirst { "PLACE:${it.name}" == k }.takeIf { it >= 0 }?.let { placeItem(it, places[it]) }
             else runCatching { IAction.valueOf(k) }.getOrNull()?.let { a ->
-                val label = if (a == IAction.DASH && dashOn()) "DASH OFF" else a.menu
                 when {
                     a == IAction.CALL && Prefs.favourites(this).size > 1 -> MenuItem(a.menu, sub = callMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
                     a == IAction.HOME && places.size > 1 -> MenuItem(a.menu, sub = placeMenu(), key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a))
-                    else -> MenuItem(label, key = a.name, spoken = if (label == "DASH OFF") "dash off" else dev.roninlink.features.SpokenNames.of(a), run = { runAction(a) })
+                    else -> MenuItem(a.menu, key = a.name, spoken = dev.roninlink.features.SpokenNames.of(a), run = { runAction(a) })
                 }
             }
         val shown = main.mapNotNull { item(it) }
@@ -1296,9 +1295,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 speaker.say((km?.let { "Range about %.0f kilometres. ".format(it) } ?: "") + "Finding the nearest petrol pump.")
                 Actions.nearestFuel(this)
             }
-            IAction.TRIP -> { speaker.say(tripText()); showPages("TRIP", tripPages()); true }
-            IAction.DASH -> { toggleDash(); true }
-            IAction.SMOOTH -> { speaker.say(smoothText()); showPages("SMOOTH", smoothPages()); true }
+            IAction.TRIP, IAction.SMOOTH, IAction.DASH -> { speaker.say(dashText()); showPages("DASH", dashPages()); true }
             IAction.REPORT -> { startReport(); true }
             IAction.ENGINE -> { speaker.say(engineText()); showPages("ENGINE", enginePages()); true }
             IAction.ANSWER -> Actions.answerCall(this).also { ok ->
@@ -1315,7 +1312,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     // ---------- answers on the cluster (0.22.1, rider 5 Dec 2026: ENGINE/TRIP/STATUS only spoke; helmet off = nothing) ----------
 
-    private val PAGED = setOf(IAction.STATUS, IAction.TRIP, IAction.SMOOTH, IAction.ENGINE)
+    private val PAGED = setOf(IAction.STATUS, IAction.TRIP, IAction.SMOOTH, IAction.DASH, IAction.ENGINE)
     private var pagesJob: kotlinx.coroutines.Job? = null
 
     /** Each page on the text line for 3 s (above song/coach/info, below turns, alerts and the menu). */
@@ -1334,10 +1331,6 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         return dev.roninlink.protocol.ActionPages.engine(t.engineC, t.rpm ?: 0, w.sinceStartS(), w.secondsTo(dev.roninlink.protocol.WarmUp.WARM_C))
     }
 
-    private fun tripPages(): List<String> {
-        val f = RideHub.fuelLive.value
-        return dev.roninlink.protocol.ActionPages.trip(f?.km, f?.rideKmPerL, f?.usedMl, RideHub.smoothLive.value, Trips.ride.value?.km, Trips.fuel.value?.km)
-    }
 
     private fun statusPages(): List<String> {
         val eta = RideHub.nav.value?.etaMin?.let { m ->
@@ -1349,10 +1342,6 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         )
     }
 
-    private fun smoothPages(): List<String> {
-        val (b, a, j) = smooth.liveCounts() ?: Triple(0, 0, 0)
-        return dev.roninlink.protocol.ActionPages.smooth(RideHub.smoothLive.value, b, a, j)
-    }
 
     /** NAV INFO: "Turn right in 400 metres onto Sample Road. 6.2 kilometres left, arriving 8:42." */
     private fun navInfoText(n: NavState): String {
@@ -1367,18 +1356,6 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         return parts.joinToString(". ") + "."
     }
 
-    /** TRIP: distance, km/l, fuel used, Smooth score of this ride. */
-    private fun tripText(): String {
-        val f = RideHub.fuelLive.value
-        val parts = mutableListOf<String>()
-        f?.km?.takeIf { it > 0.05 }?.let { parts += "This ride %.1f kilometres".format(it) }
-        f?.rideKmPerL?.let { parts += "%.0f kilometres per litre".format(it) }
-        f?.usedMl?.takeIf { it > 0 }?.let { parts += "%.0f millilitres used".format(it) }
-        RideHub.smoothLive.value?.let { parts += "smooth score $it" }
-        Trips.ride.value?.let { parts += "long ride %.0f kilometres".format(it.km) }
-        Trips.fuel.value?.let { parts += "%.0f kilometres since refuel".format(it.km) }
-        return if (parts.isEmpty()) "No ride yet." else parts.joinToString(". ") + "."
-    }
 
     /** ENGINE: temperature and the warm-up advice. */
     private fun engineText(): String {
@@ -1472,26 +1449,36 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     // ---------- DASH, SMOOTH, REPORT (0.20) ----------
 
-    /** DASH in the menu: on/off for this ride, over Settings → "Dash when the text line is free" (0.22.6). */
-    private fun dashOn(): Boolean = RideHub.dashSession.value ?: Prefs.bool(this, "dashIdle", true)
+    /** Dash on the free text line: Settings → "Dash when the text line is free". */
+    private fun dashOn(): Boolean = Prefs.bool(this, "dashIdle", true)
 
-    private fun toggleDash() {
-        val on = !dashOn()
-        RideHub.dashSession.value = on
-        speaker.say(if (on) "Dash on" else "Dash off"); RideHub.log("DASH ${if (on) "on" else "off"}")
-    }
-
-    /** SMOOTH: the score so far and what cost points. */
-    private fun smoothText(): String {
-        val score = RideHub.smoothLive.value ?: return "No ride yet."
-        val (b, a, j) = smooth.liveCounts() ?: Triple(0, 0, 0)
-        val parts = listOfNotNull(
-            b.takeIf { it > 0 }?.let { "$it hard brake" + if (it > 1) "s" else "" },
-            a.takeIf { it > 0 }?.let { "$it hard acceleration" + if (it > 1) "s" else "" },
-            j.takeIf { it > 0 }?.let { "$it throttle jerk" + if (it > 1) "s" else "" },
+    /** DASH in the menu (0.23.2, TRIP and SMOOTH merged in): one full round now, the same numbers as the free-line Dash. */
+    private fun dashPages(): List<String> {
+        val f = RideHub.fuelLive.value
+        val t = RideHub.telemetry.value
+        val pages = dev.roninlink.protocol.DashPages.pages(
+            rideKm = f?.km, rideKmPerL = f?.rideKmPerL, liveKmPerL = f?.instantKmPerL?.takeIf { (t.speedKmh ?: 0) > 0 },
+            usedMl = f?.usedMl, pricePerL = Prefs.petrolPrice(this), engineC = t.engineC, warming = warmingUp,
+            smooth = RideHub.smoothLive.value,
         )
-        return "Smooth score $score." + if (parts.isEmpty()) " Nothing harsh so far." else " " + parts.joinToString(", ") + "."
+        return pages.ifEmpty { listOf("NO RIDE YET") }
     }
+
+    /** DASH spoken: "This ride 12.4 kilometres. 42 kilometres per litre. 290 millilitres used, 37 rupees. Smooth score 88." */
+    private fun dashText(): String {
+        val f = RideHub.fuelLive.value
+        val price = Prefs.petrolPrice(this)
+        val parts = mutableListOf<String>()
+        f?.km?.takeIf { it >= 0.1 }?.let { parts += "This ride %.1f kilometres".format(it) }
+        f?.rideKmPerL?.let { parts += "%.0f kilometres per litre".format(it) }
+        f?.usedMl?.takeIf { it >= 1 }?.let { ml ->
+            parts += (if (ml >= 1000) "%.1f litres used".format(ml / 1000) else "%.0f millilitres used".format(ml)) +
+                (if (price > 0) ", %.0f rupees".format(ml / 1000 * price) else "")
+        }
+        RideHub.smoothLive.value?.let { parts += "smooth score $it" }
+        return if (parts.isEmpty()) "No ride yet." else parts.joinToString(". ") + "."
+    }
+
 
     private var reporter: android.speech.SpeechRecognizer? = null
 

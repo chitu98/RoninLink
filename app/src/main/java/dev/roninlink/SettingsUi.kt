@@ -473,7 +473,7 @@ private fun ModeButtonSettings() {
     }
     if (learnOn) OutlinedButton(shape = Corner, onClick = { Prefs.setMenuLearn(ctx, null) }) { Text("Forget learned order") }
     if (on) {
-        Dropdown("Double press does", listOf(IAction.NAV_INFO, IAction.STATUS, IAction.TRIP, IAction.ENGINE, IAction.SMOOTH, IAction.DASH, IAction.SHARE_ETA,
+        Dropdown("Double press does", listOf(IAction.NAV_INFO, IAction.STATUS, IAction.DASH, IAction.ENGINE, IAction.SHARE_ETA,
             IAction.NEXT, IAction.PLAY_PAUSE, IAction.MARK, IAction.REPORT, IAction.MENU, IAction.OFF).map { it.name to it.label }, dbl.name) {
             dbl = IAction.valueOf(it); Prefs.setModeDouble(ctx, dbl)
         }

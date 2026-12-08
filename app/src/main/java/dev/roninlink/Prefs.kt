@@ -150,9 +150,9 @@ object Prefs {
     fun brightness(c: Context) = p(c).getInt("brightness", 0)
     fun setBrightness(c: Context, v: Int) = p(c).edit().putInt("brightness", v).apply()
 
-    fun iAction(c: Context) = runCatching { IAction.valueOf(p(c).getString("iAction", "STATUS")!!) }.getOrDefault(IAction.STATUS)
+    fun iAction(c: Context) = runCatching { IAction.valueOf(p(c).getString("iAction", "STATUS")!!).merged() }.getOrDefault(IAction.STATUS)
     fun setIAction(c: Context, v: IAction) = p(c).edit().putString("iAction", v.name).apply()
-    fun mediaAction(c: Context) = runCatching { IAction.valueOf(p(c).getString("mediaAction", "OFF")!!) }.getOrDefault(IAction.OFF)
+    fun mediaAction(c: Context) = runCatching { IAction.valueOf(p(c).getString("mediaAction", "OFF")!!).merged() }.getOrDefault(IAction.OFF)
     fun setMediaAction(c: Context, v: IAction) = p(c).edit().putString("mediaAction", v.name).apply()
     fun menuItems(c: Context): List<IAction> {
         // 0.17: the rider's new picks (I1–I6) are added once to a menu saved by an older version
@@ -172,7 +172,7 @@ object Prefs {
             p(c).edit().putBoolean("menuV17", true).apply()
         }
         return p(c).getString("menuItems", "CALL,NAV_INFO,PLAY_PAUSE,NEXT,HOME,SHARE_ETA,FUEL,STOP_NAV,TRIP,ENGINE,ASSIST,MARK,STATUS")!!
-            .split(",").mapNotNull { runCatching { IAction.valueOf(it) }.getOrNull() }.filter { it.inMenu }
+            .split(",").mapNotNull { runCatching { IAction.valueOf(it) }.getOrNull() }.map { it.merged() }.filter { it.inMenu }.distinct()
     }
     fun setMenuItems(c: Context, v: List<IAction>) = p(c).edit().putString("menuItems", v.joinToString(",") { it.name }).apply()
     /** Name + value pairs kept one per line ("name<TAB>value"). */
@@ -213,7 +213,7 @@ object Prefs {
     /** MODE button gestures (double press shortcut, next item in the menu, parked info line, long hold = back). */
     fun modeGestures(c: Context) = p(c).getBoolean("modeGestures", true)
     fun setModeGestures(c: Context, v: Boolean) = p(c).edit().putBoolean("modeGestures", v).apply()
-    fun modeDouble(c: Context) = runCatching { IAction.valueOf(p(c).getString("modeDouble", "NAV_INFO")!!) }.getOrDefault(IAction.NAV_INFO)
+    fun modeDouble(c: Context) = runCatching { IAction.valueOf(p(c).getString("modeDouble", "NAV_INFO")!!).merged() }.getOrDefault(IAction.NAV_INFO)
     fun setModeDouble(c: Context, v: IAction) = p(c).edit().putString("modeDouble", v.name).apply()
     /** MODE in the i-menu: true = back one item (rider 3 Dec), false = next item. */
     fun modeMenuBack(c: Context) = p(c).getBoolean("modeMenuBack", true)
@@ -290,12 +290,17 @@ enum class IAction(val label: String, val menu: String, val inMenu: Boolean = tr
     STOP_NAV("Stop navigation", "STOP NAV"),
     SHARE_ETA("Send my ETA and location by SMS", "SHARE ETA"),
     FUEL("Nearest petrol pump + range", "FUEL"),
-    TRIP("Speak this ride's stats", "TRIP"),
+    // 0.23.2: TRIP and SMOOTH are part of DASH; kept only so old saved choices still read (mapped to DASH)
+    TRIP("Speak this ride's stats", "TRIP", inMenu = false, pickable = false),
     ENGINE("Speak engine temperature / warm-up", "ENGINE"),
     // only while the phone rings (smart menu, and a long press while ringing)
-    DASH("Live numbers on the text line (on/off)", "DASH"),
-    SMOOTH("Speak the Smooth score", "SMOOTH"),
+    DASH("Ride numbers + Smooth score", "DASH"),
+    SMOOTH("Speak the Smooth score", "SMOOTH", inMenu = false, pickable = false),
     REPORT("Report an issue by voice", "REPORT"),
     ANSWER("Answer the ringing call", "ANSWER", inMenu = false, pickable = false),
     REJECT("Reject the ringing call", "REJECT", inMenu = false, pickable = false),
+    ;
+
+    /** TRIP and SMOOTH saved by an older version answer as DASH (0.23.2). */
+    fun merged(): IAction = if (this == TRIP || this == SMOOTH) DASH else this
 }

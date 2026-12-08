@@ -21,17 +21,9 @@ class ActionPagesTest {
         assertEquals(listOf("ENGINE ?"), ActionPages.engine(null, 0, null, null))
     }
 
-    @Test fun tripAndStatusFit() {
-        val t = ActionPages.trip(3.3, 32.4, 102.0, 88, 1234.0, null)
-        assertEquals(listOf("RIDE 3.3KM", "32KM/L", "USED 102ML", "SMOOTH 88", "LONG 1234KM"), t)
-        assertEquals(listOf("NO RIDE YET"), ActionPages.trip(null, null, null, null, null, null))
+    @Test fun statusFits() {
         val s = ActionPages.status("12:54", 210.0, 4, null, "13:20")
         assertEquals(listOf("12:54", "RANGE 210KM", "FUEL 4 BARS", "ETA 13:20"), s)
-        (t + s).forEach { assertTrue(it, it.length <= ActionPages.WIDTH) }
-    }
-
-    @Test fun smoothPages() {
-        assertEquals(listOf("SMOOTH 90", "ALL SMOOTH"), ActionPages.smooth(90, 0, 0, 0))
-        assertEquals(listOf("SMOOTH 70", "BRAKES 2", "JERKS 1"), ActionPages.smooth(70, 2, 0, 1))
+        s.forEach { assertTrue(it, it.length <= ActionPages.WIDTH) }
     }
 }

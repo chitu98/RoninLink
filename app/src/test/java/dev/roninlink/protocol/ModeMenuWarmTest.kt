@@ -268,8 +268,8 @@ class MenuPlanTest {
         assertEquals(listOf("CALL", "PLACE:Home", "ASSIST", "TRIP", "SMOOTH", "DASH"), more)
     }
 
-    @Test fun ringingStaysFirstAndJustStoppedBringsTripAndSmooth() {
+    @Test fun ringingStaysFirstAndJustStoppedBringsDash() {
         val (main, _) = MenuPlan.plan(listOf("ANSWER", "REJECT") + base, MenuPlan.Now(justStopped = true, music = true))
-        assertEquals(listOf("ANSWER", "REJECT", "TRIP", "SMOOTH", "STATUS"), main.take(5))
+        assertEquals(listOf("ANSWER", "REJECT", "DASH", "STATUS"), main.take(4))
     }
 }

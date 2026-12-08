@@ -1,6 +1,10 @@
 # Changelog
 Newest first. The app shows the same notes once after each update (Log tab → What's new).
 
+## 0.23.2
+* One DASH instead of TRIP, SMOOTH and DASH: the menu item shows one round at once (RIDE km, RIDE km/l, LIVE km/l, USED, COST, SMOOTH score) and speaks it; the same pages, now with SMOOTH, fill the free text line (Settings → Dash when the text line is free).
+* TRIP and SMOOTH leave the menu: where you had them, DASH takes their place (saved menu, double press, learned order); DASH comes first just after you stop. LONG/FILL km and the Smooth breakdown stay on the phone.
+
 ## 0.23.1
 * Bike tab in the new look: live values as icons (speed, rpm, gear, engine, battery, air, ODO, fuel bars), the chain with a progress bar, and rows to the cluster view & test bench and to all bike data.
 * My rides: this week in numbers (km, km/l, fuel cost, rides) and every ride with its km/l as a bar; tap a ride for its timeline and details.

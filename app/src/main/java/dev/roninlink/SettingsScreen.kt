@@ -61,7 +61,7 @@ object SettingsRegistry {
         Toggle("brightPulse", "Brightness pulse alerts", "The cluster dims and brightens for: turn now, incoming call, refuel soon", true, FEATURES),
         Toggle("shareEtaNoNav", "SHARE ETA without navigation", "Off: SHARE ETA only shows while Maps navigates (it has the arrival time). On: it can also send \"On my way\"", false, FEATURES),
         Toggle("connectNotice", "Notice when the bike connects", "A notification \"Bike connected · tap to open\" when the app is not open", true, FEATURES),
-        Toggle("dashIdle", "Dash when the text line is free", "Ride km, ride km/l, live km/l, fuel used and cost (and engine °C while warming) whenever nothing else shows. DASH in the menu turns it on/off for one ride", true, FEATURES),
+        Toggle("dashIdle", "Dash when the text line is free", "Ride km, ride km/l, live km/l, fuel used and cost (and engine °C while warming) and the Smooth score whenever nothing else shows. DASH in the menu shows one round at once and speaks it", true, FEATURES),
         Toggle("devTools", "Developer tools in Lab", "Older experiments: button finder, clock and text, icon, arrow and distance tests", false, FEATURES),
         Toggle("spokenMenu", "Read the menu in the helmet", "Each i-menu item is spoken as it shows (\"Home… Work…\"), and the pick is confirmed", true, FEATURES),
     )

@@ -5,7 +5,7 @@ package dev.roninlink.protocol
  * music first) and [MenuLearn] (habits by time of day):
  *  * hide what cannot work: NEXT SONG without music playing;
  *  * bring forward what the moment needs: the last pick (for 2 min), ENGINE while warming up, FUEL when fuel is low,
- *    TRIP and SMOOTH just after a ride stops;
+ *    DASH just after a ride stops (0.23.2: TRIP and SMOOTH merged into DASH);
  *  * while moving at most [MOVING_MAX] items: the rest sit behind a last item MORE (less waiting while riding).
  * Names are IAction names or "PLACE:<name>".
  */
@@ -31,7 +31,7 @@ object MenuPlan {
             now.lastPick?.let { add(it) }
             if (now.warmingUp) add("ENGINE")
             if (now.fuelLow) add("FUEL")
-            if (now.justStopped) { add("TRIP"); add("SMOOTH") }
+            if (now.justStopped) add("DASH")
         }.filter { it in l && it !in ring }.distinct()
         l = ring + boost + l.filter { it !in ring && it !in boost }
         if (!now.moving || l.size <= MOVING_MAX) return l to emptyList()

@@ -21,7 +21,7 @@ interface RideHost {
     fun takeQueued(now: Long): dev.roninlink.protocol.LineQueue.Item? = null
     /** Engine still warming up (before 80 °C). */
     val warmingUp: Boolean get() = false
-    /** Dash on (Settings, or DASH in the menu for this ride). */
+    /** Dash on the free text line (Settings). */
     fun dashEnabled(): Boolean = false
 }
 

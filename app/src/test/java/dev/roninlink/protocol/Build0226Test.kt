@@ -2,6 +2,7 @@ package dev.roninlink.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Build0226Test {
@@ -30,6 +31,10 @@ class Build0226Test {
         assertEquals(listOf("ENG 54C", "RIDE 8.3KM", "RIDE 41KM/L", "LIVE 52KM/L", "USED 202ML", "COST RS 26"),
             DashPages.pages(8.3, 41.0, 52.0, 202.0, 127.0, 54, warming = true))
         assertEquals(listOf("RIDE 30.0KM", "USED 1.2L", "COST RS 152"), DashPages.pages(30.0, null, 0.0, 1200.0, 127.0, 90, warming = false))
+        // 0.23.2: Smooth score is the last page (TRIP and SMOOTH merged into DASH)
+        val p = DashPages.pages(12.4, 42.0, null, 290.0, 103.0, 90, warming = false, smooth = 88)
+        assertEquals(listOf("RIDE 12.4KM", "RIDE 42KM/L", "USED 290ML", "COST RS 30", "SMOOTH 88"), p)
+        p.forEach { assertTrue(it, it.length <= 11) }
     }
 
     @Test fun queueKeepsNewestPerPriorityAndExpires() {
