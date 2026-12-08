@@ -52,6 +52,16 @@ jobs:
           name: screenshots
           path: app/build/screenshots/
           if-no-files-found: warn
+      # also on the orphan branch "screenshots" (one commit, replaced each run): readable with plain git
+      - name: Publish screenshots branch
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -d app/build/screenshots ] || exit 0
+          cd app/build/screenshots
+          git init -q -b screenshots && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screenshots
 
       - name: Build APK
         env:
