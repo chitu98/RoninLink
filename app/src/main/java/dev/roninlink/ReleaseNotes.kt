@@ -5,6 +5,16 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.24.0", listOf(
+            "Smoother app: the update is now an optimised build (the old ones were debug builds, which run much slower), with Compose's startup profiles applied at install.",
+            "120 Hz: while the app is on screen it asks the phone for its top refresh rate (on the S23 keep Settings → Display → Motion smoothness on Adaptive). The log gets one FRAMES line per screen and minute (slow frames, worst frame) to find what still stutters.",
+            "Navigation: warm-up stages and alerts that had to wait now show over the road name when the next turn is more than 400 m away (8 Dec: NO REDLINE was dropped).",
+            "Long road names scroll once, then hold the short form (HAL OLD AIR) until the road changes (8 Dec: one name scrolled for 11 minutes).",
+            "Dash over the road name: one Dash page every 20 s while the next turn is more than 1 km away (Settings, on).",
+            "Warm-up stages are also spoken once in the helmet: ready to ride gently, no redline yet, engine warm after 6 minutes 56 (Settings, on).",
+            "Hot engine alert: ENGINE HOT on the cluster and spoken once when the running engine reaches 110 °C (Settings, on).",
+            "UNLOCK instead of UNLOCK PHONE (fits the cluster without scrolling); no Dash page between the menu and its answer; USED and COST from 10 ml.",
+        )),
         Notes("0.23.2", listOf(
             "One DASH instead of TRIP, SMOOTH and DASH: the menu item shows one round at once (RIDE km, RIDE km/l, LIVE km/l, USED, COST, SMOOTH score) and speaks it; the same pages, now with SMOOTH, fill the free text line (Settings → Dash when the text line is free).",
             "TRIP and SMOOTH leave the menu: where you had them, DASH takes their place (saved menu, double press, learned order); DASH comes first just after you stop. LONG/FILL km and the Smooth breakdown stay on the phone.",

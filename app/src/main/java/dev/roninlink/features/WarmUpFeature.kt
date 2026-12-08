@@ -27,6 +27,9 @@ class WarmUpFeature : RideFeature {
             // 0.22.1: when warm, show how long it took ("WARM 6M57S") instead of only "ENGINE WARM"
             val text = if (change.stage == WarmUp.Stage.WARM) warm.secondsTo(WarmUp.WARM_C)?.let { "WARM ${ActionPages.mmss(it)}" } ?: change.cluster else change.cluster
             if (on) host.flashText(text, 8, LineArbiter.Priority.GUIDE)
+            // 0.24.0: also spoken once (helmet), the cluster text stays the main cue
+            if (on && Prefs.bool(host.context, "warmUpVoice", true))
+                WarmUp.spoken(change.stage, warm.secondsTo(WarmUp.WARM_C))?.let { host.say(it) }
             nextFlashAt = s.atMs + 30_000
         } else if (warm.active && warm.stage == WarmUp.Stage.WARMING && s.atMs >= nextFlashAt && on) {
             t.engineC?.let { host.flashText("WARMING ${it}C", 6, LineArbiter.Priority.GUIDE) }   // every 30 s while still cold

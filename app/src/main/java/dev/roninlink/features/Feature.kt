@@ -17,6 +17,11 @@ interface RideHost {
     fun say(text: String)
     /** Nothing uses the text line now (0.22.6). */
     fun lineFree(): Boolean = false
+    /**
+     * 0.24.0: only the road name holds the line during navigation and the next turn is farther than the switch
+     * distance (8 Dec ride: NO REDLINE waited 90 s behind a road name and was dropped). Waiting messages may cover it.
+     */
+    fun roadNameOnly(): Boolean = false
     /** A message that waited for a free line, or null. */
     fun takeQueued(now: Long): dev.roninlink.protocol.LineQueue.Item? = null
     /** Engine still warming up (before 80 °C). */

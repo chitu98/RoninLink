@@ -24,6 +24,18 @@ class WarmUp {
         const val READY_C = 38
         const val EASY_END_C = 70
         const val WARM_C = 80
+        /** 0.24.0: hot-engine alert and ENGINE HOT (one value for both; was 105 for the page only). */
+        const val HOT_C = 110
+        /** The alert comes back only after the engine cooled below this. */
+        const val HOT_REARM_C = 100
+
+        /** 0.24.0 (rider 8 Dec): spoken once per stage, from EASY on; the start (WARMING) is not spoken. */
+        fun spoken(stage: Stage, warmAfterS: Long?): String? = when (stage) {
+            Stage.WARMING -> null
+            Stage.EASY -> "Ready to ride gently, under 4000 rpm."
+            Stage.NORMAL -> "Engine 70 degrees. Ride normally, no redline yet."
+            Stage.WARM -> "Engine warm" + (warmAfterS?.let { " after ${it / 60} minutes ${it % 60}" } ?: "") + "."
+        }
 
         /** Steady idle that is enough to ride off gently, by air temperature at key-on. */
         fun idleSecondsFor(airC: Int?): Int = when {

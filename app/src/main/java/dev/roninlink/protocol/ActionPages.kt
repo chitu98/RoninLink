@@ -18,7 +18,7 @@ object ActionPages {
         val c = engineC ?: return listOf("ENGINE ?")
         val advice = when {
             rpm <= 0 -> "ENGINE OFF"
-            c >= 105 -> "ENGINE HOT"
+            c >= WarmUp.HOT_C -> "ENGINE HOT"
             c < WarmUp.READY_C -> "WARMING UP"
             c < WarmUp.EASY_END_C -> "EASY <4000"
             c < WarmUp.WARM_C -> "NO REDLINE"

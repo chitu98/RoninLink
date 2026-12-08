@@ -32,8 +32,9 @@ never get in the way of riding.
 10. **Two processes = no shared settings.** Anything `:safe` and the main process both read lives in a file.
 
 ## Build and release
-* CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleDebug` on every push to `main` and
-  republishes the pre-release **`latest`** with `RoninLink-debug.apk`. The rider installs from
+* CI (`.github/workflows/build.yml`) runs `testDebugUnitTest` + `assembleRelease` (0.24.0: R8 on, `proguard-rules.pro` keeps
+  all `dev.roninlink.**`) on every push to `main` and republishes the pre-release **`latest`** with the release APK, still
+  named `RoninLink-debug.apk` (older updaters download that name: never rename it). The rider installs from
   `releases/download/latest/RoninLink-debug.apk`.
 * `versionCode` = 1000 + GitHub run number (automatic). Bump the "0.12.0" name in both `app/build.gradle.kts` and
   the workflow's version.json line together.
@@ -184,6 +185,12 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   Tools = ToolsSwitch; home chevron icon, bottom bar 76 dp.
 * 0.23.2: TRIP + SMOOTH merged into DASH (rider 8 Dec): `DashPages` ends with SMOOTH; menu DASH = one round now + spoken
   (`dashText`), no per-ride on/off (`dashSession` gone); `IAction.merged()` maps saved TRIP/SMOOTH to DASH; MenuPlan justStopped -> DASH.
+* 0.24.0 (8 Dec ride + "UI fluidity, 120 Hz"): release build + profileinstaller; `FrameWatch` (top refresh mode while
+  visible, `FRAMES <tab/page>` log per minute); `RideHost.roadNameOnly` (only the road name holds the line, turn > 400 m):
+  queued GUIDE/ALERT and, toggle `dashOverRoad`, one Dash page per 20 s when the turn is > 1 km cover it; `lineFree` is
+  false while navigation owns the line; flashText pauses the road line; long road names scroll once (`scrolledRoad`,
+  reset at READY) then hold `StreetText.short`; `WarmUp.spoken` (toggle `warmUpVoice`), `WarmUp.HOT_C` 110 for page +
+  `HotEngineFeature` (toggle `hotEngineAlert`, rearm < 100 °C, 10 min gap); UNLOCK (was 12 chars); USED/COST from 10 ml.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

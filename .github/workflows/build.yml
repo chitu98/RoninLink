@@ -44,14 +44,15 @@ jobs:
       - name: Build APK
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleRelease
 
       - name: Rename APK and write version.json
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk RoninLink-debug.apk
+          # 0.24.0: the optimised release build, still published as RoninLink-debug.apk (older apps download that name)
+          cp app/build/outputs/apk/release/app-release.apk RoninLink-debug.apk
           # same numbers as app/build.gradle.kts (1000 + run number); the in-app updater compares versionCode
           CODE=$((1000 + GITHUB_RUN_NUMBER))
-          printf '{"versionCode":%d,"versionName":"0.23.2 (build %d)","sha":"%s","size":%d}\n' \
+          printf '{"versionCode":%d,"versionName":"0.24.0 (build %d)","sha":"%s","size":%d}\n' \
             "$CODE" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$(stat -c%s RoninLink-debug.apk)" > version.json
           cat version.json
 
@@ -67,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          { echo "Debug build of ${GITHUB_SHA}. Install on your phone: download RoninLink-debug.apk and allow installs from your browser."
+          { echo "Build of ${GITHUB_SHA}. Install on your phone: download RoninLink-debug.apk and allow installs from your browser."
             echo
             awk '/^## /{n++} n==1' CHANGELOG.md
             echo

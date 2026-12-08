@@ -106,11 +106,14 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         RideHub.appVisible = false
+        FrameWatch.stop(this)
     }
 
     override fun onResume() {
         super.onResume()
         RideHub.appVisible = true
+        FrameWatch.topRefresh(this)     // 0.24.0: 120 Hz while the app is on screen
+        FrameWatch.start(this)
         // the app often stays open in the background: look for an update when it comes back, at most every 30 min
         if (System.currentTimeMillis() - Updater.lastCheck > 30 * 60_000L) Thread { Updater.check() }.start()
     }
@@ -175,6 +178,7 @@ private fun RoninApp() {
             }
         }
         BottomBar(tabs, pager.currentPage) { i -> scope.launch { pager.animateScrollToPage(i) } }
+        LaunchedEffect(pager.currentPage) { FrameWatch.tab = tabs[pager.currentPage] }
     }
 }
 
@@ -235,6 +239,7 @@ private fun RideTab() {
     val ctx = LocalContext.current
     var detail by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     androidx.activity.compose.BackHandler(enabled = detail.isNotEmpty()) { detail = "" }
+    LaunchedEffect(detail) { FrameWatch.pages["Ride"] = detail }
     val t by RideHub.telemetry.collectAsState()
     if (detail.isNotEmpty()) {
         val title = mapOf("connection" to "Bike connection", "rides" to "My rides", "fuel" to "Fuel", "trips" to "Trips", "chain" to "Chain")[detail] ?: ""

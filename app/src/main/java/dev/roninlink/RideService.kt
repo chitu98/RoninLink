@@ -99,7 +99,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     // ---------- features (0.18): each in its own file under features/, fed the same bike data ----------
     private val warmUp = dev.roninlink.features.WarmUpFeature()
-    private val features: List<dev.roninlink.features.RideFeature> = listOf(warmUp, dev.roninlink.features.TripsFuelFeature(), dev.roninlink.features.IdleLineFeature())
+    private val features: List<dev.roninlink.features.RideFeature> = listOf(warmUp, dev.roninlink.features.TripsFuelFeature(), dev.roninlink.features.IdleLineFeature(), dev.roninlink.features.HotEngineFeature())
     override val context: Context get() = this
     override fun say(text: String) = speaker.say(text)
 
@@ -452,6 +452,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     private fun onBikeReady() {
         RideHub.log("READY")
+        scrolledRoad = null
         connectNotice()
         Prefs.setLastConnectedAt(this, System.currentTimeMillis())
         scope.launch { chainCheck() }
@@ -627,9 +628,18 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     /** Nothing uses the text line now: no menu, caller, message, navigation text or turn close by (0.22.6). */
     override fun lineFree(): Boolean {
         if (RideHub.link.value != Link.READY) return false
-        if (menuJob?.isActive == true || flashJob?.isActive == true || callerJob?.isActive == true || lineJob?.isActive == true) return false
+        // 0.24.0: pagesJob too (a Dash page slipped in between the menu and the STATUS answer, 8 Dec 11:08:24)
+        if (menuJob?.isActive == true || flashJob?.isActive == true || callerJob?.isActive == true || lineJob?.isActive == true || pagesJob?.isActive == true) return false
         val n = RideHub.nav.value
+        if (n != null && Prefs.streetText(this)) return false     // navigation owns the line (road names); see roadNameOnly
         return !(n != null && n.maneuver.side != dev.roninlink.protocol.Side.NONE && (n.distanceM ?: 0) <= 300)
+    }
+
+    override fun roadNameOnly(): Boolean {
+        if (RideHub.link.value != Link.READY || lineJob?.isActive != true) return false
+        if (menuJob?.isActive == true || flashJob?.isActive == true || callerJob?.isActive == true || pagesJob?.isActive == true) return false
+        val d = RideHub.nav.value?.distanceM ?: return false
+        return d > maxOf(400, RideHub.config.value.switchDistanceM)
     }
 
     override fun takeQueued(now: Long) = lineQueue.take(now)
@@ -660,6 +670,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             return
         }
         flashJob?.cancel()
+        stopLine()      // 0.24.0: the road name pauses while a message covers it (it came back between the steps before)
         flashPrio = priority
         val steps = RoninTx.marquee(text, MESSAGE_WIDTH)
         flashJob = scope.launch {
@@ -744,10 +755,12 @@ class RideService : Service(), dev.roninlink.features.RideHost {
 
     private var lineJob: Job? = null
     private var lineNow: Guidance.Line? = null
+    /** Road name that already scrolled once (0.24.0); reset at connect. */
+    private var scrolledRoad: String? = null
 
     /** Keep [l] on the message line: long text scrolls slowly, short text is resent every few seconds. */
     private fun showLine(l: Guidance.Line?) {
-        val busy = callerJob?.isActive == true || flashJob?.isActive == true || menuJob?.isActive == true
+        val busy = callerJob?.isActive == true || flashJob?.isActive == true || menuJob?.isActive == true || pagesJob?.isActive == true
         if (busy) { if (lineJob != null) { lineJob?.cancel(); lineJob = null; lineNow = null }; return }
         if (l == null) { stopLine(); return }
         if (l == lineNow && lineJob?.isActive == true) return
@@ -759,13 +772,18 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             if (!l.scroll) {
                 while (isActive) { send(RoninTx.message(l.text)); delay(cfg.textRefreshMs) }
             } else {
-                val steps = RoninTx.marquee(l.text, MESSAGE_WIDTH)
-                while (isActive) {
+                // 0.24.0: a long road name scrolls once, then holds its short form (8 Dec: HAL OLD AIRPORT RD scrolled
+                // for 11 minutes). It scrolls again only for a new road, not when it comes back after a flash or the menu.
+                if (scrolledRoad != l.text) {
+                    scrolledRoad = l.text
+                    val steps = RoninTx.marquee(l.text, MESSAGE_WIDTH)
                     steps.forEachIndexed { i, w ->
                         send(RoninTx.message(w))
                         delay(if (i == 0) cfg.scrollPauseMs else if (i == steps.lastIndex) 1000L else cfg.scrollStepMs)
                     }
                 }
+                val short = dev.roninlink.protocol.StreetText.short(l.text)
+                while (isActive) { send(RoninTx.message(short)); delay(cfg.textRefreshMs) }
             }
         }
     }
@@ -1221,7 +1239,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         RideHub.log("WAKE $what waits behind the lock screen")
         speaker.say("$what is open behind the lock screen. Unlock the phone once and it starts.")
         // 0.23.0: also on the cluster, so it is seen without the helmet
-        flashText("UNLOCK PHONE", 6, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+        flashText("UNLOCK", 6, dev.roninlink.protocol.LineArbiter.Priority.ALERT)    // 0.24.0: 11 characters max ("UNLOCK PHONE" scrolled)
         pulse(2, "unlock phone")
     }
 
@@ -1236,7 +1254,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
                 val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
                 val why = if (km.isDeviceLocked) "phone still locked" else "no Maps directions arrived"
                 RideHub.log("NAV to $what did not start in 20 s ($why)")
-                flashText(if (km.isDeviceLocked) "UNLOCK PHONE" else "NAV FAILED", 5, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
+                flashText(if (km.isDeviceLocked) "UNLOCK" else "NAV FAILED", 5, dev.roninlink.protocol.LineArbiter.Priority.ALERT)
             }
         }
     }
@@ -1366,7 +1384,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             c < dev.roninlink.protocol.WarmUp.READY_C -> "Warming up, let it idle."
             c < dev.roninlink.protocol.WarmUp.EASY_END_C -> "Ride gently, under 4000 rpm."
             c < dev.roninlink.protocol.WarmUp.WARM_C -> "Ride normally, no redline yet."
-            c >= 105 -> "Hot."
+            c >= dev.roninlink.protocol.WarmUp.HOT_C -> "Hot."
             else -> "Fully warm."
         }
         return "Engine $c degrees. $advice" + (t.intakeC?.let { " Air $it degrees." } ?: "")
@@ -1471,7 +1489,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         val parts = mutableListOf<String>()
         f?.km?.takeIf { it >= 0.1 }?.let { parts += "This ride %.1f kilometres".format(it) }
         f?.rideKmPerL?.let { parts += "%.0f kilometres per litre".format(it) }
-        f?.usedMl?.takeIf { it >= 1 }?.let { ml ->
+        f?.usedMl?.takeIf { it >= dev.roninlink.protocol.DashPages.USED_MIN_ML }?.let { ml ->
             parts += (if (ml >= 1000) "%.1f litres used".format(ml / 1000) else "%.0f millilitres used".format(ml)) +
                 (if (price > 0) ", %.0f rupees".format(ml / 1000 * price) else "")
         }

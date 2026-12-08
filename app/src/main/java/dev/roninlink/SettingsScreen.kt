@@ -54,6 +54,8 @@ object SettingsRegistry {
     val toggles = listOf(
         Toggle("songOnCluster", "Song title on cluster", "10 s when the track changes (not near a turn)", true, FEATURES),
         Toggle("warmUpGuide", "Warm-up guide", "After a cold start: WARMING UP, then EASY <4000 until 70 °C, NO REDLINE until 80 °C", true, FEATURES),
+        Toggle("warmUpVoice", "Speak the warm-up stages", "Once per stage in the helmet: ready to ride gently, no redline yet, engine warm after 6 minutes 56", true, FEATURES),
+        Toggle("hotEngineAlert", "Hot engine alert", "ENGINE HOT on the cluster and spoken once when the running engine reaches 110 °C; again after it cooled below 100 °C", true, FEATURES),
         Toggle("spokenAlerts", "Spoken alerts in helmet", "Low fuel, battery, engine hot, chain due", true, FEATURES),
         Toggle("modeOnlyStopped", "MODE gestures only when stopped", "While moving the app ignores MODE (menu steps, double press, hold). The kill switch sits next to MODE", true, FEATURES),
         Toggle("refuelReminder", "Refuel reminder", "\"Refuel soon\" when the tank has less than 3 rides + 2 L (spoken, on the cluster, notification)", true, FEATURES),
@@ -62,6 +64,7 @@ object SettingsRegistry {
         Toggle("shareEtaNoNav", "SHARE ETA without navigation", "Off: SHARE ETA only shows while Maps navigates (it has the arrival time). On: it can also send \"On my way\"", false, FEATURES),
         Toggle("connectNotice", "Notice when the bike connects", "A notification \"Bike connected · tap to open\" when the app is not open", true, FEATURES),
         Toggle("dashIdle", "Dash when the text line is free", "Ride km, ride km/l, live km/l, fuel used and cost (and engine °C while warming) and the Smooth score whenever nothing else shows. DASH in the menu shows one round at once and speaks it", true, FEATURES),
+        Toggle("dashOverRoad", "Dash over the road name", "While navigating with the next turn more than 1 km away: one Dash page every 20 s over the road name", true, FEATURES),
         Toggle("devTools", "Developer tools in Lab", "Older experiments: button finder, clock and text, icon, arrow and distance tests", false, FEATURES),
         Toggle("spokenMenu", "Read the menu in the helmet", "Each i-menu item is spoken as it shows (\"Home… Work…\"), and the pick is confirmed", true, FEATURES),
     )
@@ -85,6 +88,7 @@ fun SettingsTab() {
     @Suppress("UNUSED_VARIABLE") val unusedCtx = ctx0
     val goTo by RideHub.goTo.collectAsState()
     androidx.compose.runtime.LaunchedEffect(goTo) { if (goTo == "settings:perms") { open = PERMS; RideHub.goTo.value = null } }
+    androidx.compose.runtime.LaunchedEffect(open) { FrameWatch.pages["Settings"] = open }
     val sections = listOf(
         Section(PERMS, "permissions allow call phone sms microphone overlay notification access bluetooth location unlock") { PermissionsSection() },
         Section("Look", "accent colour color theme background grey dark light numbers home icons bike photo picture") { LookSettings() },
