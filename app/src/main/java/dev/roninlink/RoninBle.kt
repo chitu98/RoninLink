@@ -283,9 +283,9 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         private set
     /** Since when the bike has sent the very same frame again and again (0 = not repeating). */
     @Volatile var repeatStartAt = 0L
+        private set
     /** The frame the bike is repeating (for the FREEZE log line). */
     val repeatedFrame: ByteArray? get() = lastRaw
-        private set
     private var lastRaw: ByteArray? = null
 
     private fun received(v: ByteArray) {
