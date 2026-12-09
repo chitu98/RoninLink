@@ -535,6 +535,8 @@ private fun FuelPage(bikeOdo: Double?) {
     var editing by remember { mutableStateOf(false) }
     var details by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var priceOpen by remember { mutableStateOf(false) }
+    var editRow by remember { mutableStateOf<Fuel.Refuel?>(null) }
+    val redo = remember(version) { FuelModel.redoAvailable(ctx) }
     var price by remember { mutableStateOf(Prefs.petrolPrice(ctx)) }
     val refuels = remember(version) { Refuels.load(ctx) }
     FuelHero()
@@ -546,9 +548,16 @@ private fun FuelPage(bikeOdo: Double?) {
             val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault())
             refuels.sortedByDescending { it.timeMs }.take(5).forEachIndexed { i, r ->
                 if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (editRow?.timeMs == r.timeMs) {
+                    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RefuelForm(r.odoKm, initial = r, onDone = { editRow = null; version++ })
+                    }
+                    return@forEachIndexed
+                }
+                // 0.25.2: tap a fill-up to correct or delete it
+                Row(Modifier.fillMaxWidth().clickable { editRow = r }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(day.format(java.util.Date(r.timeMs)), fontSize = 15.sp)
+                        Text(day.format(java.util.Date(r.timeMs)) + if (r.full) " · full" else " · top-up", fontSize = 15.sp)
                         Text("ODO %,.0f km".format(r.odoKm), fontSize = 12.5.sp, color = muted)
                     }
                     Column(horizontalAlignment = Alignment.End) {
@@ -571,7 +580,8 @@ private fun FuelPage(bikeOdo: Double?) {
     else if (bikeOdo == null) Text("Bike not connected: a fill-up uses the last odometer reading, %,.0f km.".format(odo), fontSize = 12.sp, color = muted)
     RowsCard(buildList<@Composable () -> Unit> {
         add { ListRow(dev.roninlink.ui.theme.LineIcons.Info, "Accuracy & details", if (details) "hide" else null) { details = !details } }
-        if (refuels.isNotEmpty()) add { ListRow(dev.roninlink.ui.theme.LineIcons.ChevronLeft, "Undo the last refuel", null) { Refuels.undoLast(ctx); version++ } }
+        refuels.maxByOrNull { it.timeMs }?.let { lastR -> add { ListRow(dev.roninlink.ui.theme.LineIcons.ChevronLeft, "Undo the last refuel", null) { FuelModel.deleteRefuel(ctx, lastR); version++ } } }
+        redo?.let { r -> add { ListRow(dev.roninlink.ui.theme.LineIcons.Up, "Redo the refuel of " + java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(r.timeMs)), null) { FuelModel.redoRefuel(ctx); version++ } } }
     })
     if (details) FuelCard(bikeOdo, showActions = false)
     if (priceOpen) {
@@ -685,7 +695,7 @@ private fun FuelCard(bikeOdo: Double?, showActions: Boolean = true) {
             if (!showActions) Unit
             else if (!editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(shape = Corner, enabled = odo != null, onClick = { editing = true }) { Text("Refuel") }
-                if (refuels.isNotEmpty()) TonalButton(shape = Corner, onClick = { Refuels.undoLast(ctx); version++ }) { Text("Undo last") }
+                refuels.maxByOrNull { it.timeMs }?.let { lastR -> TonalButton(shape = Corner, onClick = { FuelModel.deleteRefuel(ctx, lastR); version++ }) { Text("Undo last") } }
             } else RefuelForm(odo, onDone = { editing = false; version++ })
             if (odo == null) Text("Connect the bike once to record a fill-up (it needs the odometer).", fontSize = 12.sp, color = muted)
             else if (bikeOdo == null) Text("Bike not connected: uses the last odometer reading, %.0f km.".format(odo), fontSize = 12.sp, color = muted)
@@ -694,12 +704,16 @@ private fun FuelCard(bikeOdo: Double?, showActions: Boolean = true) {
 }
 
 @Composable
-private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
+private fun RefuelForm(odo: Double?, initial: Fuel.Refuel? = null, onDone: () -> Unit) {
+    // 0.25.2 (rider 9 Dec): with [initial] the form corrects that fill-up (Save) or deletes it; calculations follow
     val ctx = LocalContext.current
-    var full by remember { mutableStateOf(true) }
-    var litres by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(Prefs.fuelType(ctx)) }
-    var price by remember { mutableStateOf(Prefs.petrolPrice(ctx).toString()) }
+    var full by remember { mutableStateOf(initial?.full ?: true) }
+    var litres by remember { mutableStateOf(initial?.litres?.let { "%.2f".format(java.util.Locale.US, it) } ?: "") }
+    var type by remember { mutableStateOf(initial?.type ?: Prefs.fuelType(ctx)) }
+    var price by remember { mutableStateOf((initial?.pricePerL ?: Prefs.petrolPrice(ctx)).toString()) }
+    var odoText by remember { mutableStateOf(initial?.odoKm?.let { "%.0f".format(java.util.Locale.US, it) } ?: "") }
+    if (initial != null) Text("Correct the fill-up of " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(initial.timeMs)),
+        fontWeight = FontWeight.Medium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (full) PillButton(shape = Corner, onClick = {}) { Text("Filled to full") } else TonalButton(shape = Corner, onClick = { full = true }) { Text("Filled to full") }
         if (!full) PillButton(shape = Corner, onClick = {}) { Text("Added some") } else TonalButton(shape = Corner, onClick = { full = false }) { Text("Added some") }
@@ -722,16 +736,27 @@ private fun RefuelForm(odo: Double?, onDone: () -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
     }
+    if (initial != null) SoftField(odoText, { v -> odoText = v.filter { it.isDigit() || it == '.' }.take(8) }, label = { Text("Odometer km") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
     val l = litres.toDoubleOrNull()?.takeIf { it in 0.1..20.0 }
+    val odoKm = if (initial != null) odoText.toDoubleOrNull()?.takeIf { it > 0 } else odo
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton(shape = Corner, enabled = odo != null && type.isNotBlank() && (full || l != null), onClick = {
+        PillButton(shape = Corner, enabled = odoKm != null && type.isNotBlank() && (full || l != null), onClick = {
             val p = price.toDoubleOrNull()?.takeIf { it > 0 }
-            FuelModel.onRefuel(ctx, l, full)
-            Refuels.add(ctx, Fuel.Refuel(System.currentTimeMillis(), odo!!, full, l, type.trim(), p))
-            Trips.resetFuel(ctx, odo, "fill-up logged")
-            Prefs.setFuelType(ctx, type.trim()); p?.let { Prefs.setPetrolPrice(ctx, it) }
+            runCatching {
+                if (initial != null) FuelModel.editRefuel(ctx, initial, Fuel.Refuel(initial.timeMs, odoKm!!, full, l, type.trim(), p))
+                else {
+                    FuelModel.logRefuel(ctx, Fuel.Refuel(System.currentTimeMillis(), odoKm!!, full, l, type.trim(), p))
+                    Trips.resetFuel(ctx, odoKm, "fill-up logged")
+                }
+            }.onFailure { RideHub.log("REFUEL save failed: ${it.javaClass.simpleName} ${it.message}") }
+            Prefs.setFuelType(ctx, type.trim()); if (initial == null) p?.let { Prefs.setPetrolPrice(ctx, it) }
             onDone()
         }) { Text("Save") }
+        if (initial != null) TonalButton(shape = Corner, onClick = {
+            runCatching { FuelModel.deleteRefuel(ctx, initial) }.onFailure { RideHub.log("REFUEL delete failed: ${it.message}") }
+            onDone()
+        }) { Text("Delete") }
         TonalButton(shape = Corner, onClick = onDone) { Text("Cancel") }
     }
 }

@@ -61,6 +61,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         private const val MESSAGE_WIDTH = 11
         private const val CHAIN_NOTIF_ID = 2
         private const val RIDE_NOTIF_ID = 3
+        private const val STUCK_NOTIF_ID = 7
         const val EXTRA_ADDRESS = "address"
         private const val CHANNEL = "ride"
         private const val NOTIF_ID = 1
@@ -131,6 +132,7 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         instance = this
         RideHub.init(this)
         ble = RoninBle(this) { onBikeReady() }
+        ble.onStuck = { onLinkStuck() }
         // 0.22: with "Wake up when near the bike" on, stop after the quick tries; Android wakes us when the bike appears
         // 0.22.6: one rule for giving up: stop looking after Settings → "Stop looking for the bike after" (lookWatch)
         if (BikePresence.supported && BikePresence.isOn(this)) BikePresence.observe(this)
@@ -212,6 +214,22 @@ class RideService : Service(), dev.roninlink.features.RideHost {
         }
     }
 
+    /** 0.25.2: three freeze resets did not help; only an ignition off/on resets the bike's Bluetooth now. */
+    private fun onLinkStuck() {
+        speaker.say("Bike link stuck. Switch the ignition off and on.")
+        runCatching {
+            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("maint", "Maintenance", NotificationManager.IMPORTANCE_DEFAULT))
+            val n = NotificationCompat.Builder(this, "maint")
+                .setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle("Bike link stuck")
+                .setContentText("The bike's Bluetooth froze. Switch the ignition off and on; the app reconnects by itself.")
+                .setAutoCancel(true)
+                .build()
+            nm.notify(STUCK_NOTIF_ID, n)
+        }.onFailure { RideHub.log("FREEZE notice failed: ${it.javaClass.simpleName}") }
+    }
+
     private fun notifyChainDue(sinceKm: Double) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("maint", "Maintenance", NotificationManager.IMPORTANCE_DEFAULT))
@@ -248,7 +266,13 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             val repeating = ble.repeatStartAt > 0 && now - ble.repeatStartAt > 8_000 && framesFlowing
             val noSpeed = t.lastSpeedFrameAt != 0L && framesFlowing && now - maxOf(t.lastSpeedFrameAt, readyAt) > 12_000
             if (repeating || noSpeed) {
-                ble.reconnect(
+                // 0.25.2: what the bike repeats and what happened just before, to find the trigger (9 Dec: refuel + move off, i-button STATUS)
+                val f = ble.repeatedFrame
+                val kind = if (f != null && f.size > 1) "%02X %02X".format(f[0].toInt() and 0xFF, f[1].toInt() and 0xFF) else "?"
+                RideHub.log("FREEZE frame $kind repeated; last write ${ble.lastWriteKind} ${(now - ble.lastWriteAt) / 1000} s ago; " +
+                    "speed ${t.speedKmh ?: "?"} rpm ${t.rpm ?: "?"} switch ${t.switchCode}; menu ${if (menuJob?.isActive == true) "open" else "closed"}; " +
+                    "nav ${if (RideHub.nav.value != null) "on" else "off"}; last pick ${lastPickKey ?: "-"}")
+                ble.recoverFreeze(
                     if (repeating) "bike stream frozen (same frame repeated for ${(now - ble.repeatStartAt) / 1000} s)"
                     else "bike stream frozen (no speed data for ${(now - t.lastSpeedFrameAt) / 1000} s)",
                 )
@@ -453,6 +477,10 @@ class RideService : Service(), dev.roninlink.features.RideHost {
     private fun onBikeReady() {
         RideHub.log("READY")
         scrolledRoad = null
+        runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(STUCK_NOTIF_ID) }
+        // 0.25.2 (9 Dec: the cluster kept its own 4 PM although the time went out 2 s after connect): send it again
+        // once the cluster has settled
+        clockBurst("connect", listOf(4_000L, 4_000L, 7_000L))
         connectNotice()
         Prefs.setLastConnectedAt(this, System.currentTimeMillis())
         scope.launch { chainCheck() }
@@ -475,13 +503,28 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             // The bike's Bluetooth freezes 9-10 s after the phone's last write (13 of 13 cases, 1 Dec 2026), so never
             // let 3 s pass without one. The status frame doubles as the keep-alive and keeps the clock right.
             var lastStatus = 0L
+            var sentMinute = 0L
             while (isActive) {
                 val now = System.currentTimeMillis()
-                if (now - ble.lastWriteAt >= KEEPALIVE_MS || now - lastStatus >= statusIntervalMs()) {
-                    sendStatus(); lastStatus = now
+                // 0.25.2: also at the start of every minute, while navigating too (nav writes kept the link alive, so the
+                // time went out only once a minute at a random second, 9 Dec)
+                val minute = now / 60_000
+                if (now - ble.lastWriteAt >= KEEPALIVE_MS || now - lastStatus >= statusIntervalMs() || minute != sentMinute) {
+                    sendStatus(); lastStatus = now; sentMinute = minute
                 }
                 delay(1_000)
             }
+        }
+    }
+
+    private var clockJob: Job? = null
+
+    /** Send the time a few times after [delays] (cumulative), e.g. once the cluster has started (0.25.2). */
+    private fun clockBurst(why: String, delays: List<Long>) {
+        clockJob?.cancel()
+        clockJob = scope.launch {
+            for (d in delays) { delay(d); if (RideHub.link.value == Link.READY) sendStatus() }
+            RideHub.log("CLOCK sent ${delays.size}x after $why")
         }
     }
 
@@ -866,6 +909,8 @@ class RideService : Service(), dev.roninlink.features.RideHost {
             if (RideHub.link.value != Link.READY) { settleUntil = 0L; return@collect }
             if (settleUntil == 0L) settleUntil = now + 3_000
             if (now < settleUntil) { last = t.switchCode; lastRain = t.rainMode ?: lastRain; modeGestures.reset(t.rainMode); return@collect }
+            // 0.25.2: ignition off and on while still connected restarts the cluster with its own clock (9 Dec 11:14)
+            if (last == 128 && t.switchCode != 128) clockBurst("ignition on again", listOf(3_000L, 3_000L, 6_000L))
             if (t.switchCode == 4 && last != 4) { holdAt = now; cue(android.media.ToneGenerator.TONE_PROP_BEEP, 150); onIButtonLong(simulated = false) }
             if (t.switchCode != 4 && last == 4) {
                 cue(android.media.ToneGenerator.TONE_PROP_ACK, 200)     // bike ready for the next press

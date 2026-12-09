@@ -31,6 +31,10 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
     companion object {
         /** Direct connect tries (~30 s each) before switching to the background connect. */
         const val DIRECT_TRIES = 10
+        /** Freeze resets: how long the link stays down before each new connect (0.25.2). */
+        val FREEZE_WAITS_MS = listOf(3_000L, 10_000L, 30_000L)
+        /** A freeze this long after the last one starts counting from the first reset again. */
+        const val FREEZE_EPISODE_MS = 3 * 60_000L
         val SERVICE: UUID = UUID.fromString("5456534d-5647-5341-5342-454e544f5251")
         val WRITE: UUID = UUID.fromString("00005352-0000-1000-8000-00805f9b34fb")
         val NOTIFY: UUID = UUID.fromString("00005354-0000-1000-8000-00805f9b34fb")
@@ -122,11 +126,42 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         }
     }
 
-    /** Drop and re-open the link (used when the bike's stream freezes). */
+    /** Drop and re-open the link at once (a fresh session; freezes use [recoverFreeze]). */
     fun reconnect(reason: String) {
         val addr = target ?: return
         RideHub.log("STATUS reconnecting: $reason")
         connect(addr)
+    }
+
+    private var freezeResets = 0
+    private var lastFreezeAt = 0L
+    /** Called when the bike's link stays stuck after [FREEZE_WAITS_MS] resets (speak / notify the rider). */
+    var onStuck: (() -> Unit)? = null
+
+    /**
+     * 0.25.2 (9 Dec 22:20: 70 instant reconnects in 5 min never cleared a freeze; reopening the app after the link was
+     * down 24 s did): close the link and keep it down 3 s, then 10 s, then 30 s before connecting again, so Android
+     * really drops the radio link and the bike resets its side. After that, stop and ask for an ignition off/on.
+     */
+    fun recoverFreeze(reason: String) {
+        val addr = target ?: return
+        val now = System.currentTimeMillis()
+        if (now - lastFreezeAt > FREEZE_EPISODE_MS) freezeResets = 0
+        lastFreezeAt = now
+        val wait = FREEZE_WAITS_MS.getOrNull(freezeResets)
+        freezeResets++
+        closeGatt()
+        RideHub.link.value = Link.CONNECTING
+        if (wait == null) {
+            RideHub.log("FREEZE still stuck after ${FREEZE_WAITS_MS.size} resets: asking for ignition off/on ($reason)")
+            RideHub.link.value = Link.DISCONNECTED
+            runCatching { onStuck?.invoke() }
+            // one more quiet try later; an ignition off/on also drops the link and Android's presence wakes the app
+            main.postDelayed({ if (!stopped && target == addr && RideHub.link.value != Link.READY) connect(addr) }, 120_000)
+            return
+        }
+        RideHub.log("FREEZE reset $freezeResets/${FREEZE_WAITS_MS.size}: $reason; link down ${wait / 1000} s")
+        main.postDelayed({ if (!stopped && target == addr) connect(addr) }, wait)
     }
 
     fun disconnect(why: String = "by user") {
@@ -243,9 +278,13 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
 
     /** Time of the last write started, for the keep-alive. */
     @Volatile var lastWriteAt = 0L
+    /** "5A 4E" etc. of the last write (FREEZE log line). */
+    @Volatile var lastWriteKind = ""
         private set
     /** Since when the bike has sent the very same frame again and again (0 = not repeating). */
     @Volatile var repeatStartAt = 0L
+    /** The frame the bike is repeating (for the FREEZE log line). */
+    val repeatedFrame: ByteArray? get() = lastRaw
         private set
     private var lastRaw: ByteArray? = null
 
@@ -295,6 +334,7 @@ class RoninBle(private val context: Context, private val onReady: () -> Unit) {
         } ?: return
         RideHub.logTx(next)
         lastWriteAt = System.currentTimeMillis()
+        lastWriteKind = if (next.size > 1) "%02X %02X".format(next[0].toInt() and 0xFF, next[1].toInt() and 0xFF) else "?"
         val ok = if (Build.VERSION.SDK_INT >= 33) {
             g.writeCharacteristic(c, next, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == android.bluetooth.BluetoothStatusCodes.SUCCESS
         } else {

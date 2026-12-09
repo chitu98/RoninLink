@@ -210,6 +210,13 @@ bar, range Checks), ride km from Trip B, ride km/l from 3 km, cluster labels RAN
   (ColorPicker keeps its gradient Slider); `FuelPage` (FuelHero, REFUELS list, Add refuel / Fuel price dialog, FuelCard
   details with `showActions = false`); Log = LiveShareCard (dot/status/switch, setup row) + Upload now/Export zip + chips
   + `LogLine` preview of 40 (`LOG_PREVIEW`) + RowsCard (crash/notes/backup/advanced); `ToggleRow` + grouped `FeatureToggles`.
+* 0.25.2 (9 Dec logs): `RoninBle.recoverFreeze` (close, link down 3/10/30 s, then `onStuck` = spoken + notification;
+  `FREEZE` log line with repeated frame type, last write, speed/rpm/switch, menu, nav) replaces the instant `reconnect` that
+  looped 70x; clock: `clockBurst` at READY (+4/+8/+15 s) and on switchCode 128 -> other (+3/+6/+12 s), status at every
+  minute start; fuel history: `FuelModel.logRefuel` (keeps tank before/after in Prefs `refuelSnap`), `editRefuel`,
+  `deleteRefuel` + `redoRefuel` (Prefs `refuelRedo`), `recalibrate` (counter scale from all full-to-full pairs, rides
+  before the second fill only), `reapplyLast` (before-level + corrected fill - used since; old entries: wrong full ->
+  `forgetLevel`); RefuelForm(initial) edits; never call `Refuels.add` directly for a real fill-up.
 * Undecoded (survey 3 Dec): 5A10[7] avg speed?, [9]=116 top?, [8]/[13]=37, 5A11[3] brake/clutch?, [5] hi nibble,
   5A19[13..14] 7964/7965; found: 5A12[6] accel −2..+2, 5A11[6]/[15] + 5A19[7] engine-running flags.
 

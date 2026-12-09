@@ -108,6 +108,18 @@ class FuelTank(val tankL: Double = Fuel.TANK_L) {
         return null
     }
 
+    // 0.25.2: editing / deleting the last fill-up re-applies it on the level from before it
+    val levelL: Double? get() = trackedL
+    val countedL: Double get() = sinceFixL
+    val fix: String? get() = fixKind
+    /** Litres used since (counted by the bike), applied after re-doing a fill-up. */
+    fun consume(l: Double) { if (l <= 0) return; trackedL = trackedL?.let { (it - l).coerceAtLeast(0.0) }; sinceFixL += l }
+    /** Litres added or taken back (a partial fill-up corrected by [delta] litres). */
+    fun addL(delta: Double) { trackedL = trackedL?.let { (it + delta).coerceIn(0.0, tankL) } }
+    fun copyLevelFrom(o: FuelTank) { trackedL = o.trackedL; sinceFixL = o.sinceFixL; fixKind = o.fixKind }
+    /** The level is not known any more (gauge bars only) until the next full fill-up or low-fuel blink. */
+    fun forgetLevel() { trackedL = null; sinceFixL = 0.0; fixKind = null }
+
     fun encode(): String = "left=${trackedL ?: ""};since=$sinceFixL;fix=${fixKind ?: ""};bars=" +
         barSum.entries.joinToString(",") { (b, v) -> "$b:${"%.3f".format(java.util.Locale.US, v.first)}:${v.second}" }
 }

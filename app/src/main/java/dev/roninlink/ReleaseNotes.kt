@@ -5,6 +5,12 @@ object ReleaseNotes {
     data class Notes(val version: String, val items: List<String>)
 
     val all = listOf(
+        Notes("0.25.2", listOf(
+            "Bike link freezes: the app now really drops the link (3 s, then 10 s, then 30 s) instead of reconnecting instantly 70 times (9 Dec 22:20). If it stays stuck it says \"Bike link stuck, switch the ignition off and on\" and shows a notification. Each freeze is logged with what happened just before.",
+            "Cluster clock: the time is sent again 4, 8 and 15 s after connecting, 3 times after an ignition off/on while connected, and at the start of every minute while navigating (9 Dec: the cluster showed its own 4 PM).",
+            "Fuel: tap any fill-up to correct it (full or top-up, litres, price, type, odometer) or delete it; Undo the last refuel now has Redo. The tank level, the learned fuel-counter correction and the range checks are worked out again from the corrected history.",
+            "Screenshot tests in CI: every build draws the main pages so they can be checked against the mockups before a release.",
+        )),
         Notes("0.25.1", listOf(
             "Log as in the mockup: one card with a green dot when sharing live, the last upload and the switch; Upload now and Export zip; chips All, Bike, Nav, Menu, Problems; the newest 40 lines in one card (Show all for more); then Crash reports, Notes & reports, Backup & export and Advanced as rows. The overlapping drag handles are gone.",
             "Fuel as in the mockup: range and gauge, three tiles, the last 5 refuels (date, ODO, litres, cost, km/l), Add refuel and Fuel price buttons; the long accuracy text sits behind Accuracy & details.",
