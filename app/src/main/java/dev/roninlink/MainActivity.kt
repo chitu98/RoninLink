@@ -1418,7 +1418,7 @@ internal fun LogTab() {
                         reports.take(5).forEach { r -> Text("${fmt.format(java.util.Date(r.timeMs))} · ${r.text.ifBlank { "(marked, no words)" }}", fontSize = 13.sp) }
                     }
                 }
-                "backup" -> BackupCard()
+                "backup" -> BackupCard(fromRow = true)     // 0.25.2: the row already opened it (rider 9 Dec: took two taps)
                 "adv" -> Card(Modifier.fillMaxWidth(), colors = cardColors()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         dev.roninlink.ToggleRow("Verbose", "Every Maps field and Bluetooth frame in the log", verbose) { RideHub.verbose.value = it; Prefs.setVerbose(ctx, it) }
@@ -1461,11 +1461,11 @@ private fun LogLine(l: String, modifier: Modifier) {
 
 /** Backup and restore of settings, rides and fill-ups; rides as CSV (rider 2 Dec 2026). */
 @Composable
-private fun BackupCard() {
+private fun BackupCard(fromRow: Boolean = false) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val st by Backup.status.collectAsState()
-    var open by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(fromRow) }
     var auto by remember { mutableStateOf(Prefs.autoBackup(ctx)) }
     var confirmRestore by remember { mutableStateOf<(() -> Unit)?>(null) }
     val lastAt = remember(st) { Prefs.lastBackupAt(ctx) }
@@ -1499,7 +1499,7 @@ private fun BackupCard() {
     }
     Card(Modifier.fillMaxWidth(), colors = cardColors(), border = cardBorder()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+            if (!fromRow) Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
                 Text("Backup and export", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(if (open) "▲" else "▼", color = muted)
             }

@@ -6,6 +6,7 @@ object ReleaseNotes {
 
     val all = listOf(
         Notes("0.25.2", listOf(
+            "Log → Backup & export opens in one tap (it needed a second tap on the card's own header).",
             "Bike link freezes: the app now really drops the link (3 s, then 10 s, then 30 s) instead of reconnecting instantly 70 times (9 Dec 22:20). If it stays stuck it says \"Bike link stuck, switch the ignition off and on\" and shows a notification. Each freeze is logged with what happened just before.",
             "Cluster clock: the time is sent again 4, 8 and 15 s after connecting, 3 times after an ignition off/on while connected, and at the start of every minute while navigating (9 Dec: the cluster showed its own 4 PM).",
             "Fuel: tap any fill-up to correct it (full or top-up, litres, price, type, odometer) or delete it; Undo the last refuel now has Redo. The tank level, the learned fuel-counter correction and the range checks are worked out again from the corrected history.",
